@@ -99,8 +99,14 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
   });
 
   // Vòng lặp tick chung cho mọi phòng; mỗi người chỉ nhận trạng thái phòng mình.
+  // setInterval trễ dần (Windows ~37ms thay vì 33.3ms): chạy bù tick theo đồng hồ thật để giờ trận khớp giờ thật.
+  const TICK_MS = 1000 / C.TICK_RATE;
+  let nextTick = performance.now();
   const loop = setInterval(() => {
-    rooms.tick(1 / C.TICK_RATE);
+    const now = performance.now();
+    if (now - nextTick > 1000) nextTick = now - TICK_MS; // máy bị treo lâu: bỏ phần nợ, không chạy dồn
+    if (now < nextTick) return;
+    while (now >= nextTick) { rooms.tick(1 / C.TICK_RATE); nextTick += TICK_MS; }
     for (const room of rooms.rooms.values()) {
       if (!room.members.size) { room.game.flushEvents(); continue; }
       const snap = room.game.snapshot();
