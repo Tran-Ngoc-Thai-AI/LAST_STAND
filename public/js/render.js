@@ -26,7 +26,40 @@ function worldUV(geo, w, h, d) {
   }
 }
 
-export function createRenderer(canvas, map, { low }) {
+function label(text) {
+  const c = document.createElement('canvas');
+  const g = c.getContext('2d');
+  g.font = '600 28px system-ui';
+  c.width = Math.ceil(g.measureText(text).width) + 16; c.height = 40;
+  g.font = '600 28px system-ui';
+  g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#ffb347'; g.textBaseline = 'middle'; g.fillText(text, 8, 21);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false }));
+  s.scale.set(c.width / 80, c.height / 80, 1);
+  return s;
+}
+
+const PALETTE = [0xd9534f, 0x5bc0de, 0x5cb85c, 0xf0ad4e, 0x9b59b6, 0x1abc9c, 0xe67e22, 0x95a5a6, 0xf1c40f, 0x3498db];
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+function avatar(p) {
+  const g = new THREE.Group();
+  const color = new THREE.MeshLambertMaterial({ color: PALETTE[p.id % PALETTE.length] });
+  const dark = new THREE.MeshLambertMaterial({ color: 0x2b2f36 });
+  const part = (mat, x, y, z, w, h, d) => { const m = new THREE.Mesh(boxGeo, mat); m.position.set(x, y, z); m.scale.set(w, h, d); g.add(m); return m; };
+  part(dark, 0, 0.45, 0, 0.5, 0.9, 0.3);         // chân
+  part(color, 0, 1.15, 0, 0.7, 0.6, 0.4);        // thân
+  part(color, 0, 1.6, 0, 0.36, 0.36, 0.36);      // đầu
+  g.userData.gun = part(dark, 0.3, 1.2, -0.35, 0.12, 0.14, 0.6); // súng
+  const l = label(p.name);
+  l.position.y = 2.1;
+  g.add(l);
+  g.userData.name = p.name;
+  return g;
+}
+
+export function createRenderer(canvas, { low }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
   let pixelRatio = Math.min(devicePixelRatio, low ? 1 : 2);
   renderer.setPixelRatio(pixelRatio);
@@ -39,24 +72,46 @@ export function createRenderer(canvas, map, { low }) {
   const sun = new THREE.DirectionalLight(0xffe2b0, 1.4);
   sun.position.set(30, 50, 20);
   scene.add(sun);
-
   const tex = gridTexture();
   const mats = {};
   const mat = (type) => (mats[type] ||= new THREE.MeshLambertMaterial({ color: COLORS[type] ?? 0x888888, map: tex }));
-  const groundTex = tex.clone();
-  groundTex.repeat.set(map.bounds.maxX - map.bounds.minX + 2, map.bounds.maxZ - map.bounds.minZ + 2);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(map.bounds.maxX - map.bounds.minX + 2, map.bounds.maxZ - map.bounds.minZ + 2),
-    new THREE.MeshLambertMaterial({ color: 0x4a4d50, map: groundTex }));
-  ground.rotation.x = -Math.PI / 2;
-  scene.add(ground);
-  for (const b of map.boxes) {
-    const geo = new THREE.BoxGeometry(b.w, b.h, b.d);
-    worldUV(geo, b.w, b.h, b.d);
-    const m = new THREE.Mesh(geo, mat(b.type));
-    m.position.set(b.x, b.y + b.h / 2, b.z);
-    m.matrixAutoUpdate = false;
-    m.updateMatrix();
-    scene.add(m);
+  let level = null;
+  const avatars = new Map();
+
+  function setMap(map) {
+    if (level) { scene.remove(level); level.traverse((o) => o.geometry?.dispose()); }
+    level = new THREE.Group();
+    const sx = map.bounds.maxX - map.bounds.minX + 2, sz = map.bounds.maxZ - map.bounds.minZ + 2;
+    const groundTex = tex.clone();
+    groundTex.repeat.set(sx, sz);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), new THREE.MeshLambertMaterial({ color: 0x4a4d50, map: groundTex }));
+    ground.rotation.x = -Math.PI / 2;
+    level.add(ground);
+    for (const b of map.boxes) {
+      const geo = new THREE.BoxGeometry(b.w, b.h, b.d);
+      worldUV(geo, b.w, b.h, b.d);
+      const m = new THREE.Mesh(geo, mat(b.type));
+      m.position.set(b.x, b.y + b.h / 2, b.z);
+      m.matrixAutoUpdate = false;
+      m.updateMatrix();
+      level.add(m);
+    }
+    scene.add(level);
+  }
+
+  // Người chơi khác: list = [{id, name, x, y, z, yaw}]
+  function setPlayers(list) {
+    const seen = new Set();
+    for (const p of list) {
+      seen.add(p.id);
+      let a = avatars.get(p.id);
+      if (a && a.userData.name !== p.name) { scene.remove(a); a = null; }
+      if (!a) { a = avatar(p); avatars.set(p.id, a); scene.add(a); }
+      a.position.set(p.x, p.y, p.z);
+      a.rotation.y = p.yaw;
+      a.visible = p.visible !== false;
+    }
+    for (const [id, a] of avatars) if (!seen.has(id)) { scene.remove(a); avatars.delete(id); }
   }
 
   function resize() {
@@ -69,9 +124,8 @@ export function createRenderer(canvas, map, { low }) {
   resize();
 
   return {
-    scene, camera,
+    scene, camera, setMap, setPlayers,
     get pixelRatio() { return pixelRatio; },
-    // Hạ độ phân giải khi FPS thấp (thiết bị yếu).
     lowerResolution() {
       if (pixelRatio <= 0.5) return false;
       pixelRatio = Math.max(0.5, pixelRatio - 0.25);

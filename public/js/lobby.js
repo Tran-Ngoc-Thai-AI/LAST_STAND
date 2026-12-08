@@ -1,0 +1,108 @@
+// Sảnh: tên, danh sách phòng (tự cập nhật 3 giây), tạo phòng, nhập mật khẩu, link mời.
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const ERR_TEXT = {
+  wrong_password: 'Sai mật khẩu', room_full: 'Phòng đã đầy', room_not_found: 'Phòng không còn tồn tại',
+  rate_limited: 'Thử sai quá nhiều lần, đợi 1 phút rồi thử lại', server_full: 'Server đã đầy, thử lại sau',
+};
+
+export function createLobby({ enter, size }) {
+  const nameInput = $('#name');
+  const params = new URLSearchParams(location.search);
+  nameInput.value = params.get('name') || localStorage.getItem('ls.name') || '';
+  nameInput.addEventListener('input', () => localStorage.setItem('ls.name', nameInput.value.trim()));
+  if (params.get('name')) localStorage.setItem('ls.name', nameInput.value.trim());
+  let maps = [], rooms = [], timer = 0;
+
+  async function refresh() {
+    try { rooms = await (await fetch('/api/rooms')).json(); } catch { return; }
+    const mapName = (id) => maps.find((m) => m.id === id)?.name ?? id;
+    $('#rooms').innerHTML = rooms.map((r) => `
+      <li data-id="${esc(r.id)}">
+        <span class="ricon">${r.private ? '🔒' : '🌐'}</span>
+        <div><span class="rname">${esc(r.name)}</span><span class="rmap">${esc(mapName(r.mapId))}</span></div>
+        <div class="rcount"><span>👤 ${r.humans} &nbsp;🤖 ${r.bots}</span><span class="rbots">${r.botsEnabled ? 'Bot bật' : 'Bot tắt'} · ${r.humans + r.bots}/${size}</span></div>
+        <button class="btn" ${r.full ? 'disabled' : ''}>${r.full ? 'Đầy' : 'Vào'}</button>
+      </li>`).join('');
+  }
+  $('#rooms').addEventListener('click', (e) => {
+    const li = e.target.closest('button') && e.target.closest('li');
+    const r = li && rooms.find((x) => x.id === li.dataset.id);
+    if (r && !r.full) joinRoom(r);
+  });
+
+  const playerName = () => nameInput.value.trim();
+
+  // Vào phòng: Public vào luôn (khi đã có tên), Private hỏi mật khẩu; sai thì báo ngay trong hộp.
+  async function joinRoom(r, { askName = false } = {}) {
+    if (!r.private && !askName) return enter(r, playerName(), undefined).catch((code) => toast(ERR_TEXT[code] || code));
+    const dlg = $('#dlg-join'), f = dlg.querySelector('form');
+    $('#join-title').textContent = `Vào phòng ${r.name}`;
+    $('#join-name-row').hidden = !askName;
+    $('#join-pw-row').hidden = !r.private;
+    f.name.value = playerName();
+    f.password.value = '';
+    $('#join-err').textContent = '';
+    dlg.showModal();
+    (askName ? f.name : f.password).focus();
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      if (askName) { nameInput.value = f.name.value.trim(); localStorage.setItem('ls.name', nameInput.value); }
+      $('#join-ok').disabled = true;
+      try { await enter(r, playerName(), r.private ? f.password.value : undefined); dlg.close(); }
+      catch (code) { $('#join-err').textContent = ERR_TEXT[code] || code; }
+      finally { $('#join-ok').disabled = false; }
+    };
+  }
+
+  // Tạo phòng
+  const dlgC = $('#dlg-create'), fc = dlgC.querySelector('form');
+  fc.querySelectorAll('input[name=vis]').forEach((el) => el.addEventListener('change', () => { $('#pw-row').hidden = fc.vis.value !== 'private'; }));
+  $('#btn-create').addEventListener('click', () => {
+    fc.reset();
+    $('#pw-row').hidden = true;
+    $('#create-err').textContent = '';
+    $('#map-list').innerHTML = maps.map((m, i) => `<label><input type="radio" name="map" value="${esc(m.id)}" ${i ? '' : 'checked'}><img src="${esc(m.thumb)}" alt=""><span>${esc(m.name)}</span></label>`).join('');
+    dlgC.showModal();
+  });
+  fc.onsubmit = async (e) => {
+    e.preventDefault();
+    const priv = fc.vis.value === 'private';
+    const body = { name: fc.elements.name.value.trim(), mapId: fc.map.value, private: priv, password: priv ? fc.password.value : undefined, bots: fc.bots.checked };
+    const res = await fetch('/api/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (data.error) { $('#create-err').textContent = data.message || data.error; return; }
+    try {
+      await enter({ id: data.roomId, name: body.name, private: priv }, playerName(), body.password);
+      dlgC.close();
+    } catch (code) { $('#create-err').textContent = ERR_TEXT[code] || code; }
+  };
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+
+  function toast(text) {
+    const t = $('#toast');
+    t.textContent = text; t.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { t.hidden = true; }, 2500);
+  }
+
+  return {
+    toast,
+    async show() {
+      $('#lobby').hidden = false;
+      if (!maps.length) maps = await (await fetch('/api/maps')).json();
+      await refresh();
+      clearInterval(timer);
+      timer = setInterval(refresh, 3000);
+    },
+    hide() { $('#lobby').hidden = true; clearInterval(timer); },
+    // Link mời ?room=<id>: vào thẳng phòng; chỉ hỏi tên khi chưa có, phòng Private thì hỏi mật khẩu.
+    async openInvite(roomId) {
+      await this.show();
+      const r = rooms.find((x) => x.id === roomId);
+      if (!r) return toast(ERR_TEXT.room_not_found);
+      joinRoom(r, { askName: !playerName() });
+    },
+    get rooms() { return rooms; },
+  };
+}

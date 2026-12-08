@@ -1,83 +1,210 @@
-// Khởi động client: vòng lặp mô phỏng cố định 30Hz + vẽ nội suy. Logic chuyển động nằm ở /shared.
+// Điều phối client: sảnh ↔ trận, đoán trước chuyển động (30Hz) + khớp lại với server, làm mượt người khác.
 import { C } from '/shared/constants.js';
-import { MAPS } from '/shared/maps/index.js';
 import { newBody, stepBody } from '/shared/physics.js';
 import { createRenderer } from './render.js';
 import { createDesktopInput } from './input-desktop.js';
 import { createTouchInput } from './input-touch.js';
+import { createNet } from './net.js';
+import { createLobby, ERR_TEXT } from './lobby.js';
 
+const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const TEST = params.get('test') === '1';
 const DT = 1 / C.TICK_RATE;
+const INTERP_MS = 100; // người khác được vẽ trễ 100ms để nội suy mượt
 const coarse = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 const low = coarse || (navigator.hardwareConcurrency || 8) <= 4;
 
-// Thiết bị điều khiển: dùng cái được thao tác gần nhất.
 let device = coarse ? 'touch' : 'desktop';
-const setDevice = (d) => { device = d; document.body.classList.toggle('touch', d === 'touch'); };
-setDevice(device);
+const setDevice = (d) => { device = d; document.body.classList.toggle('touch', d === 'touch'); updateHint(); };
 
-const map = MAPS.lab;
+// ---- Trạng thái trận ----
+let screen = 'lobby';
+let map = null, myId = null, room = null, body = null, prev = null;
+let seq = 0, pending = [], snaps = [], lastState = null, testMove = null;
 const look = { yaw: 0, pitch: 0, jumpQueued: false };
-const spawn = map.spawns[0];
-const body = newBody(spawn);
-look.yaw = Math.atan2(spawn.x, spawn.z); // quay mặt về giữa map
-let prev = { x: body.x, y: body.y, z: body.z };
-let testMove = null;
 
-document.getElementById('splash').hidden = true;
-document.getElementById('game').hidden = false;
-const canvas = document.getElementById('view');
-const renderer = createRenderer(canvas, map, { low });
+const canvas = $('#view');
+const renderer = createRenderer(canvas, { low });
 const opts = { sensitivity: () => 1, maxPitch: C.MAX_PITCH, onUse: (d) => d !== device && setDevice(d) };
 const desktop = createDesktopInput(canvas, look, opts);
-const touch = createTouchInput(document.getElementById('touch'), look, opts);
+const touch = createTouchInput($('#touch'), look, opts);
 addEventListener('mousedown', (e) => { if (!e.sourceCapabilities?.firesTouchEvents) opts.onUse('desktop'); });
 
-function currentMove() {
-  if (testMove) return testMove;
-  return touch.active() ? touch.move() : desktop.move();
+let pendingEnter = null;
+const net = createNet({
+  onInit(m) {
+    myId = m.id; map = m.map; room = m.room;
+    renderer.setMap(map);
+    body = null; pending = []; snaps = []; seq = 0;
+    showGame();
+    pendingEnter?.resolve(); pendingEnter = null;
+  },
+  onState(m) {
+    lastState = m;
+    room = { ...room, ...m.room };
+    snaps.push({ t: performance.now(), players: m.players });
+    if (snaps.length > 30) snaps.shift();
+    const me = m.players.find((p) => p.id === myId);
+    if (!me) return;
+    // Khớp lại: lấy vị trí server, chạy lại các input server chưa xử lý.
+    const first = !body;
+    body = { x: me.x, y: me.y, z: me.z, vy: me.vy, onGround: me.og };
+    pending = pending.filter((i) => i.seq > m.ackSeq);
+    for (const i of pending) stepBody(map, body, i, DT);
+    if (first) { prev = { ...body }; look.yaw = me.yaw; look.pitch = 0; }
+    for (const e of m.events) if (e.type === 'owner' && e.id === myId) lobby.toast('Bạn là chủ phòng');
+  },
+  onError(code) {
+    if (pendingEnter) { pendingEnter.reject(code); pendingEnter = null; return; }
+    if (code === 'not_owner' || code === 'not_allowed') lobby.toast('Chỉ chủ phòng mới đổi được cài đặt này');
+    else { lobby.toast(ERR_TEXT[code] || code); backToLobby(); }
+  },
+  onStatus(s) { $('#hud-net').textContent = s === 'reconnecting' ? 'Đang kết nối lại…' : ''; },
+});
+
+const lobby = createLobby({
+  size: C.ROOM_SIZE,
+  enter(r, name, password) {
+    return new Promise((resolve, reject) => {
+      pendingEnter = { resolve, reject };
+      net.join(r.id, name, password, device);
+    });
+  },
+});
+
+function setUrlRoom(id) {
+  const q = new URLSearchParams(location.search);
+  if (id) q.set('room', id); else q.delete('room');
+  history.replaceState(null, '', '?' + q.toString());
 }
 
-let fps = 0, frames = 0, fpsT = performance.now(), slow = 0;
-let acc = 0, last = performance.now();
+function showGame() {
+  screen = 'game';
+  lobby.hide();
+  $('#game').hidden = false;
+  $('#menu').hidden = true;
+  $('#hud-room').textContent = room.name;
+  setUrlRoom(room.id);
+  updateHint();
+}
+
+function backToLobby() {
+  net.leave();
+  screen = 'lobby';
+  myId = null; body = null; room = null; lastState = null;
+  renderer.setPlayers([]);
+  $('#game').hidden = true;
+  if (document.pointerLockElement) document.exitPointerLock();
+  setUrlRoom(null);
+  lobby.show();
+}
+
+// ---- Menu (Esc / ☰) ----
+function updateHint() { $('#click-hint').hidden = !(screen === 'game' && device === 'desktop' && !document.pointerLockElement && $('#menu').hidden); }
+function openMenu() {
+  if (screen !== 'game') return;
+  $('#menu').hidden = false;
+  $('#menu-title').textContent = room.name;
+  const owner = room.ownerId === myId && !room.permanent;
+  $('#m-bots').checked = room.botsEnabled;
+  $('#m-bots').disabled = !owner;
+  $('#m-bots-note').textContent = room.permanent ? 'Phòng chung luôn bật bot.' : owner ? 'Bạn là chủ phòng.' : 'Chỉ chủ phòng đổi được.';
+  updateHint();
+}
+function closeMenu() { $('#menu').hidden = true; updateHint(); }
+$('#btn-menu').addEventListener('click', openMenu);
+$('#m-resume').addEventListener('click', () => { closeMenu(); if (device === 'desktop') Promise.resolve(canvas.requestPointerLock?.()).catch(() => {}); });
+$('#m-lobby').addEventListener('click', backToLobby);
+$('#m-bots').addEventListener('change', (e) => net.send({ t: 'roomSettings', botsEnabled: e.target.checked }));
+$('#m-invite').addEventListener('click', async () => {
+  const link = `${location.origin}/?room=${room.id}`;
+  try { await navigator.clipboard.writeText(link); lobby.toast('Đã sao chép link mời'); }
+  catch { const i = $('#m-invite-text'); i.hidden = false; i.value = link; i.select(); lobby.toast('Hãy sao chép link bên dưới'); }
+});
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && screen === 'game') ($('#menu').hidden ? openMenu() : closeMenu()); });
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && screen === 'game' && device === 'desktop') openMenu(); updateHint(); });
+
+// ---- Vòng lặp ----
+function currentMove() { return testMove || (touch.active() ? touch.move() : desktop.move()); }
+
+function others(now) {
+  // Nội suy giữa 2 trạng thái quanh thời điểm (now - 100ms).
+  const t = now - INTERP_MS;
+  let a = snaps[0], b = snaps[0];
+  for (let i = snaps.length - 1; i >= 0; i--) if (snaps[i].t <= t) { a = snaps[i]; b = snaps[i + 1] || a; break; }
+  const k = b === a ? 0 : Math.min(1, (t - a.t) / (b.t - a.t));
+  const out = [];
+  for (const p of b.players) {
+    if (p.id === myId) continue;
+    const q = a.players.find((x) => x.id === p.id) || p;
+    let dy = p.yaw - q.yaw;
+    dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    out.push({ id: p.id, name: p.name, bot: p.bot, x: q.x + (p.x - q.x) * k, y: q.y + (p.y - q.y) * k, z: q.z + (p.z - q.z) * k, yaw: q.yaw + dy * k });
+  }
+  return out;
+}
+
+let fps = 0, frames = 0, fpsT = performance.now(), slow = 0, acc = 0, last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  acc += Math.min(0.25, (now - last) / 1000);
+  const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
+  if (screen !== 'game' || !body) { acc = 0; return; }
+  acc += dt;
   while (acc >= DT) {
     prev = { x: body.x, y: body.y, z: body.z };
-    stepBody(map, body, { move: currentMove(), yaw: look.yaw, jump: look.jumpQueued }, DT);
+    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued };
     look.jumpQueued = false;
+    stepBody(map, body, inp, DT);
+    pending.push(inp);
+    if (pending.length > 90) pending.shift();
+    net.send({ t: 'input', ...inp });
     acc -= DT;
   }
   const a = acc / DT;
+  if (snaps.length) renderer.setPlayers(others(now));
   renderer.render({ x: prev.x + (body.x - prev.x) * a, y: prev.y + (body.y - prev.y) * a, z: prev.z + (body.z - prev.z) * a }, C.EYE_HEIGHT, look.yaw, look.pitch);
   frames++;
   if (now - fpsT >= 1000) {
     fps = Math.round((frames * 1000) / (now - fpsT));
     frames = 0; fpsT = now;
     slow = fps < (device === 'desktop' ? 50 : 30) ? slow + 1 : 0;
-    if (slow >= 2 && renderer.lowerResolution()) slow = 0; // tự hạ chất lượng khi FPS thấp
+    if (slow >= 2 && renderer.lowerResolution()) slow = 0;
+    $('#hud-players').textContent = `👤 ${lastState?.players.length ?? 1}`;
+    $('#hud-ping').textContent = `Ping ${net.ping}ms`;
   }
 }
 requestAnimationFrame(frame);
 
+// ---- Khởi động ----
+$('#splash').hidden = true;
+setDevice(device);
+if (params.get('room')) lobby.openInvite(params.get('room'));
+else lobby.show();
+
 if (TEST) {
   window.__game = {
-    get screen() { return 'game'; },
-    get map() { return map.id; },
-    get pos() { return { x: body.x, y: body.y, z: body.z }; },
+    get screen() { return screen; },
+    get id() { return myId; },
+    get room() { return room && { id: room.id, name: room.name, private: room.private, ownerId: room.ownerId, botsEnabled: room.botsEnabled, mapId: room.mapId }; },
+    get map() { return map?.id ?? null; },
+    get pos() { return body && { x: body.x, y: body.y, z: body.z }; },
     get yaw() { return look.yaw; },
     get pitch() { return look.pitch; },
-    get onGround() { return body.onGround; },
+    get onGround() { return body?.onGround ?? false; },
+    get players() { return (lastState?.players ?? []).map((p) => ({ id: p.id, name: p.name, bot: p.bot, x: p.x, y: p.y, z: p.z })); },
+    get connected() { return net.connected; },
+    get ping() { return net.ping; },
     get fps() { return fps; },
     get device() { return device; },
     get pixelRatio() { return renderer.pixelRatio; },
+    get lobbyRooms() { return lobby.rooms; },
   };
   window.__test = {
     move(dx, dz, ms = 1000) { testMove = [dx, dz]; return new Promise((r) => setTimeout(() => { testMove = null; r(); }, ms)); },
     look(yaw, pitch = 0) { look.yaw = yaw; look.pitch = pitch; },
     jump() { look.jumpQueued = true; },
+    teleport(x, y, z) { net.send({ t: 'teleport', x, y, z }); }, // server chỉ chấp nhận khi chạy TEST_MODE=1
   };
 }
