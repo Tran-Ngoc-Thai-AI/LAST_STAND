@@ -53,10 +53,21 @@
   <canvas id="view"></canvas>
   <div id="crosshair"></div>
   <div id="hud-top"><span id="hud-room"></span> · <span id="hud-players"></span> · <span id="hud-ping"></span><span id="hud-net"></span></div>
+  <div id="hud">
+    <div id="hud-hp"><span class="lbl">MÁU</span><b id="hp">100</b></div>
+    <div id="hud-ammo"><span id="wname">Xà beng</span><b id="ammo">—</b></div>
+    <div id="killfeed"></div>
+    <div id="hitmark"></div>
+    <div id="dmgflash"></div>
+    <div id="death" hidden><h2 id="death-by"></h2><p id="death-count"></p></div>
+    <div id="score" hidden><h2>Bảng điểm</h2><table><thead><tr><th>Tên</th><th>Hạ</th><th>Chết</th></tr></thead><tbody id="score-rows"></tbody></table></div>
+  </div>
   <div id="click-hint" hidden>Bấm vào màn hình để chơi · Esc: menu</div>
   <div id="touch">
     <div id="joy"><div id="joy-knob"></div></div>
+    <button id="btn-fire" class="tbtn big">BẮN</button>
     <button id="btn-jump" class="tbtn">NHẢY</button>
+    <button id="btn-score" class="tbtn small" title="Bảng điểm">🏆</button>
     <button id="btn-fs" class="tbtn small" title="Toàn màn hình">⛶</button>
     <div id="fs-hint" hidden>Trên iPhone: bấm Chia sẻ → "Thêm vào màn hình chính" để chơi toàn màn hình.</div>
   </div>

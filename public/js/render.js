@@ -77,9 +77,35 @@ export function createRenderer(canvas, { low }) {
   const mat = (type) => (mats[type] ||= new THREE.MeshLambertMaterial({ color: COLORS[type] ?? 0x888888, map: tex }));
   let level = null;
   const avatars = new Map();
+  scene.add(camera);
+
+  // Vũ khí góc nhìn thứ nhất + chớp lửa nòng
+  const view = new THREE.Group();
+  view.position.set(0.28, -0.26, -0.5);
+  camera.add(view);
+  const metal = new THREE.MeshLambertMaterial({ color: 0x3a3f47 }), orange = new THREE.MeshLambertMaterial({ color: 0xb5651d });
+  const vm = {
+    crowbar: (() => { const g = new THREE.Group(); const m = new THREE.Mesh(boxGeo, orange); m.scale.set(0.04, 0.04, 0.6); m.rotation.x = 0.5; g.add(m); return g; })(),
+    pistol: (() => { const g = new THREE.Group(); const a = new THREE.Mesh(boxGeo, metal); a.scale.set(0.07, 0.09, 0.3); const b = new THREE.Mesh(boxGeo, metal); b.scale.set(0.06, 0.16, 0.07); b.position.set(0, -0.1, 0.08); g.add(a, b); return g; })(),
+  };
+  for (const g of Object.values(vm)) { g.visible = false; view.add(g); }
+  const flash = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+  flash.position.set(0, 0.02, -0.22);
+  flash.visible = false;
+  view.add(flash);
+  let flashUntil = 0, swingUntil = 0, weaponShown = null;
+
+  // Đồ trên map, vết đạn, vệt đạn
+  const itemGroup = new THREE.Group(), fx = new THREE.Group();
+  scene.add(itemGroup, fx);
+  const itemMat = new THREE.MeshLambertMaterial({ color: 0x9aa3ad, emissive: 0x553300 });
+  const decalMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const decalGeo = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+  const decals = [], tracers = [];
 
   function setMap(map) {
     if (level) { scene.remove(level); level.traverse((o) => o.geometry?.dispose()); }
+    fx.clear(); decals.length = 0; tracers.length = 0; itemGroup.clear();
     level = new THREE.Group();
     const sx = map.bounds.maxX - map.bounds.minX + 2, sz = map.bounds.maxZ - map.bounds.minZ + 2;
     const groundTex = tex.clone();
@@ -109,9 +135,38 @@ export function createRenderer(canvas, { low }) {
       if (!a) { a = avatar(p); avatars.set(p.id, a); scene.add(a); }
       a.position.set(p.x, p.y, p.z);
       a.rotation.y = p.yaw;
-      a.visible = p.visible !== false;
+      a.visible = p.alive !== false;
     }
     for (const [id, a] of avatars) if (!seen.has(id)) { scene.remove(a); avatars.delete(id); }
+  }
+
+  function setItems(list) {
+    const want = new Set(list.map((i) => i.id));
+    for (const m of [...itemGroup.children]) if (!want.has(m.userData.id)) itemGroup.remove(m);
+    const have = new Set(itemGroup.children.map((m) => m.userData.id));
+    for (const it of list) {
+      if (have.has(it.id)) continue;
+      const m = new THREE.Mesh(boxGeo, itemMat);
+      m.scale.set(0.5, 0.2, 0.15);
+      m.position.set(it.x, it.y + 0.5, it.z);
+      m.userData = { id: it.id, weapon: it.weapon };
+      itemGroup.add(m);
+    }
+  }
+
+  function shot(e, mine) {
+    if (!mine) { // vệt đạn của người khác
+      const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...e.from).add(new THREE.Vector3(0, -0.2, 0)), new THREE.Vector3(...e.to)]);
+      const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffd27a }));
+      l.userData.until = performance.now() + 60;
+      fx.add(l); tracers.push(l);
+    }
+    if (!e.hit && e.weapon !== 'crowbar') { // vết đạn trên tường
+      const d = new THREE.Mesh(decalGeo, decalMat);
+      d.position.set(...e.to);
+      fx.add(d); decals.push(d);
+      if (decals.length > 40) fx.remove(decals.shift());
+    }
   }
 
   function resize() {
@@ -124,7 +179,10 @@ export function createRenderer(canvas, { low }) {
   resize();
 
   return {
-    scene, camera, setMap, setPlayers,
+    scene, camera, setMap, setPlayers, setItems, shot,
+    weapon(id) { if (id === weaponShown) return; for (const [k, g] of Object.entries(vm)) g.visible = k === id; weaponShown = id; },
+    muzzle(melee) { if (melee) swingUntil = performance.now() + 200; else flashUntil = performance.now() + 60; },
+    get flashing() { return flash.visible; },
     get pixelRatio() { return pixelRatio; },
     lowerResolution() {
       if (pixelRatio <= 0.5) return false;
@@ -134,6 +192,11 @@ export function createRenderer(canvas, { low }) {
       return true;
     },
     render(pos, eyeHeight, yaw, pitch) {
+      const now = performance.now();
+      flash.visible = now < flashUntil;
+      view.rotation.x = now < swingUntil ? -0.8 * Math.sin(((swingUntil - now) / 200) * Math.PI) : 0;
+      for (const it of itemGroup.children) it.rotation.y = now / 600;
+      for (let i = tracers.length - 1; i >= 0; i--) if (tracers[i].userData.until < now) { fx.remove(tracers[i]); tracers[i].geometry.dispose(); tracers.splice(i, 1); }
       camera.position.set(pos.x, pos.y + eyeHeight, pos.z);
       camera.rotation.set(pitch, yaw, 0);
       renderer.render(scene, camera);

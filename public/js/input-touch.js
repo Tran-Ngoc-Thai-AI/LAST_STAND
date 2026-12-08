@@ -28,7 +28,7 @@ export function createTouchInput(root, look, opts) {
         vec = [dx / RADIUS, -dy / RADIUS];
         knob.style.transform = `translate(${dx}px, ${dy}px)`;
       } else if (t.identifier === lookId) {
-        const s = 0.005 * opts.sensitivity();
+        const s = 0.005 * opts.sensitivity() * (opts.slowAim?.() ? 0.45 : 1); // trợ ngắm: chậm lại khi tâm lướt qua địch
         look.yaw -= (t.clientX - lx) * s;
         look.pitch = Math.max(-opts.maxPitch, Math.min(opts.maxPitch, look.pitch - (t.clientY - ly) * s));
         lx = t.clientX; ly = t.clientY;
@@ -54,6 +54,17 @@ export function createTouchInput(root, look, opts) {
     return el;
   };
   button('#btn-jump', () => { look.jumpQueued = true; });
+  button('#btn-score', () => { look.score = !look.score; });
+  // Nút BẮN: giữ để bắn liên tục, đồng thời ngón đó vuốt được để ngắm.
+  const fireBtn = root.querySelector('#btn-fire');
+  fireBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    fireBtn.classList.add('active'); look.fire = true; opts.onUse?.('touch');
+    const t = e.changedTouches[0];
+    if (lookId === null) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; }
+  }, { passive: false });
+  const fireUp = (e) => { e.preventDefault(); fireBtn.classList.remove('active'); look.fire = false; for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null; };
+  fireBtn.addEventListener('touchend', fireUp); fireBtn.addEventListener('touchcancel', fireUp);
   const hint = root.querySelector('#fs-hint');
   button('#btn-fs', () => {
     const el = document.documentElement;
