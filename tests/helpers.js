@@ -3,7 +3,7 @@ import { startServer } from '../server/index.js';
 
 // Starts the real server on a random port; closes it after the test.
 export async function withServer(t, opts = {}) {
-  const server = await startServer({ port: 0, ...opts });
+  const server = await startServer({ port: 0, bots: false, ...opts }); // bot tắt mặc định để test Phase 0–4 giữ nguyên; test Phase 5 truyền bots: true (người dùng đồng ý 2026-12-08)
   t.after(() => new Promise((r) => { for (const c of server.wss.clients) c.terminate(); server.closeAllConnections?.(); server.close(r); }));
   const base = `http://127.0.0.1:${server.address().port}`;
   return { server, base, ws: base.replace('http', 'ws') };

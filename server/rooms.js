@@ -4,6 +4,8 @@ import { promisify } from 'node:util';
 import { C } from '../shared/constants.js';
 import { MAPS } from '../shared/maps/index.js';
 import { Game } from './game.js';
+import { Bot, BOT_NAMES } from './bot.js';
+import { isGun } from '../shared/weapons.js';
 
 const scrypt = promisify(crypto.scrypt);
 export const PUBLIC_ROOM_ID = 'public';
@@ -23,8 +25,10 @@ export async function verifyPassword(pw, stored) {
 export const cleanText = (s, max) => String(s ?? '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 export class Rooms {
-  constructor({ now = Date.now, rng = Math.random, testMode = false } = {}) {
+  // bots = false: không bao giờ thêm bot (chỉ để test logic phòng của người thật).
+  constructor({ now = Date.now, rng = Math.random, testMode = false, bots = true } = {}) {
     this.now = now;
+    this.botsAllowed = bots;
     this.rng = rng;
     this.testMode = testMode;
     this.rooms = new Map();
@@ -36,14 +40,14 @@ export class Rooms {
   }
 
   addRoom(o) {
-    const room = { ...o, ownerId: null, members: new Map(), emptySince: this.now(), game: new Game({ map: MAPS[o.mapId], rng: this.rng, testMode: this.testMode }) };
+    const room = { ...o, ownerId: null, members: new Map(), bots: new Map(), emptySince: this.now(), game: new Game({ map: MAPS[o.mapId], rng: this.rng, testMode: this.testMode }) };
     this.rooms.set(room.id, room);
     return room;
   }
 
   info(room) {
     const humans = room.members.size;
-    return { id: room.id, name: room.name, mapId: room.mapId, humans, bots: 0, private: room.private, botsEnabled: room.botsEnabled, full: humans >= C.ROOM_SIZE };
+    return { id: room.id, name: room.name, mapId: room.mapId, humans, bots: room.bots.size, private: room.private, botsEnabled: room.botsEnabled, full: humans >= C.ROOM_SIZE };
   }
 
   list() { return [...this.rooms.values()].map((r) => this.info(r)); }
@@ -101,6 +105,7 @@ export class Rooms {
     room.emptySince = null;
     if (!room.permanent && room.ownerId == null) room.ownerId = id;
     const player = room.game.addPlayer({ id, name: playerName });
+    this.balance(room);
     return { room, player, token };
   }
 
@@ -117,9 +122,40 @@ export class Rooms {
       room.game.events.push({ type: 'owner', id: room.ownerId });
     }
     if (room.members.size === 0) room.emptySince = this.now();
+    this.balance(room);
   }
 
-  // Phase 2: chỉ lưu công tắc (bot chạy thật ở Phase 5).
+  // Phòng bật bot luôn đủ 10 nhân vật: số bot = 10 − người thật. Không có người thật thì không chạy bot.
+  balance(room) {
+    const humans = room.members.size;
+    const want = this.botsAllowed && room.botsEnabled && humans > 0 ? Math.max(0, C.ROOM_SIZE - humans) : 0;
+    while (room.bots.size > want) this.removeBot(room, this.botToRemove(room));
+    while (room.bots.size < want) this.addBot(room);
+  }
+
+  // Bớt bot: bot đang chết trước, rồi bot ở xa người thật nhất (không xóa bot đang đấu súng).
+  botToRemove(room) {
+    const g = room.game, humans = [...room.members.keys()].map((id) => g.players.get(id)).filter((h) => h?.alive);
+    const far = (p) => (humans.length ? Math.min(...humans.map((h) => Math.hypot(h.body.x - p.body.x, h.body.y - p.body.y, h.body.z - p.body.z))) : 0);
+    return [...room.bots.keys()].map((id) => g.players.get(id)).sort((a, b) => (a.alive - b.alive) || far(b) - far(a))[0].id;
+  }
+
+  addBot(room) {
+    const id = this.nextId++;
+    const used = new Set([...room.game.players.values()].map((p) => p.name));
+    const free = BOT_NAMES.filter((n) => !used.has('[BOT] ' + n));
+    const name = '[BOT] ' + (free.length ? free[Math.floor(this.rng() * free.length)] : 'Bot' + id);
+    room.game.addPlayer({ id, name, bot: true });
+    room.bots.set(id, new Bot(room.game, id));
+  }
+
+  removeBot(room, id) {
+    const p = room.game.players.get(id);
+    if (p?.alive && isGun(p.weapon)) room.game.dropWeapon(p, 'leave'); // súng bot đang cầm rơi xuống đất
+    room.game.removePlayer(id);
+    room.bots.delete(id);
+  }
+
   setBots(roomId, playerId, enabled) {
     const room = this.rooms.get(roomId);
     if (!room) return { error: 'room_not_found' };
@@ -127,6 +163,7 @@ export class Rooms {
     if (room.ownerId !== playerId) return { error: 'not_owner' };
     room.botsEnabled = !!enabled;
     room.game.events.push({ type: 'bots', enabled: room.botsEnabled });
+    this.balance(room);
     return { ok: true };
   }
 
@@ -138,7 +175,10 @@ export class Rooms {
   }
 
   tick(dt) {
-    for (const room of this.rooms.values()) room.game.step(dt);
+    for (const room of this.rooms.values()) {
+      for (const bot of room.bots.values()) { const msg = bot.think(); if (msg) room.game.input(bot.id, msg); } // bot đi đúng đường input của người
+      room.game.step(dt);
+    }
     this.cleanup();
   }
 }

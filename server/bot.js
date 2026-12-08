@@ -1,0 +1,155 @@
+// Não bot. Mỗi tick bot tạo một lệnh `input` giống hệt người chơi, rồi Rooms đưa vào Game.input() như người.
+// Bot chỉ dùng những gì người chơi cũng thấy: vị trí người khác khi nhìn thấy được (không bị tường che),
+// vị trí đồ trên map. Không đọc dữ liệu ẩn, không có luật riêng.
+import { C } from '../shared/constants.js';
+import { WEAPONS, DEFAULT_WEAPON, isGun } from '../shared/weapons.js';
+import { pickMode } from '../shared/items.js';
+import { buildNav, findPath } from '../shared/nav.js';
+import { rayWorld } from '../shared/physics.js';
+
+export const BOT_NAMES = ['Sói', 'Báo', 'Hổ', 'Gấu', 'Ưng', 'Rắn', 'Cáo', 'Lửa', 'Sấm', 'Bão', 'Đá', 'Thép', 'Gió', 'Mèo', 'Cú', 'Nhím'];
+
+const CHEST = 1.2;
+const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const yawTo = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
+
+export class Bot {
+  constructor(game, id) {
+    this.game = game;
+    this.id = id;
+    this.nav = buildNav(game.map);
+    this.seq = 0;
+    this.reset();
+  }
+
+  reset() {
+    Object.assign(this, { avoid: {}, goal: null, path: null, k: 0, planAt: 0, target: null, fireAt: 0, aimErr: [0, 0], aimAt: 0, strafe: 1, strafeAt: 0, stuckFrom: null, stuckAt: 0 });
+  }
+
+  rand(a, b) { return a + this.game.rng() * (b - a); }
+
+  // Đứng ở mắt a có thấy điểm (x, y, z) không (không bị tường/sàn chắn).
+  sees(a, x, y, z) {
+    const o = [a.x, a.y + C.EYE_HEIGHT, a.z];
+    const d = [x - o[0], y - o[1], z - o[2]];
+    const dist = Math.hypot(...d);
+    return rayWorld(this.game.map, o, d.map((v) => v / dist), dist) >= dist - 0.05;
+  }
+
+  // Địch gần nhất đang nhìn thấy. Địch đang bám thì không cần nằm trong góc nhìn.
+  findTarget(p) {
+    let best = null, bd = Infinity;
+    for (const q of this.game.players.values()) {
+      if (q === p || !q.alive) continue;
+      const b = q.body, dist = Math.hypot(b.x - p.body.x, b.y - p.body.y, b.z - p.body.z);
+      if (dist > C.BOT_VIEW_RANGE || dist >= bd) continue;
+      if (q !== this.target && Math.abs(angleDiff(yawTo(p.body, b), p.yaw)) > C.BOT_FOV / 2) continue;
+      if (!this.sees(p.body, b.x, b.y + CHEST, b.z) && !this.sees(p.body, b.x, b.y + C.EYE_HEIGHT, b.z)) continue;
+      best = q; bd = dist;
+    }
+    return best;
+  }
+
+  // Node gần nhất mà từ chỗ đứng nhìn thấy ở tầm đầu gối (không chọn node bên kia tường).
+  nodeNear(pos) {
+    const { nodes, edges } = this.nav;
+    let best = -1, bd = Infinity;
+    nodes.forEach((n, i) => {
+      if (!edges[i].length) return;
+      const d = Math.hypot(n.x - pos.x, n.z - pos.z) + Math.abs(n.y - pos.y) * 4;
+      if (d < bd && d < 4 && this.sees({ x: pos.x, y: pos.y + 0.5 - C.EYE_HEIGHT, z: pos.z }, n.x, n.y + 0.5, n.z)) { bd = d; best = i; } // tia ngang tầm gối
+    });
+    return best;
+  }
+
+  // Chọn đích khi không đánh nhau: máu thấp → máu/giáp; cầm xà beng → súng gần nhất; còn lại → đi tuần.
+  chooseGoal(p) {
+    const items = this.game.items.filter((it) => it.active && pickMode(it, p) === 'auto');
+    const want = p.hp < C.BOT_LOW_HP ? items.filter((it) => it.type === 'health' || it.type === 'armor')
+      : p.weapon === DEFAULT_WEAPON ? items.filter((it) => isGun(it.type)) : [];
+    const near = (list) => list.reduce((a, it) => (!a || Math.hypot(it.x - p.body.x, it.z - p.body.z) < Math.hypot(a.x - p.body.x, a.z - p.body.z) ? it : a), null);
+    if (this.goal?.item && want.some((it) => it.id === this.goal.item)) return this.goal; // giữ đích cũ, không đổi qua lại
+    const it = near(want.filter((it) => !(this.avoid.key === 'item' + it.id && this.game.time < this.avoid.until)));
+    if (it) return { key: 'item' + it.id, x: it.x, y: it.y, z: it.z, item: it.id };
+    if (this.goal && !this.goal.item) return this.goal; // đang đi tuần thì đi tiếp
+    // đi tuần: lúc ghé chỗ có đồ, lúc tới điểm ngẫu nhiên
+    const spots = this.game.items.filter((i) => i.active);
+    const n = this.nav.nodes[Math.floor(this.game.rng() * this.nav.nodes.length)];
+    const s = spots.length && this.game.rng() < 0.5 ? spots[Math.floor(this.game.rng() * spots.length)] : n;
+    return { key: `p${s.x},${s.y},${s.z}`, x: s.x, y: s.y, z: s.z };
+  }
+
+  plan(p) {
+    const from = this.nodeNear(p.body), to = this.nodeNear(this.goal);
+    this.path = findPath(this.nav, from, to);
+    this.k = 0;
+    this.planAt = this.game.time + 3000;
+    if (!this.path) this.goal = null; // không tới được: lần sau chọn đích khác
+  }
+
+  // Hướng đi theo đường A*: trả yaw, hoặc null nếu đã tới đích.
+  steer(p) {
+    const b = p.body, game = this.game;
+    const goal = this.chooseGoal(p);
+    if (!this.goal || goal.key !== this.goal.key) { this.goal = goal; this.path = null; }
+    if (this.goal.item && !game.items.some((it) => it.id === this.goal.item && it.active)) { this.goal = null; return null; }
+    if (!this.path || game.time >= this.planAt) this.plan(p);
+    if (!this.path) return null;
+    const nodes = this.nav.nodes;
+    while (this.k < this.path.length) {
+      const w = nodes[this.path[this.k]];
+      if (Math.hypot(w.x - b.x, w.z - b.z) < 0.6 && Math.abs(w.y - b.y) < 1) this.k++;
+      else return yawTo(b, w);
+    }
+    if (Math.hypot(this.goal.x - b.x, this.goal.z - b.z) < 0.3) { this.goal = null; this.path = null; return null; }
+    return yawTo(b, this.goal);
+  }
+
+  think() {
+    const p = this.game.players.get(this.id);
+    if (!p) return null;
+    if (!p.alive) { this.reset(); return null; }
+    const now = this.game.time, b = p.body;
+    const msg = { seq: ++this.seq, move: [0, 0], yaw: p.yaw, pitch: 0, jump: false, fire: false, alt: false, pick: false };
+
+    if (this.game.tick % 3 === 0 || (this.target && !this.target.alive)) { // nhìn quanh 10 lần/giây
+      const t = this.findTarget(p);
+      if (t && t !== this.target) this.fireAt = now + this.rand(C.BOT_REACT_MIN_MS, C.BOT_REACT_MAX_MS);
+      this.target = t;
+    }
+    const t = this.target;
+    if (t) {
+      const q = t.body, dist = Math.hypot(q.x - b.x, q.z - b.z);
+      if (now >= this.aimAt) { this.aimErr = [this.rand(-1, 1) * C.BOT_AIM_ERROR, this.rand(-1, 1) * C.BOT_AIM_ERROR]; this.aimAt = now + 300; }
+      const w = WEAPONS[p.weapon];
+      msg.yaw = yawTo(b, q) + this.aimErr[0];
+      msg.pitch = Math.atan2(q.y + CHEST - (b.y + C.EYE_HEIGHT), dist) + this.aimErr[1];
+      if (w.melee) { // xà beng: lao vào đánh gần
+        msg.move = [0, 1];
+        msg.pitch = Math.atan2(q.y + 1 - (b.y + C.EYE_HEIGHT), dist);
+        msg.fire = dist < w.range && now >= this.fireAt;
+      } else {
+        if (now >= this.strafeAt) { this.strafe = this.game.rng() < 0.5 ? -1 : 1; this.strafeAt = now + this.rand(600, 1200); }
+        msg.move = [this.strafe, dist > w.range * 0.7 ? 1 : 0];
+        msg.fire = now >= this.fireAt && dist <= w.range;
+        msg.alt = !!w.zoom && dist > 12;
+      }
+    } else {
+      const yaw = this.steer(p);
+      if (yaw != null) { msg.yaw = yaw; msg.move = [0, 1]; }
+    }
+
+    // kẹt: 2 giây muốn đi mà không đi được 0.5m → nhảy, bỏ đích cũ, đi hướng khác
+    const moving = msg.move[0] || msg.move[1];
+    if (!moving || !this.stuckFrom) { this.stuckFrom = { x: b.x, z: b.z }; this.stuckAt = now; }
+    else if (Math.hypot(b.x - this.stuckFrom.x, b.z - this.stuckFrom.z) > 0.5) { this.stuckFrom = { x: b.x, z: b.z }; this.stuckAt = now; }
+    else if (now - this.stuckAt >= C.BOT_STUCK_MS) {
+      msg.jump = true;
+      if (this.goal) this.avoid = { key: this.goal.key, until: now + 5000 }; // tạm bỏ đích làm kẹt
+      this.goal = null; this.path = null; this.target = null;
+      this.strafe = -this.strafe;
+      this.stuckFrom = null;
+    }
+    return msg;
+  }
+}

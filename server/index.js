@@ -46,8 +46,8 @@ function readJson(req, limit = 4096) {
 
 const send = (ws, msg) => { if (ws.readyState === 1) ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
 
-export async function startServer({ port = Number(process.env.PORT) || 3000, testMode = process.env.TEST_MODE === '1', now, rng } = {}) {
-  const rooms = new Rooms({ now, rng, testMode });
+export async function startServer({ port = Number(process.env.PORT) || 3000, testMode = process.env.TEST_MODE === '1', now, rng, bots = true } = {}) {
+  const rooms = new Rooms({ now, rng, testMode, bots });
   // shortcut: IP lấy từ socket; sau proxy (Azure, Phase 8) cần đọc X-Forwarded-For do proxy gắn.
   const ipOf = (req) => req.socket.remoteAddress;
 

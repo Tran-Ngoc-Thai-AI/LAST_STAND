@@ -2,7 +2,7 @@
 export function createDesktopInput(canvas, look, opts) {
   const keys = new Set();
   addEventListener('keydown', (e) => {
-    if (e.repeat) return;
+    if (e.repeat || e.target.closest?.('input, textarea, select')) return; // đang gõ ô nhập (tên phòng, mật khẩu): không chặn Space/Tab
     keys.add(e.code);
     if (e.code === 'Space') { look.jumpQueued = true; e.preventDefault(); }
     if (e.code === 'Tab') { look.score = true; e.preventDefault(); }

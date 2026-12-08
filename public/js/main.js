@@ -213,7 +213,7 @@ function frame(now) {
     frames = 0; fpsT = now;
     slow = fps < (device === 'desktop' ? 50 : 30) ? slow + 1 : 0;
     if (slow >= 2 && renderer.lowerResolution()) slow = 0;
-    $('#hud-players').textContent = `👤 ${lastState?.players.length ?? 1}`;
+    { const ps = lastState?.players ?? [], bots = ps.filter((p) => p.bot).length; $('#hud-players').textContent = `👤 ${ps.length - bots || 1}` + (bots ? ` 🤖 ${bots}` : ''); }
     $('#hud-ping').textContent = `Ping ${net.ping}ms`;
     hud.renderFeed();
   }

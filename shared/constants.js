@@ -27,4 +27,12 @@ export const C = {
   MAX_ROOMS: 8,           // kể cả Phòng chung
   ROOMS_PER_IP: 2,
   ROOM_EMPTY_MS: 60000,   // phòng người tạo không còn người thật thì xóa sau 60 giây
+  // Bot, mức "Thường" (Phase 5)
+  BOT_REACT_MIN_MS: 250,  // thấy địch → chờ phản xạ rồi mới bắn
+  BOT_REACT_MAX_MS: 400,
+  BOT_AIM_ERROR: (3 * Math.PI) / 180, // sai số ngắm ±3°
+  BOT_LOW_HP: 35,         // máu dưới mức này thì đi tìm máu/giáp
+  BOT_VIEW_RANGE: 60,     // m
+  BOT_FOV: 2.4,           // góc nhìn (rad, ~140°)
+  BOT_STUCK_MS: 2000,     // 2 giây không đi được → đổi hướng / đổi mục tiêu
 };
