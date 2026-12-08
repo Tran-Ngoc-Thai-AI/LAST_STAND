@@ -3,11 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111111">
 <title>LAST STAND</title>
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
 <div id="splash"><h1>LAST STAND</h1><p>Đang tải…</p></div>
+<div id="game" hidden>
+  <canvas id="view"></canvas>
+  <div id="crosshair"></div>
+  <div id="touch">
+    <div id="joy"><div id="joy-knob"></div></div>
+    <button id="btn-jump" class="tbtn">NHẢY</button>
+    <button id="btn-fs" class="tbtn small" title="Toàn màn hình">⛶</button>
+    <div id="fs-hint" hidden>Trên iPhone: bấm Chia sẻ → "Thêm vào màn hình chính" để chơi toàn màn hình.</div>
+  </div>
+  <div id="rotate">Xoay ngang để chơi</div>
+</div>
 <script type="module" src="/js/main.js"></script>
 </body>
 </html>

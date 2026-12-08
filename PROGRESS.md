@@ -9,3 +9,4 @@ Ghi chú môi trường:
 | Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
 |---|---|---|---|---|---|
 | 0 | ✅ Xong | 2026-12-08 | 5/5 | D/P/T PASS | — |
+| 1 | ✅ Xong | 2026-12-08 | 15/15 | D/P/A/T PASS (23 bước) | D 60 (tỉ lệ điểm ảnh 0.5), P 60, A 60, T 42 |

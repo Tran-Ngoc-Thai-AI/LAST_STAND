@@ -1,0 +1,62 @@
+// Map "Khu Thí Nghiệm" ~80×80m. Hộp: x,z = tâm, y = đáy, w/h/d = kích thước (m).
+const boxes = [];
+const add = (type, x, y, z, w, h, d) => boxes.push({ type, x, y, z, w, h, d });
+
+// Tường biên (khu chơi -39..39)
+add('wall', 0, 0, -39.5, 80, 8, 1); add('wall', 0, 0, 39.5, 80, 8, 1);
+add('wall', -39.5, 0, 0, 1, 8, 78); add('wall', 39.5, 0, 0, 1, 8, 78);
+
+// Hành lang bao: vòng tường trong ở ±31, mỗi cạnh có 2 lối vào rộng 4m
+for (const s of [-1, 1]) {
+  for (const [a, b] of [[-31.5, -14], [-10, 10], [14, 31.5]]) {
+    const mid = (a + b) / 2, len = b - a;
+    add('wall', mid, 0, s * 31, len, 5, 1);
+    add('wall', s * 31, 0, mid, 1, 5, len);
+  }
+}
+
+// Kho lớn ở giữa 20×20, mỗi cạnh có cửa rộng 4m
+for (const s of [-1, 1]) {
+  for (const [a, b] of [[-10.3, -2], [2, 10.3]]) {
+    const mid = (a + b) / 2, len = b - a;
+    add('wall', mid, 0, s * 10, len, 6, 0.6);
+    add('wall', s * 10, 0, mid, 0.6, 6, len);
+  }
+}
+add('crate', -5, 0, -5, 2, 2, 2); add('crate', 5, 0, 5, 2, 2, 2); add('crate', 5, 2, 5, 1.5, 1.5, 1.5);
+add('crate', -6, 0, 6, 1.5, 1.5, 1.5); add('crate', 6, 0, -6, 1.5, 1.5, 1.5);
+
+// Hai tòa 2 tầng (sàn tầng 2 cao 3m) có cầu thang; tòa thứ hai đối xứng qua tâm map.
+function building(s) {
+  const cx = -20 * s, cz = -20 * s;
+  add('floor', cx, 2.7, cz, 10, 0.3, 10);                                 // sàn tầng 2
+  for (const [dx, dz] of [[-4.7, -4.7], [4.7, -4.7], [-4.7, 4.7], [4.7, 4.7]]) add('pillar', cx + dx, 0, cz + dz, 0.6, 2.7, 0.6);
+  add('wall', cx - 4.85 * s, 0, cz, 0.3, 2.7, 9.4);                         // tường tầng trệt phía ngoài
+  add('wall', cx, 0, cz - 4.85 * s, 9.4, 2.7, 0.3);
+  add('rail', cx - 4.9 * s, 3, cz, 0.2, 1, 10);                             // lan can tầng 2
+  add('rail', cx, 3, cz - 4.9 * s, 10, 1, 0.2);
+  for (let i = 1; i <= 10; i++) {                                           // 10 bậc, mỗi bậc cao 0.3m sâu 0.6m
+    add('stair', cx + 4 * s, 0, cz + s * (5 + 0.6 * (10 - i) + 0.3), 2, 0.3 * i, 0.6);
+  }
+}
+building(1); building(-1);
+
+// Thùng hàng ngoài trời
+for (const [x, z, stack] of [[-14, 16, 1], [14, -16, 1], [16, 4, 0], [-16, -4, 0], [0, 22, 1], [0, -22, 0], [24, -24, 1], [-24, 24, 0],
+  [35, 20, 0], [-35, -20, 0], [20, -35, 1], [-20, 35, 0]]) {
+  add('crate', x, 0, z, 2, 2, 2);
+  if (stack) add('crate', x, 2, z, 1.5, 1.5, 1.5);
+}
+
+export default {
+  id: 'lab',
+  name: 'Khu Thí Nghiệm',
+  thumb: '/img/maps/lab.jpg',
+  bounds: { minX: -39, maxX: 39, minZ: -39, maxZ: 39 },
+  boxes,
+  spawns: [
+    { x: -35, y: 0, z: -35 }, { x: 35, y: 0, z: -35 }, { x: -35, y: 0, z: 35 }, { x: 35, y: 0, z: 35 },
+    { x: 0, y: 0, z: -35 }, { x: 0, y: 0, z: 35 }, { x: -35, y: 0, z: 0 }, { x: 35, y: 0, z: 0 },
+    { x: 0, y: 0, z: 0 }, { x: -22, y: 3, z: -22 }, { x: 22, y: 3, z: 22 }, { x: -12, y: 0, z: 12 }, { x: 12, y: 0, z: -12 },
+  ],
+};
