@@ -1,6 +1,8 @@
 // Điều phối client: sảnh ↔ trận, đoán trước chuyển động (30Hz) + khớp lại với server, làm mượt người khác.
 import { C } from '/shared/constants.js';
-import { newBody, stepBody } from '/shared/physics.js';
+import { stepBody, lookDir } from '/shared/physics.js';
+import { WEAPONS } from '/shared/weapons.js';
+import { createHud } from './hud.js';
 import { createRenderer } from './render.js';
 import { createDesktopInput } from './input-desktop.js';
 import { createTouchInput } from './input-touch.js';
@@ -21,12 +23,24 @@ const setDevice = (d) => { device = d; document.body.classList.toggle('touch', d
 // ---- Trạng thái trận ----
 let screen = 'lobby';
 let map = null, myId = null, room = null, body = null, prev = null;
-let seq = 0, pending = [], snaps = [], lastState = null, testMove = null;
-const look = { yaw: 0, pitch: 0, jumpQueued: false };
+let seq = 0, pending = [], snaps = [], lastState = null, testMove = null, testFireUntil = 0, meState = null, lastOthers = [], localNextFire = 0, flashCount = 0;
+const look = { yaw: 0, pitch: 0, jumpQueued: false, fire: false, score: false };
+const hud = createHud();
 
 const canvas = $('#view');
 const renderer = createRenderer(canvas, { low });
-const opts = { sensitivity: () => 1, maxPitch: C.MAX_PITCH, onUse: (d) => d !== device && setDevice(d) };
+// Trợ ngắm cảm ứng: tâm ngắm nằm trong ~4° quanh một đối thủ còn sống.
+function enemyUnderCrosshair() {
+  if (!body) return false;
+  const d = lookDir(look.yaw, look.pitch), ex = body.x, ey = body.y + C.EYE_HEIGHT, ez = body.z;
+  return lastOthers.some((p) => {
+    if (!p.alive) return false;
+    const vx = p.x - ex, vy = p.y + 1.1 - ey, vz = p.z - ez, l = Math.hypot(vx, vy, vz);
+    return l < 60 && (vx * d[0] + vy * d[1] + vz * d[2]) / l > Math.cos(0.07);
+  });
+}
+const opts = { sensitivity: () => 1, maxPitch: C.MAX_PITCH, onUse: (d) => d !== device && setDevice(d), slowAim: () => aimAssist && enemyUnderCrosshair() };
+let aimAssist = true;
 const desktop = createDesktopInput(canvas, look, opts);
 const touch = createTouchInput($('#touch'), look, opts);
 addEventListener('mousedown', (e) => { if (!e.sourceCapabilities?.firesTouchEvents) opts.onUse('desktop'); });
@@ -45,14 +59,25 @@ const net = createNet({
     room = { ...room, ...m.room };
     snaps.push({ t: performance.now(), players: m.players });
     if (snaps.length > 30) snaps.shift();
+    renderer.setItems(m.items);
+    for (const e of m.events) {
+      if (e.type === 'shot') renderer.shot(e, e.id === myId);
+      else if (e.type === 'hit' && e.by === myId && e.id !== myId) hud.hitMarker();
+      else if (e.type === 'kill') hud.kill(e, myId);
+    }
     const me = m.players.find((p) => p.id === myId);
     if (!me) return;
+    meState = me;
+    hud.update(me);
+    renderer.weapon(me.weapon);
+    if (!me.alive) { body = { x: me.x, y: me.y, z: me.z, vy: me.vy, onGround: me.og, dead: true }; pending = []; prev = { ...body }; return; }
+    const respawned = body && body.dead;
     // Khớp lại: lấy vị trí server, chạy lại các input server chưa xử lý.
     const first = !body;
     body = { x: me.x, y: me.y, z: me.z, vy: me.vy, onGround: me.og };
     pending = pending.filter((i) => i.seq > m.ackSeq);
     for (const i of pending) stepBody(map, body, i, DT);
-    if (first) { prev = { ...body }; look.yaw = me.yaw; look.pitch = 0; }
+    if (first || respawned) { prev = { ...body }; look.yaw = me.yaw; look.pitch = 0; }
     for (const e of m.events) if (e.type === 'owner' && e.id === myId) lobby.toast('Bạn là chủ phòng');
   },
   onError(code) {
@@ -92,7 +117,7 @@ function showGame() {
 function backToLobby() {
   net.leave();
   screen = 'lobby';
-  myId = null; body = null; room = null; lastState = null;
+  myId = null; body = null; room = null; lastState = null; meState = null; look.score = false;
   renderer.setPlayers([]);
   $('#game').hidden = true;
   if (document.pointerLockElement) document.exitPointerLock();
@@ -140,7 +165,7 @@ function others(now) {
     const q = a.players.find((x) => x.id === p.id) || p;
     let dy = p.yaw - q.yaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    out.push({ id: p.id, name: p.name, bot: p.bot, x: q.x + (p.x - q.x) * k, y: q.y + (p.y - q.y) * k, z: q.z + (p.z - q.z) * k, yaw: q.yaw + dy * k });
+    out.push({ id: p.id, name: p.name, bot: p.bot, alive: p.alive, x: q.x + (p.x - q.x) * k, y: q.y + (p.y - q.y) * k, z: q.z + (p.z - q.z) * k, yaw: q.yaw + dy * k });
   }
   return out;
 }
@@ -152,9 +177,16 @@ function frame(now) {
   last = now;
   if (screen !== 'game' || !body) { acc = 0; return; }
   acc += dt;
+  const alive = meState?.alive !== false && !body.dead;
+  const firing = look.fire || now < testFireUntil;
+  if (alive && firing && now >= localNextFire && meState) { // chớp lửa nòng hiện ngay, không chờ server
+    const w = WEAPONS[meState.weapon];
+    if (w.melee || meState.ammo > 0) { renderer.muzzle(w.melee); localNextFire = now + w.fireMs; flashCount++; }
+  }
   while (acc >= DT) {
+    if (!alive) { acc -= DT; continue; }
     prev = { x: body.x, y: body.y, z: body.z };
-    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued };
+    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, fire: firing };
     look.jumpQueued = false;
     stepBody(map, body, inp, DT);
     pending.push(inp);
@@ -163,7 +195,8 @@ function frame(now) {
     acc -= DT;
   }
   const a = acc / DT;
-  if (snaps.length) renderer.setPlayers(others(now));
+  if (snaps.length) renderer.setPlayers((lastOthers = others(now)));
+  hud.score(lastState?.players ?? [], myId, look.score);
   renderer.render({ x: prev.x + (body.x - prev.x) * a, y: prev.y + (body.y - prev.y) * a, z: prev.z + (body.z - prev.z) * a }, C.EYE_HEIGHT, look.yaw, look.pitch);
   frames++;
   if (now - fpsT >= 1000) {
@@ -173,6 +206,7 @@ function frame(now) {
     if (slow >= 2 && renderer.lowerResolution()) slow = 0;
     $('#hud-players').textContent = `👤 ${lastState?.players.length ?? 1}`;
     $('#hud-ping').textContent = `Ping ${net.ping}ms`;
+    hud.renderFeed();
   }
 }
 requestAnimationFrame(frame);
@@ -190,10 +224,22 @@ if (TEST) {
     get room() { return room && { id: room.id, name: room.name, private: room.private, ownerId: room.ownerId, botsEnabled: room.botsEnabled, mapId: room.mapId }; },
     get map() { return map?.id ?? null; },
     get pos() { return body && { x: body.x, y: body.y, z: body.z }; },
+    get hp() { return meState?.hp ?? null; },
+    get armor() { return 0; },
+    get weapon() { return meState?.weapon ?? null; },
+    get ammo() { return meState?.ammo ?? null; },
+    get alive() { return meState?.alive ?? null; },
+    get kills() { return meState?.kills ?? 0; },
+    get deaths() { return meState?.deaths ?? 0; },
+    get respawnIn() { return meState?.respawnIn ?? 0; },
+    get items() { return lastState?.items ?? []; },
+    get killfeed() { return hud.feed; },
+    get flashes() { return flashCount; },
+    get hud() { return { hp: $('#hp').textContent, ammo: $('#ammo').textContent, weapon: $('#wname').textContent, death: $('#death').hidden ? null : $('#death').textContent.trim(), score: !$('#score').hidden }; },
     get yaw() { return look.yaw; },
     get pitch() { return look.pitch; },
     get onGround() { return body?.onGround ?? false; },
-    get players() { return (lastState?.players ?? []).map((p) => ({ id: p.id, name: p.name, bot: p.bot, x: p.x, y: p.y, z: p.z })); },
+    get players() { return (lastState?.players ?? []).map((p) => ({ id: p.id, name: p.name, bot: p.bot, x: p.x, y: p.y, z: p.z, alive: p.alive, hp: p.hp, weapon: p.weapon, kills: p.kills, deaths: p.deaths })); },
     get connected() { return net.connected; },
     get ping() { return net.ping; },
     get fps() { return fps; },
@@ -205,6 +251,8 @@ if (TEST) {
     move(dx, dz, ms = 1000) { testMove = [dx, dz]; return new Promise((r) => setTimeout(() => { testMove = null; r(); }, ms)); },
     look(yaw, pitch = 0) { look.yaw = yaw; look.pitch = pitch; },
     jump() { look.jumpQueued = true; },
+    fire(ms = 100) { testFireUntil = performance.now() + ms; return new Promise((r) => setTimeout(r, ms)); },
+    score(show = true) { look.score = show; },
     teleport(x, y, z) { net.send({ t: 'teleport', x, y, z }); }, // server chỉ chấp nhận khi chạy TEST_MODE=1
   };
 }

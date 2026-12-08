@@ -80,3 +80,29 @@ export function stepBody(map, body, input, dt) {
   body.z = Math.min(bd.maxZ - R, Math.max(bd.minZ + R, body.z));
   return body;
 }
+
+// Hướng nhìn → vector đơn vị (cùng quy ước với camera: yaw 0 nhìn -Z, pitch dương nhìn lên).
+export function lookDir(yaw, pitch) {
+  const cp = Math.cos(pitch);
+  return [-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp];
+}
+
+// Tia (o, d) cắt hộp AABB: trả khoảng cách t ≥ 0 hoặc Infinity.
+export function rayBox(o, d, b) {
+  let t0 = 0, t1 = Infinity;
+  for (const [oi, di, lo, hi] of [[o[0], d[0], b.minX, b.maxX], [o[1], d[1], b.minY, b.maxY], [o[2], d[2], b.minZ, b.maxZ]]) {
+    if (Math.abs(di) < 1e-9) { if (oi < lo || oi > hi) return Infinity; continue; }
+    let a = (lo - oi) / di, c = (hi - oi) / di;
+    if (a > c) [a, c] = [c, a];
+    t0 = Math.max(t0, a); t1 = Math.min(t1, c);
+    if (t0 > t1) return Infinity;
+  }
+  return t0;
+}
+
+// Khoảng cách tới vật cản gần nhất (tường, sàn) theo tia.
+export function rayWorld(map, o, d, max = 200) {
+  let t = d[1] < 0 ? -o[1] / d[1] : Infinity; // mặt đất y = 0
+  for (const b of solids(map)) { const h = rayBox(o, d, b); if (h < t) t = h; }
+  return Math.min(t, max);
+}

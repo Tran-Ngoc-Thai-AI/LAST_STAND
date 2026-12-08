@@ -54,6 +54,11 @@ export default {
   thumb: '/img/maps/lab.jpg',
   bounds: { minX: -39, maxX: 39, minZ: -39, maxZ: 39 },
   boxes,
+  // Điểm đặt đồ (y = mặt sàn chỗ đặt)
+  items: [
+    { type: 'pistol', x: 0, y: 0, z: 8 }, { type: 'pistol', x: -20, y: 3, z: -21 }, { type: 'pistol', x: 20, y: 3, z: 21 },
+    { type: 'pistol', x: -35, y: 0, z: 10 }, { type: 'pistol', x: 35, y: 0, z: -10 }, { type: 'pistol', x: 10, y: 0, z: 25 },
+  ],
   spawns: [
     { x: -35, y: 0, z: -35 }, { x: 35, y: 0, z: -35 }, { x: -35, y: 0, z: 35 }, { x: 35, y: 0, z: 35 },
     { x: 0, y: 0, z: -35 }, { x: 0, y: 0, z: 35 }, { x: -35, y: 0, z: 0 }, { x: 35, y: 0, z: 0 },

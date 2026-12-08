@@ -5,14 +5,18 @@ export function createDesktopInput(canvas, look, opts) {
     if (e.repeat) return;
     keys.add(e.code);
     if (e.code === 'Space') { look.jumpQueued = true; e.preventDefault(); }
+    if (e.code === 'Tab') { look.score = true; e.preventDefault(); }
     opts.onUse?.('desktop');
   });
-  addEventListener('keyup', (e) => keys.delete(e.code));
-  addEventListener('blur', () => keys.clear());
+  addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'Tab') { look.score = false; e.preventDefault(); } });
+  addEventListener('blur', () => { keys.clear(); look.fire = false; look.score = false; });
+  addEventListener('mouseup', (e) => { if (e.button === 0) look.fire = false; });
   canvas.addEventListener('mousedown', (e) => {
     if (e.pointerType === 'touch' || document.body.classList.contains('touch')) return;
     if (document.pointerLockElement !== canvas) Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
+    else if (e.button === 0) look.fire = true;
   });
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas) look.fire = false; });
   document.addEventListener('mousemove', (e) => {
     if (document.pointerLockElement !== canvas) return;
     const s = 0.0022 * opts.sensitivity();
