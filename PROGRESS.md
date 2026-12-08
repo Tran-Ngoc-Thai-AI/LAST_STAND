@@ -1,0 +1,11 @@
+# PROGRESS — LAST STAND
+
+Kế hoạch: `../project_plan.md`. Phiên mới: đọc file này trước, làm tiếp phase đang dở.
+
+Ghi chú môi trường:
+- Node >= 22 (`npm test` dùng glob của `node --test`; Node 20 đã hết hỗ trợ từ 04/2026).
+- Test trình duyệt chạy bằng Chromium qua Chrome DevTools Protocol (Playwright CDP), cùng giao thức với Chrome DevTools MCP. Chromium trong máy cloud vẽ WebGL bằng phần mềm (SwiftShader, không có GPU), nên FPS đo được là mức thấp hơn máy thật.
+
+| Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
+|---|---|---|---|---|---|
+| 0 | ✅ Xong | 2026-12-08 | 5/5 | D/P/T PASS | — |
