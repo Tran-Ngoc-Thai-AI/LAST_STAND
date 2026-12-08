@@ -10,4 +10,4 @@ Ghi chú môi trường:
 |---|---|---|---|---|---|
 | 0 | ✅ Xong | 2026-12-08 | 5/5 | Chrome DevTools MCP: D/P/T PASS (9 bước) | — |
 | 1 | ✅ Xong | 2026-12-08 | 15/15 | Chrome DevTools MCP: D/P/A/T PASS (23 bước) | D 120, P 119, A 119, T 120 (GPU thật, màn 120 Hz) |
-| 2 | ✅ Xong | 2026-12-08 | 36/36 | D/P/T PASS (15 bước) | — (phase này không đo FPS) |
+| 2 | ✅ Xong | 2026-12-08 | 36/36 | Chrome DevTools MCP: D/P/T PASS (15 bước) | — (phase này không đo FPS) |

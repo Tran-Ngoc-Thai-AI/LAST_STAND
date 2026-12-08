@@ -47,6 +47,9 @@ export function createNet({ onInit, onState, onError, onStatus }) {
   }, 1000);
   addEventListener('offline', () => target && reconnectSoon());
   addEventListener('online', () => { if (target && !connected) { retry = 0; reconnectSoon(0); } });
+  // Rời trang (kể cả khi trình duyệt giữ trang trong back/forward cache): đóng socket để server bỏ người chơi, không để lại "bóng ma".
+  addEventListener('pagehide', () => drop());
+  addEventListener('pageshow', (e) => { if (e.persisted && target) { retry = 0; reconnectSoon(0); } });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenAt = performance.now();
     else if (target && hiddenAt && performance.now() - hiddenAt > 30000) reconnectSoon(0); // ẩn quá 30 giây: vào lại trận
