@@ -6,15 +6,18 @@ export function createDesktopInput(canvas, look, opts) {
     keys.add(e.code);
     if (e.code === 'Space') { look.jumpQueued = true; e.preventDefault(); }
     if (e.code === 'Tab') { look.score = true; e.preventDefault(); }
+    if (e.code === 'KeyE') look.pickQueued = true;
     opts.onUse?.('desktop');
   });
   addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'Tab') { look.score = false; e.preventDefault(); } });
-  addEventListener('blur', () => { keys.clear(); look.fire = false; look.score = false; });
-  addEventListener('mouseup', (e) => { if (e.button === 0) look.fire = false; });
+  addEventListener('blur', () => { keys.clear(); look.fire = false; look.score = false; look.alt = false; });
+  addEventListener('mouseup', (e) => { if (e.button === 0) look.fire = false; if (e.button === 2) look.alt = false; });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mousedown', (e) => {
     if (e.pointerType === 'touch' || document.body.classList.contains('touch')) return;
     if (document.pointerLockElement !== canvas) Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
     else if (e.button === 0) look.fire = true;
+    else if (e.button === 2) look.alt = true; // chuột phải: ngắm zoom
   });
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas) look.fire = false; });
   document.addEventListener('mousemove', (e) => {

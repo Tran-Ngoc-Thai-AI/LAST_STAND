@@ -134,7 +134,7 @@ test('đi qua súng lục khi cầm xà beng → tự nhặt; súng xuất hiệ
   assert.equal(s.a.weapon, 'pistol');
   assert.equal(s.a.ammo, WEAPONS.pistol.ammo);
   assert.equal(s.g.snapshot().items.length, 0);
-  s.tick(C.ITEM_RESPAWN_MS / (1000 / C.TICK_RATE));
+  s.place(s.a, 20, -20); s.tick(C.ITEM_RESPAWN_MS / (1000 / C.TICK_RATE)); // rời chỗ đặt súng (Phase 4: súng cùng loại tự nhặt) — người dùng đồng ý 2026-12-08
   assert.equal(s.g.snapshot().items.length, 1);
 });
 

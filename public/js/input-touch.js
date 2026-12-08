@@ -55,6 +55,8 @@ export function createTouchInput(root, look, opts) {
   };
   button('#btn-jump', () => { look.jumpQueued = true; });
   button('#btn-score', () => { look.score = !look.score; });
+  button('#btn-pick', () => { look.pickQueued = true; });
+  button('#btn-zoom', () => { look.alt = !look.alt; });
   // Nút BẮN: giữ để bắn liên tục, đồng thời ngón đó vuốt được để ngắm.
   const fireBtn = root.querySelector('#btn-fire');
   fireBtn.addEventListener('touchstart', (e) => {

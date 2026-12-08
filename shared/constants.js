@@ -14,6 +14,12 @@ export const C = {
   RESPAWN_MS: 5000,
   SPAWN_PROTECT_MS: 2000, // bất tử sau hồi sinh (bắn là mất)
   ITEM_RESPAWN_MS: 20000,
+  ITEM_RESPAWN_STRONG_MS: 30000, // súng mạnh
+  DROP_TTL_MS: 30000,     // súng rơi (chết / đổi súng) mất sau 30 giây
+  MAX_ARMOR: 100,
+  HEALTH_PACK: 25,
+  ARMOR_PACK: 15,
+  ARMOR_ABSORB: 2 / 3,    // giáp đỡ 2/3 sát thương
   PICKUP_RADIUS: 1.2,
   HEAD_HEIGHT: 1.45,      // từ độ cao này trở lên là đầu
   INPUT_BURST: 3,         // số input tối đa server xử lý trong 1 tick (bù gói đến dồn), trung bình vẫn 1 input/tick

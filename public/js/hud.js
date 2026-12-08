@@ -14,6 +14,8 @@ export function createHud() {
       const w = WEAPONS[me.weapon] ?? WEAPONS.crowbar;
       $('#wname').textContent = w.name;
       $('#ammo').textContent = w.melee ? '—' : me.ammo;
+      $('#ammo').classList.toggle('low', !w.melee && me.ammo <= w.ammo * 0.2); // ≤ 20%: sắp văng súng
+      $('#armor').textContent = me.armor ?? 0;
       if (me.hp < lastHp && me.alive) pulse($('#dmgflash'));
       lastHp = me.hp;
       $('#death').hidden = me.alive;
@@ -23,6 +25,16 @@ export function createHud() {
       }
     },
     hitMarker() { pulse($('#hitmark')); },
+    // Gợi ý Nhặt (E trên PC, nút NHẶT trên cảm ứng) và nút ZOOM.
+    actions(canPick, w, zoomed, device) {
+      const name = canPick ? WEAPONS[canPick.type]?.name ?? '' : '';
+      $('#btn-pick').hidden = !canPick;
+      $('#pick-hint').hidden = !canPick || device !== 'desktop';
+      if (canPick) $('#pick-hint').textContent = `E: Nhặt ${name}`;
+      $('#btn-zoom').hidden = !w.zoom;
+      $('#btn-zoom').classList.toggle('active', zoomed);
+      document.body.classList.toggle('zoomed', zoomed);
+    },
     kill(e, myId) {
       const w = WEAPONS[e.weapon]?.name ?? '';
       const text = e.killer === e.victim || e.killer == null ? `${tag(e.victimName, e.victimBot)} tự hạ mình` : `${tag(e.killerName, e.killerBot)} <span style="color:#ff9b1a">[${esc(w)}${e.head ? ' · đầu' : ''}]</span> ${tag(e.victimName, e.victimBot)}`;

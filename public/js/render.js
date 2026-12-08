@@ -1,6 +1,7 @@
 // Vẽ 3D bằng three.js. Không chứa logic game.
 import * as THREE from '/vendor/three.module.js';
 
+const ITEM_COLORS = { health: 0xe8e8e8, armor: 0x3d7bd9, pistol: 0x9aa3ad, revolver: 0x7b7f86, smg: 0x5f6b75, shotgun: 0x8a5a2b, sniper: 0x4a5a3a };
 const COLORS = { wall: 0x5d646e, floor: 0x6b6f75, crate: 0x8a6a3c, pillar: 0x4d535c, rail: 0xc0782a, stair: 0x77808a };
 
 function gridTexture() {
@@ -83,10 +84,24 @@ export function createRenderer(canvas, { low }) {
   const view = new THREE.Group();
   view.position.set(0.28, -0.26, -0.5);
   camera.add(view);
-  const metal = new THREE.MeshLambertMaterial({ color: 0x3a3f47 }), orange = new THREE.MeshLambertMaterial({ color: 0xb5651d });
+  const metal = new THREE.MeshLambertMaterial({ color: 0x3a3f47 }), orange = new THREE.MeshLambertMaterial({ color: 0xb5651d }), wood = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
+  // Súng góc nhìn thứ nhất dựng từ hộp: nòng dài l, báng/tay cầm.
+  function gun(w, h, l, stock = 0, stockMat = metal) {
+    const g = new THREE.Group();
+    const a = new THREE.Mesh(boxGeo, metal); a.scale.set(w, h, l); a.position.z = 0.15 - l / 2;
+    const b = new THREE.Mesh(boxGeo, metal); b.scale.set(w * 0.85, 0.16, 0.07); b.position.set(0, -0.1, 0.08);
+    g.add(a, b);
+    g.userData.len = l;
+    if (stock) { const s = new THREE.Mesh(boxGeo, stockMat); s.scale.set(w, h * 1.4, stock); s.position.set(0, -0.03, 0.15 + stock / 2); g.add(s); }
+    return g;
+  }
   const vm = {
     crowbar: (() => { const g = new THREE.Group(); const m = new THREE.Mesh(boxGeo, orange); m.scale.set(0.04, 0.04, 0.6); m.rotation.x = 0.5; g.add(m); return g; })(),
-    pistol: (() => { const g = new THREE.Group(); const a = new THREE.Mesh(boxGeo, metal); a.scale.set(0.07, 0.09, 0.3); const b = new THREE.Mesh(boxGeo, metal); b.scale.set(0.06, 0.16, 0.07); b.position.set(0, -0.1, 0.08); g.add(a, b); return g; })(),
+    pistol: gun(0.07, 0.09, 0.3),
+    revolver: gun(0.08, 0.1, 0.36),
+    smg: gun(0.08, 0.12, 0.45, 0.12),
+    shotgun: gun(0.09, 0.1, 0.7, 0.3, wood),
+    sniper: gun(0.07, 0.09, 0.85, 0.3, wood),
   };
   for (const g of Object.values(vm)) { g.visible = false; view.add(g); }
   const flash = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
@@ -98,7 +113,8 @@ export function createRenderer(canvas, { low }) {
   // Đồ trên map, vết đạn, vệt đạn
   const itemGroup = new THREE.Group(), fx = new THREE.Group();
   scene.add(itemGroup, fx);
-  const itemMat = new THREE.MeshLambertMaterial({ color: 0x9aa3ad, emissive: 0x553300 });
+  const itemMats = {};
+  const WEAPON_LEN = { pistol: 0.2, revolver: 0.25, smg: 0.4, shotgun: 0.6, sniper: 0.8 };
   const decalMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
   const decalGeo = new THREE.BoxGeometry(0.1, 0.1, 0.1);
   const decals = [], tracers = [];
@@ -146,10 +162,12 @@ export function createRenderer(canvas, { low }) {
     const have = new Set(itemGroup.children.map((m) => m.userData.id));
     for (const it of list) {
       if (have.has(it.id)) continue;
-      const m = new THREE.Mesh(boxGeo, itemMat);
-      m.scale.set(0.5, 0.2, 0.15);
+      const pack = it.type === 'health' || it.type === 'armor';
+      const m = new THREE.Mesh(boxGeo, itemMats[it.type] ||= new THREE.MeshLambertMaterial({ color: ITEM_COLORS[it.type] ?? 0x9aa3ad, emissive: it.type === 'health' ? 0x550000 : 0x332200 }));
+      if (pack) m.scale.set(0.45, 0.35, 0.45);
+      else m.scale.set(0.15, 0.2, 0.3 + (WEAPON_LEN[it.type] ?? 0.2));
       m.position.set(it.x, it.y + 0.5, it.z);
-      m.userData = { id: it.id, weapon: it.weapon };
+      m.userData = { id: it.id, type: it.type };
       itemGroup.add(m);
     }
   }
@@ -180,7 +198,8 @@ export function createRenderer(canvas, { low }) {
 
   return {
     scene, camera, setMap, setPlayers, setItems, shot,
-    weapon(id) { if (id === weaponShown) return; for (const [k, g] of Object.entries(vm)) g.visible = k === id; weaponShown = id; },
+    weapon(id) { if (id === weaponShown) return; for (const [k, g] of Object.entries(vm)) g.visible = k === id; weaponShown = id; flash.position.z = 0.12 - (vm[id]?.userData.len ?? 0.3); },
+    zoom(on) { const f = on ? 25 : 75; view.visible = !on; if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } },
     muzzle(melee) { if (melee) swingUntil = performance.now() + 200; else flashUntil = performance.now() + 60; },
     get flashing() { return flash.visible; },
     get pixelRatio() { return pixelRatio; },

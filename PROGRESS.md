@@ -12,5 +12,9 @@ Ghi chú môi trường:
 | 1 | ✅ Xong | 2026-12-08 | 15/15 | Chrome DevTools MCP: D/P/A/T PASS (23 bước) | D 120, P 119, A 119, T 120 (GPU thật, màn 120 Hz) |
 | 2 | ✅ Xong | 2026-12-08 | 36/36 | Chrome DevTools MCP: D/P/T PASS (15 bước) | — (phase này không đo FPS) |
 | 3 | ✅ Xong | 2026-12-08 | 48/48 | Chrome DevTools MCP: D/P PASS (9 bước) | D 120, P 120 (trong trận 2 người) |
+| 4 | ✅ Xong | 2026-12-08 | 61/61 | Chrome DevTools MCP: D/P/A/T PASS (8 bước) | D 120, P 120, A 119, T 120 |
 
 Ghi chú Phase 3: test trình duyệt lần đầu FAIL bước 3.3 (thời gian chết 5.82 giây > 5.6). Nguyên nhân: server đếm giờ trận theo số tick, mà `setInterval(33.3ms)` trên Windows chạy ~37–39ms một lần, nên giờ trận chậm hơn giờ thật ~15% (hồi sinh, bất tử, hồi vật phẩm đều chậm; server cũng xử lý di chuyển chậm hơn client dự đoán). Đã sửa `server/index.js`: vòng tick chạy bù theo đồng hồ thật; thêm `tests/integration/tick-rate.test.js` (không có bản sửa thì test báo 54 tick thay vì 60 trong 2 giây). Chạy lại: 5.00 giây.
+
+
+Ghi chú Phase 4: test cũ Phase 3 "đi qua súng lục khi cầm xà beng → tự nhặt; súng xuất hiện lại sau 20 giây" mâu thuẫn với luật mục 1 (súng cùng loại tự nhặt, cộng đạn): người chơi đứng yên trên chỗ đặt súng nên nhặt lại ngay khi súng hiện lại. Người dùng đồng ý (2026-12-08, thẻ quyết định) sửa 1 dòng: đưa người chơi ra xa trước khi chờ 20 giây. Tiêu chí không đổi.

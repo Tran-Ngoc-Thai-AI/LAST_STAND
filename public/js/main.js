@@ -2,6 +2,7 @@
 import { C } from '/shared/constants.js';
 import { stepBody, lookDir } from '/shared/physics.js';
 import { WEAPONS } from '/shared/weapons.js';
+import { inPickRange, pickMode } from '/shared/items.js';
 import { createHud } from './hud.js';
 import { createRenderer } from './render.js';
 import { createDesktopInput } from './input-desktop.js';
@@ -24,7 +25,8 @@ const setDevice = (d) => { device = d; document.body.classList.toggle('touch', d
 let screen = 'lobby';
 let map = null, myId = null, room = null, body = null, prev = null;
 let seq = 0, pending = [], snaps = [], lastState = null, testMove = null, testFireUntil = 0, meState = null, lastOthers = [], localNextFire = 0, flashCount = 0;
-const look = { yaw: 0, pitch: 0, jumpQueued: false, fire: false, score: false };
+const look = { yaw: 0, pitch: 0, jumpQueued: false, fire: false, score: false, pickQueued: false, alt: false };
+let canPick = null, zoomed = false;
 const hud = createHud();
 
 const canvas = $('#view');
@@ -117,7 +119,7 @@ function showGame() {
 function backToLobby() {
   net.leave();
   screen = 'lobby';
-  myId = null; body = null; room = null; lastState = null; meState = null; look.score = false;
+  myId = null; body = null; room = null; lastState = null; meState = null; look.score = false; look.alt = false; canPick = null;
   renderer.setPlayers([]);
   $('#game').hidden = true;
   if (document.pointerLockElement) document.exitPointerLock();
@@ -186,8 +188,8 @@ function frame(now) {
   while (acc >= DT) {
     if (!alive) { acc -= DT; continue; }
     prev = { x: body.x, y: body.y, z: body.z };
-    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, fire: firing };
-    look.jumpQueued = false;
+    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, fire: firing, alt: zoomed, pick: look.pickQueued };
+    look.jumpQueued = false; look.pickQueued = false;
     stepBody(map, body, inp, DT);
     pending.push(inp);
     if (pending.length > 90) pending.shift();
@@ -195,6 +197,13 @@ function frame(now) {
     acc -= DT;
   }
   const a = acc / DT;
+  // Nút NHẶT chỉ hiện khi đứng cạnh súng khác loại; nút ZOOM chỉ hiện khi cầm súng có zoom (luật nằm ở shared/items.js).
+  const w = WEAPONS[meState?.weapon] ?? WEAPONS.crowbar;
+  canPick = alive && meState ? (lastState?.items ?? []).find((it) => inPickRange(it, body) && pickMode(it, meState) === 'swap') ?? null : null;
+  zoomed = alive && !!w.zoom && look.alt;
+  if (!w.zoom) look.alt = false;
+  hud.actions(canPick, w, zoomed, device);
+  renderer.zoom(zoomed);
   if (snaps.length) renderer.setPlayers((lastOthers = others(now)));
   hud.score(lastState?.players ?? [], myId, look.score);
   renderer.render({ x: prev.x + (body.x - prev.x) * a, y: prev.y + (body.y - prev.y) * a, z: prev.z + (body.z - prev.z) * a }, C.EYE_HEIGHT, look.yaw, look.pitch);
@@ -225,7 +234,9 @@ if (TEST) {
     get map() { return map?.id ?? null; },
     get pos() { return body && { x: body.x, y: body.y, z: body.z }; },
     get hp() { return meState?.hp ?? null; },
-    get armor() { return 0; },
+    get armor() { return meState?.armor ?? 0; },
+    get canPick() { return canPick && { id: canPick.id, type: canPick.type }; },
+    get zoomed() { return zoomed; },
     get weapon() { return meState?.weapon ?? null; },
     get ammo() { return meState?.ammo ?? null; },
     get alive() { return meState?.alive ?? null; },
@@ -253,6 +264,8 @@ if (TEST) {
     jump() { look.jumpQueued = true; },
     fire(ms = 100) { testFireUntil = performance.now() + ms; return new Promise((r) => setTimeout(r, ms)); },
     score(show = true) { look.score = show; },
+    pick() { look.pickQueued = true; },
+    alt(on = true) { look.alt = on; },
     teleport(x, y, z) { net.send({ t: 'teleport', x, y, z }); }, // server chỉ chấp nhận khi chạy TEST_MODE=1
   };
 }

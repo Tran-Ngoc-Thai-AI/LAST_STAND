@@ -102,3 +102,15 @@ body.touch #btn-menu { display: block; }
 #btn-jump { right: calc(130px + var(--sar)); bottom: calc(24px + var(--sab)); }
 #btn-score { right: calc(108px + var(--sar)); top: calc(10px + var(--sat)); }
 body.touch #hud-ammo { right: auto; left: 50%; transform: translateX(-50%); }
+
+/* Phase 4: giáp, đạn sắp hết, Nhặt / Zoom */
+#hud-hp b + .lbl { margin-left: 10px; }
+#ammo.low { animation: lowammo .5s steps(2) infinite; }
+@keyframes lowammo { 50% { color: #ff3b30; text-shadow: 0 0 8px rgba(255,59,48,.8); } }
+#pick-hint { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); background: rgba(0,0,0,.6); color: var(--orange); padding: 4px 10px; border-radius: 4px; font: 600 15px system-ui; }
+#btn-pick { right: calc(130px + var(--sar)); bottom: calc(118px + var(--sab)); }
+#btn-zoom { right: calc(236px + var(--sar)); bottom: calc(24px + var(--sab)); }
+#btn-pick[hidden], #btn-zoom[hidden] { display: none; }
+body.zoomed #crosshair { transform: scale(1.6); }
+/* Kill feed không đè lên 3 nút 🏆 ☰ ⛶ ở góc trên phải trên cảm ứng */
+body.touch #killfeed { top: calc(58px + var(--sat)); }

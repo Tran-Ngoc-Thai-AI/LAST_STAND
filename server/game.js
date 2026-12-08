@@ -1,6 +1,7 @@
 // Logic MỘT trận đấu. Không dính mạng: nhận input, chạy tick, trả trạng thái.
 import { C } from '../shared/constants.js';
-import { WEAPONS, DEFAULT_WEAPON, HEADSHOT_MULT } from '../shared/weapons.js';
+import { WEAPONS, DEFAULT_WEAPON, HEADSHOT_MULT, isGun, maxAmmo } from '../shared/weapons.js';
+import { inPickRange, pickMode } from '../shared/items.js';
 import { newBody, stepBody, collides, lookDir, rayBox, rayWorld } from '../shared/physics.js';
 
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
@@ -17,7 +18,7 @@ export class Game {
     this.tick = 0;
     this.time = 0; // ms thời gian trận, tính từ số tick → giả lập được
     this.nextItemId = 1;
-    this.items = (map.items || []).map((it) => ({ id: this.nextItemId++, weapon: it.type, x: it.x, y: it.y, z: it.z, active: true, respawnAt: 0, fixed: true }));
+    this.items = (map.items || []).map((it) => ({ id: this.nextItemId++, type: it.type, x: it.x, y: it.y, z: it.z, active: true, respawnAt: 0, fixed: true }));
   }
 
   addPlayer({ id, name, bot = false }) {
@@ -43,7 +44,7 @@ export class Game {
     p.body = newBody(best);
     p.yaw = Math.atan2(best.x, best.z);
     p.pitch = 0;
-    Object.assign(p, { alive: true, hp: C.MAX_HP, weapon: DEFAULT_WEAPON, ammo: 0, nextFire: 0, protectUntil: this.time + C.SPAWN_PROTECT_MS, respawnAt: 0, killedBy: null });
+    Object.assign(p, { alive: true, hp: C.MAX_HP, armor: 0, weapon: DEFAULT_WEAPON, ammo: 0, pickReq: false, alt: false, nextFire: 0, protectUntil: this.time + C.SPAWN_PROTECT_MS, respawnAt: 0, killedBy: null });
     p.queue.length = 0;
   }
 
@@ -54,7 +55,7 @@ export class Game {
     if (seq <= p.lastSeq) return;
     p.lastSeq = seq;
     const move = Array.isArray(msg.move) ? [num(msg.move[0]), num(msg.move[1])] : [0, 0];
-    const input = { seq, move, yaw: num(msg.yaw, p.yaw), pitch: Math.max(-C.MAX_PITCH, Math.min(C.MAX_PITCH, num(msg.pitch))), jump: !!msg.jump, fire: !!msg.fire };
+    const input = { seq, move, yaw: num(msg.yaw, p.yaw), pitch: Math.max(-C.MAX_PITCH, Math.min(C.MAX_PITCH, num(msg.pitch))), jump: !!msg.jump, fire: !!msg.fire, alt: !!msg.alt, pick: !!msg.pick };
     if (p.queue.length >= 8) p.queue.shift();
     p.queue.push(input);
   }
@@ -80,7 +81,8 @@ export class Game {
       while (p.queue.length && p.credits >= 1 && p.alive) {
         const inp = p.queue.shift();
         p.credits--;
-        p.yaw = inp.yaw; p.pitch = inp.pitch;
+        p.yaw = inp.yaw; p.pitch = inp.pitch; p.alt = inp.alt;
+        if (inp.pick) p.pickReq = true;
         stepBody(this.map, p.body, inp, dt);
         p.ackSeq = inp.seq;
         if (inp.fire) this.fire(p);
@@ -93,18 +95,39 @@ export class Game {
     for (const it of this.items) {
       if (!it.active && it.fixed && this.time >= it.respawnAt) it.active = true;
     }
+    // súng rơi: bị nhặt hoặc quá 30 giây thì mất
+    this.items = this.items.filter((it) => it.fixed || (it.active && this.time < it.expireAt));
   }
 
+  // Máu/giáp/súng tự nhặt khi đi qua; súng khác loại chỉ đổi khi người chơi bấm Nhặt (luật mục 1).
   pickups(p) {
     for (const it of this.items) {
-      if (!it.active || Math.hypot(it.x - p.body.x, it.z - p.body.z) > C.PICKUP_RADIUS || Math.abs(it.y - p.body.y) > 1.5) continue;
-      if (p.weapon !== DEFAULT_WEAPON) continue; // Phase 3: chỉ nhặt khi đang cầm xà beng
-      p.weapon = it.weapon;
-      p.ammo = WEAPONS[it.weapon].ammo;
-      it.active = false;
-      it.respawnAt = this.time + C.ITEM_RESPAWN_MS;
-      this.events.push({ type: 'pickup', id: p.id, weapon: it.weapon, item: it.id });
+      if (!it.active || !inPickRange(it, p.body)) continue;
+      const mode = pickMode(it, p);
+      if (mode === 'auto') this.take(p, it);
+      else if (mode === 'swap' && p.pickReq) { p.pickReq = false; this.dropWeapon(p, 'swap'); this.take(p, it); }
     }
+    p.pickReq = false;
+  }
+
+  take(p, it) {
+    if (it.type === 'health') p.hp = Math.min(C.MAX_HP, p.hp + C.HEALTH_PACK);
+    else if (it.type === 'armor') p.armor = Math.min(C.MAX_ARMOR, p.armor + C.ARMOR_PACK);
+    else {
+      const add = it.ammo ?? WEAPONS[it.type].ammo;
+      if (p.weapon === it.type) p.ammo = Math.min(maxAmmo(it.type), p.ammo + add);
+      else { p.weapon = it.type; p.ammo = add; }
+    }
+    it.active = false;
+    if (it.fixed) it.respawnAt = this.time + (WEAPONS[it.type]?.strong ? C.ITEM_RESPAWN_STRONG_MS : C.ITEM_RESPAWN_MS);
+    this.events.push({ type: 'pickup', id: p.id, item: it.id, itemType: it.type, weapon: p.weapon, ammo: p.ammo });
+  }
+
+  // Mặt sàn ngay dưới một điểm (để súng rơi nằm trên sàn).
+  floorBelow(pos) {
+    const b = newBody(pos);
+    for (let i = 0; i < 120 && !b.onGround; i++) stepBody(this.map, b, { move: [0, 0], yaw: 0 }, 1 / C.TICK_RATE);
+    return b.y;
   }
 
   eye(p) { return [p.body.x, p.body.y + C.EYE_HEIGHT, p.body.z]; }
@@ -116,15 +139,19 @@ export class Game {
     p.nextFire = this.time + w.fireMs;
     p.protectUntil = 0; // bắn là mất bất tử
     const o = this.eye(p);
-    let d = lookDir(p.yaw, p.pitch);
-    if (w.spread) {
-      d = [d[0] + (this.rng() - 0.5) * 2 * w.spread, d[1] + (this.rng() - 0.5) * 2 * w.spread, d[2] + (this.rng() - 0.5) * 2 * w.spread];
-      const l = Math.hypot(...d); d = d.map((v) => v / l);
+    const spread = p.alt && w.zoom ? w.zoomSpread : w.spread ?? 0;
+    const aim = lookDir(p.yaw, p.pitch);
+    for (let k = 0; k < (w.pellets ?? 1); k++) {
+      let d = aim;
+      if (spread) {
+        d = [d[0] + (this.rng() - 0.5) * 2 * spread, d[1] + (this.rng() - 0.5) * 2 * spread, d[2] + (this.rng() - 0.5) * 2 * spread];
+        const l = Math.hypot(...d); d = d.map((v) => v / l);
+      }
+      const hit = this.trace(p, o, d, w.range);
+      const end = o.map((v, i) => r4(v + d[i] * hit.t));
+      this.events.push({ type: 'shot', id: p.id, weapon: w.id, from: o.map(r4), to: end, hit: !!hit.target });
+      if (hit.target) this.damage(hit.target, w.damage * (hit.head ? HEADSHOT_MULT : 1), p, w.id, hit.head);
     }
-    const hit = this.trace(p, o, d, w.range);
-    const end = o.map((v, i) => r4(v + d[i] * hit.t));
-    this.events.push({ type: 'shot', id: p.id, weapon: w.id, from: o.map(r4), to: end, hit: !!hit.target });
-    if (hit.target) this.damage(hit.target, w.damage * (hit.head ? HEADSHOT_MULT : 1), p, w.id, hit.head);
     if (!w.melee && --p.ammo <= 0) this.dropWeapon(p, 'empty');
   }
 
@@ -143,22 +170,31 @@ export class Game {
 
   damage(q, amount, by, weapon, head = false) {
     if (!q.alive || this.time < q.protectUntil) return;
-    q.hp -= amount;
-    this.events.push({ type: 'hit', id: q.id, by: by?.id ?? null, dmg: amount, head });
+    let dmg = amount;
+    if (q.armor > 0) { const absorb = Math.min(q.armor, Math.round(amount * C.ARMOR_ABSORB)); q.armor -= absorb; dmg -= absorb; }
+    q.hp -= dmg;
+    this.events.push({ type: 'hit', id: q.id, by: by?.id ?? null, dmg, head });
     if (q.hp > 0) return;
     q.hp = 0;
     q.alive = false;
     q.deaths++;
     q.killedBy = by?.name ?? null;
     q.respawnAt = this.time + C.RESPAWN_MS;
-    q.weapon = DEFAULT_WEAPON; q.ammo = 0;
+    q.armor = 0;
+    if (q.weapon !== DEFAULT_WEAPON) this.dropWeapon(q, 'death');
     if (by && by !== q) by.kills++;
     this.events.push({ type: 'kill', killer: by?.id ?? null, killerName: by?.name ?? null, victim: q.id, victimName: q.name, weapon, head, killerBot: !!by?.bot, victimBot: q.bot });
   }
 
-  // Hết đạn: súng văng khỏi tay, quay về xà beng.
+  // Bỏ súng đang cầm, quay về xà beng. Hết đạn ('empty'): súng văng mất. Chết / đổi súng: súng rơi tại chỗ
+  // với số đạn còn lại, người khác nhặt được, mất sau 30 giây.
   dropWeapon(p, reason) {
-    this.events.push({ type: 'drop', id: p.id, weapon: p.weapon, reason });
+    let item = null;
+    if (isGun(p.weapon) && p.ammo > 0) {
+      item = { id: this.nextItemId++, type: p.weapon, ammo: p.ammo, x: r4(p.body.x), y: r4(this.floorBelow(p.body)), z: r4(p.body.z), active: true, fixed: false, expireAt: this.time + C.DROP_TTL_MS };
+      this.items.push(item);
+    }
+    this.events.push({ type: 'drop', id: p.id, weapon: p.weapon, reason, ammo: p.ammo, item: item?.id ?? null });
     p.weapon = DEFAULT_WEAPON;
     p.ammo = 0;
   }
@@ -168,10 +204,10 @@ export class Game {
     for (const p of this.players.values()) {
       const b = p.body;
       players.push({ id: p.id, name: p.name, bot: p.bot, x: r4(b.x), y: r4(b.y), z: r4(b.z), vy: r4(b.vy), og: b.onGround, yaw: r4(p.yaw), pitch: r4(p.pitch),
-        alive: p.alive, hp: p.hp, weapon: p.weapon, ammo: p.ammo, kills: p.kills, deaths: p.deaths, prot: this.time < p.protectUntil,
+        alive: p.alive, hp: p.hp, armor: p.armor, weapon: p.weapon, ammo: p.ammo, kills: p.kills, deaths: p.deaths, prot: this.time < p.protectUntil,
         respawnIn: p.alive ? 0 : Math.max(0, Math.ceil(p.respawnAt - this.time)), killedBy: p.killedBy });
     }
-    const items = this.items.filter((i) => i.active).map(({ id, weapon, x, y, z }) => ({ id, weapon, x, y, z }));
+    const items = this.items.filter((i) => i.active).map(({ id, type, x, y, z, fixed }) => ({ id, type, x, y, z, drop: !fixed }));
     return { tick: this.tick, players, items, events: this.events };
   }
 
