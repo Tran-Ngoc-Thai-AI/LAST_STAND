@@ -2,19 +2,63 @@
 import * as THREE from '/vendor/three.module.js';
 
 const ITEM_COLORS = { health: 0xe8e8e8, armor: 0x3d7bd9, pistol: 0x9aa3ad, revolver: 0x7b7f86, smg: 0x5f6b75, shotgun: 0x8a5a2b, sniper: 0x4a5a3a };
-const COLORS = { wall: 0x5d646e, floor: 0x6b6f75, crate: 0x8a6a3c, pillar: 0x4d535c, rail: 0xc0782a, stair: 0x77808a };
+const COLORS = { wall: 0x8a9099, floor: 0x9aa0a8, crate: 0xb08850, pillar: 0x8a919c, rail: 0xd9822b, stair: 0xa0a7b0, ground: 0x7a7d80 };
 
-function gridTexture() {
+// Texture tự vẽ bằng canvas (không dùng ảnh ngoài): bê tông, sàn lưới thép, thép chống trượt, gỗ thùng, thép đinh tán.
+// Ảnh xám để màu vật liệu (COLORS) nhuộm lên. size = số mét một ô texture phủ.
+function canvasTexture(size, draw) {
   const c = document.createElement('canvas');
-  c.width = c.height = 64;
+  c.width = c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64);
-  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.strokeRect(1, 1, 62, 62);
+  draw(g, 128);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1 / size, 1 / size);
+  t.anisotropy = 4;
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+let seed = 1;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+function speckle(g, n, a, b) {
+  g.fillStyle = `rgb(${a},${a},${a})`; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 900; i++) { const v = a + (rnd() - 0.5) * b; g.fillStyle = `rgba(${v},${v},${v},.6)`; g.fillRect(rnd() * n, rnd() * n, 2, 2); }
+}
+const TEX = {
+  concrete: () => canvasTexture(2, (g, n) => {
+    speckle(g, n, 200, 60);
+    for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(60,55,50,${0.05 + rnd() * 0.08})`; g.beginPath(); g.ellipse(rnd() * n, rnd() * n, 10 + rnd() * 25, 6 + rnd() * 15, 0, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 3; g.strokeRect(1, 1, n - 2, n - 2);
+    g.fillStyle = 'rgba(0,0,0,.35)'; for (const [x, y] of [[10, 10], [n - 10, 10], [10, n - 10], [n - 10, n - 10]]) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+  }),
+  tiles: () => canvasTexture(4, (g, n) => {
+    speckle(g, n, 185, 50);
+    g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 2;
+    for (const v of [1, n / 2]) { g.beginPath(); g.moveTo(v, 0); g.lineTo(v, n); g.moveTo(0, v); g.lineTo(n, v); g.stroke(); }
+  }),
+  grate: () => canvasTexture(1, (g, n) => {
+    g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, n, n);
+    g.strokeStyle = '#3a3a3a'; g.lineWidth = 4;
+    for (let v = 8; v < n; v += 16) { g.beginPath(); g.moveTo(v, 0); g.lineTo(v, n); g.moveTo(0, v); g.lineTo(n, v); g.stroke(); }
+  }),
+  diamond: () => canvasTexture(1, (g, n) => {
+    speckle(g, n, 175, 30);
+    g.fillStyle = 'rgba(255,255,255,.35)';
+    for (let y = 0; y < n; y += 16) for (let x = (y / 16) % 2 ? 8 : 0; x < n; x += 16) { g.save(); g.translate(x + 4, y + 8); g.rotate(0.6); g.fillRect(-5, -1.5, 10, 3); g.restore(); }
+  }),
+  wood: () => canvasTexture(2, (g, n) => {
+    g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, n, n);
+    for (let y = 0; y < n; y += 16) { g.fillStyle = `rgba(80,60,40,${0.1 + rnd() * 0.15})`; g.fillRect(0, y, n, 15); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, y + 15, n, 1); }
+    g.strokeStyle = 'rgba(40,30,20,.7)'; g.lineWidth = 8; g.strokeRect(4, 4, n - 8, n - 8);
+    g.beginPath(); g.moveTo(8, 8); g.lineTo(n - 8, n - 8); g.stroke();
+  }),
+  metal: () => canvasTexture(1, (g, n) => {
+    speckle(g, n, 190, 25);
+    g.fillStyle = 'rgba(0,0,0,.4)'; for (let v = 10; v < n; v += 36) { g.beginPath(); g.arc(8, v, 3, 0, 7); g.arc(n - 8, v, 3, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 2; g.strokeRect(1, 1, n - 2, n - 2);
+  }),
+};
+const TEX_OF = { wall: 'concrete', floor: 'grate', crate: 'wood', pillar: 'metal', rail: 'metal', stair: 'diamond', ground: 'tiles' };
 
 // UV theo kích thước thật (1 ô lưới = 1m) để texture không bị kéo giãn trên hộp lớn.
 function worldUV(geo, w, h, d) {
@@ -49,10 +93,15 @@ function avatar(p) {
   const color = new THREE.MeshLambertMaterial({ color: PALETTE[p.id % PALETTE.length] });
   const dark = new THREE.MeshLambertMaterial({ color: 0x2b2f36 });
   const part = (mat, x, y, z, w, h, d) => { const m = new THREE.Mesh(boxGeo, mat); m.position.set(x, y, z); m.scale.set(w, h, d); g.add(m); return m; };
-  part(dark, 0, 0.45, 0, 0.5, 0.9, 0.3);         // chân
+  // tay/chân treo ở khớp (hông, vai) để đung đưa khi chạy
+  const limb = (mat, x, y, w, h) => { const j = new THREE.Group(); j.position.set(x, y, 0); const m = new THREE.Mesh(boxGeo, mat); m.position.y = -h / 2; m.scale.set(w, h, w); j.add(m); g.add(j); return j; };
+  const legs = [limb(dark, -0.13, 0.9, 0.22, 0.9), limb(dark, 0.13, 0.9, 0.22, 0.9)];
+  const arms = [limb(color, -0.45, 1.42, 0.16, 0.6), limb(color, 0.45, 1.42, 0.16, 0.6)];
   part(color, 0, 1.15, 0, 0.7, 0.6, 0.4);        // thân
   part(color, 0, 1.6, 0, 0.36, 0.36, 0.36);      // đầu
+  part(dark, 0, 1.62, -0.17, 0.3, 0.1, 0.05);    // kính che mặt
   g.userData.gun = part(dark, 0.3, 1.2, -0.35, 0.12, 0.14, 0.6); // súng
+  Object.assign(g.userData, { legs, arms, phase: 0, last: null });
   const l = label(p.name);
   l.position.y = 2.1;
   g.add(l);
@@ -62,7 +111,7 @@ function avatar(p) {
 
 export function createRenderer(canvas, { low }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
-  let pixelRatio = Math.min(devicePixelRatio, low ? 1 : 2);
+  let pixelRatio = Math.min(devicePixelRatio, low ? 1 : 2), baseFov = 75, quality = 'auto', decorOn = true;
   renderer.setPixelRatio(pixelRatio);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1b1f25);
@@ -73,9 +122,9 @@ export function createRenderer(canvas, { low }) {
   const sun = new THREE.DirectionalLight(0xffe2b0, 1.4);
   sun.position.set(30, 50, 20);
   scene.add(sun);
-  const tex = gridTexture();
+  const texs = {};
   const mats = {};
-  const mat = (type) => (mats[type] ||= new THREE.MeshLambertMaterial({ color: COLORS[type] ?? 0x888888, map: tex }));
+  const mat = (type) => (mats[type] ||= new THREE.MeshLambertMaterial({ color: COLORS[type] ?? 0x888888, map: (texs[TEX_OF[type] ?? 'concrete'] ||= TEX[TEX_OF[type] ?? 'concrete']()) }));
   let level = null;
   const avatars = new Map();
   scene.add(camera);
@@ -108,7 +157,8 @@ export function createRenderer(canvas, { low }) {
   flash.position.set(0, 0.02, -0.22);
   flash.visible = false;
   view.add(flash);
-  let flashUntil = 0, swingUntil = 0, weaponShown = null;
+  let flashUntil = 0, swingUntil = 0, recoilUntil = 0, weaponShown = null, bobPhase = 0, bobAmt = 0;
+  const thrown = [];
 
   // Đồ trên map, vết đạn, vệt đạn
   const itemGroup = new THREE.Group(), fx = new THREE.Group();
@@ -124,11 +174,13 @@ export function createRenderer(canvas, { low }) {
     fx.clear(); decals.length = 0; tracers.length = 0; itemGroup.clear();
     level = new THREE.Group();
     const sx = map.bounds.maxX - map.bounds.minX + 2, sz = map.bounds.maxZ - map.bounds.minZ + 2;
-    const groundTex = tex.clone();
-    groundTex.repeat.set(sx, sz);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), new THREE.MeshLambertMaterial({ color: 0x4a4d50, map: groundTex }));
+    const groundGeo = new THREE.PlaneGeometry(sx, sz);
+    const uv = groundGeo.attributes.uv; // 1 đơn vị UV = 1m như các hộp
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * sx, uv.getY(i) * sz);
+    const ground = new THREE.Mesh(groundGeo, mat('ground'));
     ground.rotation.x = -Math.PI / 2;
     level.add(ground);
+    decorate(map);
     for (const b of map.boxes) {
       const geo = new THREE.BoxGeometry(b.w, b.h, b.d);
       worldUV(geo, b.w, b.h, b.d);
@@ -141,6 +193,52 @@ export function createRenderer(canvas, { low }) {
     scene.add(level);
   }
 
+  // Trang trí công nghiệp chỉ để nhìn (không va chạm, đặt cao quá tầm với): đường ống, đèn, quạt thông gió trên tường biên.
+  const fans = [];
+  function decorate(map) {
+    fans.length = 0;
+    const b = map.bounds, pipeMat = new THREE.MeshLambertMaterial({ color: 0x6d747d }), redPipe = new THREE.MeshLambertMaterial({ color: 0x8b3a2a });
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff1c9 }), housing = new THREE.MeshLambertMaterial({ color: 0x2e3238 });
+    const sides = [ // [tâm x, tâm z, chiều dài, quay theo trục]
+      [(b.minX + b.maxX) / 2, b.minZ + 0.5, b.maxX - b.minX, 0], [(b.minX + b.maxX) / 2, b.maxZ - 0.5, b.maxX - b.minX, 0],
+      [b.minX + 0.5, (b.minZ + b.maxZ) / 2, b.maxZ - b.minZ, 1], [b.maxX - 0.5, (b.minZ + b.maxZ) / 2, b.maxZ - b.minZ, 1],
+    ];
+    sides.forEach(([x, z, len, alongZ], i) => {
+      for (const [y, r, m] of [[6.4, 0.22, pipeMat], [5.8, 0.12, redPipe]]) {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), m);
+        p.position.set(x, y, z);
+        p.rotation.set(alongZ ? Math.PI / 2 : 0, 0, alongZ ? 0 : Math.PI / 2);
+        level.add(p);
+      }
+      const inward = alongZ ? [Math.sign(-x), 0] : [0, Math.sign(-z)];
+      for (let k = -len / 2 + 8; k < len / 2 - 4; k += 14) { // đèn công nghiệp dọc tường
+        const lamp = new THREE.Group();
+        const h = new THREE.Mesh(boxGeo, housing); h.scale.set(1.2, 0.35, 0.5);
+        const l = new THREE.Mesh(boxGeo, lampMat); l.scale.set(1, 0.12, 0.3); l.position.y = -0.2;
+        lamp.add(h, l);
+        lamp.position.set(alongZ ? x + inward[0] * 0.3 : x + k, 4.8, alongZ ? z + k : z + inward[1] * 0.3);
+        lamp.rotation.y = alongZ ? Math.PI / 2 : 0;
+        level.add(lamp);
+      }
+      // 1 quạt thông gió giữa mỗi tường
+      const fan = new THREE.Group(), ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.12, 6, 20), housing);
+      const blades = new THREE.Group();
+      for (let j = 0; j < 4; j++) { const bl = new THREE.Mesh(boxGeo, pipeMat); bl.scale.set(0.25, 1, 0.05); bl.position.y = 0.5; const arm = new THREE.Group(); arm.rotation.z = (j * Math.PI) / 2; arm.add(bl); blades.add(arm); }
+      fan.add(ring, blades);
+      fan.position.set(alongZ ? x + inward[0] * 0.1 : x + (i % 2 ? 10 : -10), 3.2 + (i % 2) * 0.4 + 2, alongZ ? z + (i % 2 ? -12 : 12) : z + inward[1] * 0.1);
+      fan.rotation.y = alongZ ? Math.PI / 2 : 0;
+      fans.push(blades);
+      level.add(fan);
+    });
+    // vài đèn điểm ấm, chỉ ở chất lượng Cao
+    for (const [x, z] of [[0, 0], [-20, -20], [20, 20]]) {
+      const pl = new THREE.PointLight(0xffd9a0, 30, 22, 2);
+      pl.position.set(x, 5, z); pl.userData.decor = true;
+      pl.visible = quality === 'high';
+      level.add(pl);
+    }
+  }
+
   // Người chơi khác: list = [{id, name, x, y, z, yaw}]
   function setPlayers(list) {
     const seen = new Set();
@@ -149,6 +247,17 @@ export function createRenderer(canvas, { low }) {
       let a = avatars.get(p.id);
       if (a && a.userData.name !== p.name) { scene.remove(a); a = null; }
       if (!a) { a = avatar(p); avatars.set(p.id, a); scene.add(a); }
+      // hoạt ảnh chạy: chân/tay đung đưa theo tốc độ di chuyển
+      const now = performance.now(), u = a.userData, last = u.last;
+      if (last) {
+        const dt = Math.max(1, now - last.t) / 1000, speed = Math.min(8, Math.hypot(p.x - last.x, p.z - last.z) / dt);
+        u.speed = (u.speed ?? 0) * 0.8 + speed * 0.2;
+        u.phase += u.speed * dt * 1.7;
+        const sw = Math.sin(u.phase) * 0.7 * Math.min(1, u.speed / 5);
+        u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw;
+        u.arms[0].rotation.x = -sw * 0.8; u.arms[1].rotation.x = sw * 0.8;
+      }
+      u.last = { x: p.x, z: p.z, t: now };
       a.position.set(p.x, p.y, p.z);
       a.rotation.y = p.yaw;
       a.visible = p.alive !== false;
@@ -199,8 +308,31 @@ export function createRenderer(canvas, { low }) {
   return {
     scene, camera, setMap, setPlayers, setItems, shot,
     weapon(id) { if (id === weaponShown) return; for (const [k, g] of Object.entries(vm)) g.visible = k === id; weaponShown = id; flash.position.z = 0.12 - (vm[id]?.userData.len ?? 0.3); },
-    zoom(on) { const f = on ? 25 : 75; view.visible = !on; if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } },
-    muzzle(melee) { if (melee) swingUntil = performance.now() + 200; else flashUntil = performance.now() + 60; },
+    zoom(on) { const f = on ? 25 : baseFov; view.visible = !on; if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } },
+    setFov(f) { baseFov = f; },
+    // Chất lượng: low/medium/high đặt cố định độ phân giải và tầm nhìn; auto = tự hạ khi FPS thấp (main.js).
+    setQuality(q) {
+      quality = q;
+      const pr = { low: 0.75, medium: 1, high: Math.min(devicePixelRatio, 2) }[q] ?? Math.min(devicePixelRatio, low ? 1 : 2);
+      pixelRatio = pr; renderer.setPixelRatio(pr);
+      const far = q === 'low' || (q === 'auto' && low) ? 55 : 100;
+      scene.fog.far = far; camera.far = far + 10; camera.updateProjectionMatrix();
+      decorOn = q !== 'low';
+      level?.traverse((o) => { if (o.userData.decor) o.visible = q === 'high'; });
+      resize();
+    },
+    muzzle(melee) { if (melee) swingUntil = performance.now() + 200; else { flashUntil = performance.now() + 60; recoilUntil = performance.now() + 120; } },
+    // Hết đạn: súng văng khỏi tay (bay xuống dưới, xoay) rồi mất.
+    throwWeapon(id) {
+      const src = vm[id];
+      if (!src) return;
+      const g = src.clone(); g.visible = true;
+      g.position.copy(view.position);
+      g.userData.t0 = performance.now();
+      camera.add(g); thrown.push(g);
+    },
+    // Lắc súng khi đi: amount 0..1 theo tốc độ chạy
+    bob(amount, dt) { bobAmt += (amount - bobAmt) * Math.min(1, dt * 10); bobPhase += dt * 11 * bobAmt; },
     get flashing() { return flash.visible; },
     get pixelRatio() { return pixelRatio; },
     lowerResolution() {
@@ -213,7 +345,16 @@ export function createRenderer(canvas, { low }) {
     render(pos, eyeHeight, yaw, pitch) {
       const now = performance.now();
       flash.visible = now < flashUntil;
-      view.rotation.x = now < swingUntil ? -0.8 * Math.sin(((swingUntil - now) / 200) * Math.PI) : 0;
+      const rk = now < recoilUntil ? (recoilUntil - now) / 120 : 0; // giật khi bắn
+      view.rotation.x = (now < swingUntil ? -0.8 * Math.sin(((swingUntil - now) / 200) * Math.PI) : 0) + rk * 0.12;
+      view.position.set(0.28 + Math.cos(bobPhase) * 0.012 * bobAmt, -0.26 + Math.abs(Math.sin(bobPhase)) * 0.018 * bobAmt, -0.5 + rk * 0.05);
+      for (let i = thrown.length - 1; i >= 0; i--) {
+        const g = thrown[i], k = (now - g.userData.t0) / 500;
+        if (k >= 1) { camera.remove(g); thrown.splice(i, 1); continue; }
+        g.position.set(0.28 + k * 0.25, -0.26 - k * k * 0.9, -0.5 - k * 0.2);
+        g.rotation.set(-k * 2.5, k * 1.2, -k * 2);
+      }
+      if (decorOn) for (const f of fans) f.rotation.z = now / 400;
       for (const it of itemGroup.children) it.rotation.y = now / 600;
       for (let i = tracers.length - 1; i >= 0; i--) if (tracers[i].userData.until < now) { fx.remove(tracers[i]); tracers[i].geometry.dispose(); tracers.splice(i, 1); }
       camera.position.set(pos.x, pos.y + eyeHeight, pos.z);

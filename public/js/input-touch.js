@@ -28,7 +28,7 @@ export function createTouchInput(root, look, opts) {
         vec = [dx / RADIUS, -dy / RADIUS];
         knob.style.transform = `translate(${dx}px, ${dy}px)`;
       } else if (t.identifier === lookId) {
-        const s = 0.005 * opts.sensitivity() * (opts.slowAim?.() ? 0.45 : 1); // trợ ngắm: chậm lại khi tâm lướt qua địch
+        const s = 0.005 * (opts.touchSensitivity ?? opts.sensitivity)() * (opts.slowAim?.() ? 0.45 : 1); // trợ ngắm: chậm lại khi tâm lướt qua địch
         look.yaw -= (t.clientX - lx) * s;
         look.pitch = Math.max(-opts.maxPitch, Math.min(opts.maxPitch, look.pitch - (t.clientY - ly) * s));
         lx = t.clientX; ly = t.clientY;

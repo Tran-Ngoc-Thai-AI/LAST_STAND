@@ -9,6 +9,8 @@ import { createDesktopInput } from './input-desktop.js';
 import { createTouchInput } from './input-touch.js';
 import { createNet } from './net.js';
 import { createLobby, ERR_TEXT } from './lobby.js';
+import { createAudio } from './audio.js';
+import { loadSettings, saveSettings } from './settings.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -26,7 +28,8 @@ let screen = 'lobby';
 let map = null, myId = null, room = null, body = null, prev = null;
 let seq = 0, pending = [], snaps = [], lastState = null, testMove = null, testFireUntil = 0, meState = null, lastOthers = [], localNextFire = 0, flashCount = 0;
 const look = { yaw: 0, pitch: 0, jumpQueued: false, fire: false, score: false, pickQueued: false, alt: false };
-let canPick = null, zoomed = false;
+let canPick = null, zoomed = false, stepAcc = 0;
+const shotSeen = new Set(), otherSteps = new Map();
 const hud = createHud();
 
 const canvas = $('#view');
@@ -41,8 +44,16 @@ function enemyUnderCrosshair() {
     return l < 60 && (vx * d[0] + vy * d[1] + vz * d[2]) / l > Math.cos(0.07);
   });
 }
-const opts = { sensitivity: () => 1, maxPitch: C.MAX_PITCH, onUse: (d) => d !== device && setDevice(d), slowAim: () => aimAssist && enemyUnderCrosshair() };
-let aimAssist = true;
+let settings = loadSettings(globalThis.localStorage);
+const opts = { sensitivity: () => settings.sens, touchSensitivity: () => settings.touchSens, maxPitch: C.MAX_PITCH, onUse: (d) => d !== device && setDevice(d), slowAim: () => settings.aimAssist && enemyUnderCrosshair() };
+const audio = createAudio();
+function applySettings() {
+  document.documentElement.style.setProperty('--btn', settings.btn);
+  audio.setVolume(settings.volume);
+  renderer.setFov(settings.fov);
+  renderer.setQuality(settings.quality);
+}
+applySettings();
 const desktop = createDesktopInput(canvas, look, opts);
 const touch = createTouchInput($('#touch'), look, opts);
 addEventListener('mousedown', (e) => { if (!e.sourceCapabilities?.firesTouchEvents) opts.onUse('desktop'); });
@@ -63,10 +74,13 @@ const net = createNet({
     if (snaps.length > 30) snaps.shift();
     renderer.setItems(m.items);
     for (const e of m.events) {
-      if (e.type === 'shot') renderer.shot(e, e.id === myId);
-      else if (e.type === 'hit' && e.by === myId && e.id !== myId) hud.hitMarker();
-      else if (e.type === 'kill') hud.kill(e, myId);
+      if (e.type === 'shot') { renderer.shot(e, e.id === myId); if (e.id !== myId && !shotSeen.has(e.id + ':' + m.tick)) { shotSeen.add(e.id + ':' + m.tick); audio.play('shot', e.from, e.weapon); } }
+      else if (e.type === 'hit') { if (e.by === myId && e.id !== myId) { hud.hitMarker(); audio.play('hitmark'); } if (e.id === myId) audio.play('hit'); }
+      else if (e.type === 'kill') { hud.kill(e, myId); if (e.victim === myId) audio.play('death'); }
+      else if (e.type === 'pickup' && e.id === myId) audio.play('pickup');
+      else if (e.type === 'drop' && e.id === myId && e.reason === 'empty') { renderer.throwWeapon(e.weapon); audio.play('drop'); }
     }
+    shotSeen.clear(); // shotgun: nhiều viên cùng 1 tick chỉ kêu 1 tiếng
     const me = m.players.find((p) => p.id === myId);
     if (!me) return;
     meState = me;
@@ -140,6 +154,21 @@ function openMenu() {
   updateHint();
 }
 function closeMenu() { $('#menu').hidden = true; updateHint(); }
+// Cài đặt trong menu: đổi là áp dụng và lưu ngay.
+const SET_INPUTS = { sens: '#s-sens', touchSens: '#s-touch', btn: '#s-btn', volume: '#s-vol', fov: '#s-fov', quality: '#s-quality', aimAssist: '#s-aim' };
+function showSettings() {
+  for (const [k, sel] of Object.entries(SET_INPUTS)) { const el = $(sel); if (el.type === 'checkbox') el.checked = settings[k]; else el.value = settings[k]; }
+  for (const el of document.querySelectorAll('#menu output')) el.value = $('#' + el.htmlFor).value;
+}
+for (const [k, sel] of Object.entries(SET_INPUTS)) {
+  $(sel).addEventListener('input', (e) => {
+    const el = e.target;
+    settings = saveSettings(globalThis.localStorage, { ...settings, [k]: el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value });
+    applySettings();
+    showSettings();
+  });
+}
+showSettings();
 $('#btn-menu').addEventListener('click', openMenu);
 $('#m-resume').addEventListener('click', () => { closeMenu(); if (device === 'desktop') Promise.resolve(canvas.requestPointerLock?.()).catch(() => {}); });
 $('#m-lobby').addEventListener('click', backToLobby);
@@ -183,7 +212,7 @@ function frame(now) {
   const firing = look.fire || now < testFireUntil;
   if (alive && firing && now >= localNextFire && meState) { // chớp lửa nòng hiện ngay, không chờ server
     const w = WEAPONS[meState.weapon];
-    if (w.melee || meState.ammo > 0) { renderer.muzzle(w.melee); localNextFire = now + w.fireMs; flashCount++; }
+    if (w.melee || meState.ammo > 0) { renderer.muzzle(w.melee); audio.play('shot', null, meState.weapon); localNextFire = now + w.fireMs; flashCount++; }
   }
   while (acc >= DT) {
     if (!alive) { acc -= DT; continue; }
@@ -205,6 +234,18 @@ function frame(now) {
   hud.actions(canPick, w, zoomed, device);
   renderer.zoom(zoomed);
   if (snaps.length) renderer.setPlayers((lastOthers = others(now)));
+  // Bước chân: của mình (bên tai) và người khác ở gần (âm thanh 3D); súng lắc theo tốc độ chạy.
+  const moved = alive && prev ? Math.hypot(body.x - prev.x, body.z - prev.z) : 0;
+  const running = alive && body.onGround && Math.hypot(...currentMove()) > 0.1;
+  renderer.bob(running ? 1 : 0, dt);
+  if (running && (stepAcc += moved * (dt / DT)) > 2.4) { stepAcc = 0; audio.play('step'); }
+  for (const p of lastOthers) {
+    const o = otherSteps.get(p.id) ?? { x: p.x, z: p.z, acc: 0 };
+    o.acc += Math.hypot(p.x - o.x, p.z - o.z); o.x = p.x; o.z = p.z;
+    if (o.acc > 2.4) { o.acc = 0; if (p.alive && Math.hypot(p.x - body.x, p.z - body.z) < 25) audio.play('step', [p.x, p.y, p.z]); }
+    otherSteps.set(p.id, o);
+  }
+  audio.listener(body.x, body.y + C.EYE_HEIGHT, body.z, look.yaw);
   hud.score(lastState?.players ?? [], myId, look.score);
   renderer.render({ x: prev.x + (body.x - prev.x) * a, y: prev.y + (body.y - prev.y) * a, z: prev.z + (body.z - prev.z) * a }, C.EYE_HEIGHT, look.yaw, look.pitch);
   frames++;
@@ -212,7 +253,7 @@ function frame(now) {
     fps = Math.round((frames * 1000) / (now - fpsT));
     frames = 0; fpsT = now;
     slow = fps < (device === 'desktop' ? 50 : 30) ? slow + 1 : 0;
-    if (slow >= 2 && renderer.lowerResolution()) slow = 0;
+    if (slow >= 2 && settings.quality === 'auto' && renderer.lowerResolution()) slow = 0;
     { const ps = lastState?.players ?? [], bots = ps.filter((p) => p.bot).length; $('#hud-players').textContent = `👤 ${ps.length - bots || 1}` + (bots ? ` 🤖 ${bots}` : ''); }
     $('#hud-ping').textContent = `Ping ${net.ping}ms`;
     hud.renderFeed();
@@ -257,6 +298,9 @@ if (TEST) {
     get device() { return device; },
     get pixelRatio() { return renderer.pixelRatio; },
     get lobbyRooms() { return lobby.rooms; },
+    get settings() { return { ...settings }; },
+    get audio() { return { state: audio.state, played: audio.played }; },
+    get fov() { return renderer.camera.fov; },
   };
   window.__test = {
     move(dx, dz, ms = 1000) { testMove = [dx, dz]; return new Promise((r) => setTimeout(() => { testMove = null; r(); }, ms)); },

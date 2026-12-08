@@ -14,6 +14,7 @@ Ghi chú môi trường:
 | 3 | ✅ Xong | 2026-12-08 | 48/48 | Chrome DevTools MCP: D/P PASS (9 bước) | D 120, P 120 (trong trận 2 người) |
 | 4 | ✅ Xong | 2026-12-08 | 61/61 | Chrome DevTools MCP: D/P/A/T PASS (8 bước) | D 120, P 120, A 119, T 120 |
 | 5 | ✅ Xong | 2026-12-08 | 73/73 | Chrome DevTools MCP: D/P/A/T + sảnh PASS (8 bước) | D 120, P 120, A 119, T 120 (có 8–9 bot) |
+| 6 | ✅ Xong | 2026-12-08 | 76/76 | Chrome DevTools MCP: D/P/A/T PASS (6 bước) | D 120, P 120, A 119, T 120 (đồ họa mới, 10 nhân vật) |
 
 Ghi chú Phase 3: test trình duyệt lần đầu FAIL bước 3.3 (thời gian chết 5.82 giây > 5.6). Nguyên nhân: server đếm giờ trận theo số tick, mà `setInterval(33.3ms)` trên Windows chạy ~37–39ms một lần, nên giờ trận chậm hơn giờ thật ~15% (hồi sinh, bất tử, hồi vật phẩm đều chậm; server cũng xử lý di chuyển chậm hơn client dự đoán). Đã sửa `server/index.js`: vòng tick chạy bù theo đồng hồ thật; thêm `tests/integration/tick-rate.test.js` (không có bản sửa thì test báo 54 tick thay vì 60 trong 2 giây). Chạy lại: 5.00 giây.
 

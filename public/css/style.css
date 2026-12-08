@@ -19,7 +19,6 @@ body.touch #touch { display: block; }
   background: rgba(20,20,20,.45); color: var(--orange); font: 700 13px system-ui; touch-action: none; }
 .tbtn.small { width: 40px; height: 40px; font-size: 18px; border-radius: 8px; }
 .tbtn.active { background: rgba(255,155,26,.45); color: #111; }
-#btn-jump { right: calc(24px + var(--sar)); bottom: calc(24px + var(--sab)); }
 #btn-fs { right: calc(12px + var(--sar)); top: calc(10px + var(--sat)); }
 #fs-hint { position: absolute; top: calc(60px + var(--sat)); right: calc(12px + var(--sar)); max-width: 260px; background: rgba(0,0,0,.8); padding: 10px; border-radius: 8px; font-size: 13px; }
 
@@ -98,8 +97,8 @@ body.touch #btn-menu { display: block; }
 #score td + td, #score th + th { text-align: right; }
 #score tr.me { color: var(--orange); }
 .tbtn.big { width: calc(92px * var(--btn, 1)); height: calc(92px * var(--btn, 1)); font-size: 16px; }
-#btn-fire { right: calc(24px + var(--sar)); bottom: calc(110px + var(--sab)); }
-#btn-jump { right: calc(130px + var(--sar)); bottom: calc(24px + var(--sab)); }
+#btn-fire { right: calc(24px + var(--sar)); bottom: calc(24px + 86px * var(--btn, 1) + var(--sab)); }
+#btn-jump { right: calc(24px + 106px * var(--btn, 1) + var(--sar)); bottom: calc(24px + var(--sab)); }
 #btn-score { right: calc(108px + var(--sar)); top: calc(10px + var(--sat)); }
 body.touch #hud-ammo { right: auto; left: 50%; transform: translateX(-50%); }
 
@@ -108,9 +107,33 @@ body.touch #hud-ammo { right: auto; left: 50%; transform: translateX(-50%); }
 #ammo.low { animation: lowammo .5s steps(2) infinite; }
 @keyframes lowammo { 50% { color: #ff3b30; text-shadow: 0 0 8px rgba(255,59,48,.8); } }
 #pick-hint { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); background: rgba(0,0,0,.6); color: var(--orange); padding: 4px 10px; border-radius: 4px; font: 600 15px system-ui; }
-#btn-pick { right: calc(130px + var(--sar)); bottom: calc(118px + var(--sab)); }
-#btn-zoom { right: calc(236px + var(--sar)); bottom: calc(24px + var(--sab)); }
+#btn-pick { right: calc(24px + 106px * var(--btn, 1) + var(--sar)); bottom: calc(24px + 94px * var(--btn, 1) + var(--sab)); }
+#btn-zoom { right: calc(24px + 212px * var(--btn, 1) + var(--sar)); bottom: calc(24px + 94px * var(--btn, 1) + var(--sab)); } /* trên hàng đáy để không đè ô đạn giữa màn hình */
 #btn-pick[hidden], #btn-zoom[hidden] { display: none; }
 body.zoomed #crosshair { transform: scale(1.6); }
 /* Kill feed không đè lên 3 nút 🏆 ☰ ⛶ ở góc trên phải trên cảm ứng */
 body.touch #killfeed { top: calc(58px + var(--sat)); }
+
+/* Phase 6: phong cách giáp sci-fi cam / xám kim loại */
+:root { --metal: #2a2f36; --metal2: #3a414b; }
+body { background: radial-gradient(ellipse at top, #2b3038, #121417 70%); }
+#hud-hp, #hud-ammo { background: linear-gradient(180deg, rgba(40,30,15,.55), rgba(20,15,8,.55)); border: 1px solid rgba(255,155,26,.55); padding: 4px 14px 2px;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+#hud-hp .lbl:first-child::before { content: '✚ '; }
+#hud-hp b + .lbl::before { content: '⛨ '; }
+#hud-hp b, #hud-ammo b { font-family: 'Consolas', 'Courier New', monospace; font-weight: 700; }
+#crosshair { opacity: .95; filter: drop-shadow(0 0 2px #000); }
+#hud:has(#score:not([hidden])) ~ #click-hint { display: none; }
+#menu .panel { background: linear-gradient(180deg, var(--metal2), var(--metal)); }
+#menu fieldset.settings label { display: grid; grid-template-columns: 1fr 1.2fr 2.6em; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
+#menu fieldset.settings label.check { display: flex; }
+#menu fieldset.settings output { text-align: right; color: var(--orange); font-variant-numeric: tabular-nums; }
+#menu input[type=range] { width: 100%; accent-color: var(--orange); padding: 0; }
+select { font: 15px system-ui; padding: 6px 8px; border-radius: 6px; border: 1px solid #555; background: #1c1f24; color: #eee; }
+#lobby header { background: linear-gradient(180deg, var(--metal2), var(--metal)); border: 1px solid #4a525d; border-bottom: 3px solid var(--orange); border-radius: 8px 8px 0 0; padding: 12px 16px; }
+#lobby h1 { text-shadow: 0 0 12px rgba(255,155,26,.45); }
+#lobby section { background: rgba(30,34,40,.85); border: 1px solid #3d444e; border-top: 0; border-radius: 0 0 8px 8px; padding: 6px 16px 12px; }
+#rooms li:hover { background: rgba(255,155,26,.06); }
+dialog { background: linear-gradient(180deg, var(--metal2), var(--metal)); }
+/* Màn thấp (điện thoại ngang): kill feed chỉ 2 dòng để không đè nút BẮN khi nút cỡ lớn */
+@media (max-height: 500px) { body.touch #killfeed div:nth-child(n+3) { display: none; } }
