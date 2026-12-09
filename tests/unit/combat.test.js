@@ -46,14 +46,15 @@ test('tia bắn trúng nhân vật; có tường chắn thì không trúng; trú
   assert.equal(s.b.hp, hp, 'tường phải chắn đạn');
 });
 
-test('B hết máu → alive=false → sau đúng 5000ms thì alive=true, HP=100, ở spawn hợp lệ, cầm xà beng', () => {
+// v2 Phase 11: hồi sinh cầm xà beng HOẶC dao (luật mới, plan v2 mục 2)
+test('B hết máu → alive=false → sau đúng 5000ms thì alive=true, HP=100, ở spawn hợp lệ, cầm xà beng hoặc dao', () => {
   const s = setup();
   give(s.a, 'pistol'); give(s.b, 'pistol');
   s.place(s.a, 0, -5); s.place(s.b, 0, 5);
   s.b.hp = 10;
   s.act(s.a, { fire: true, yaw: aimYaw(s.a, 0, 5), pitch: -0.05 }); s.tick();
   assert.equal(s.b.alive, false);
-  assert.equal(s.b.weapon, 'crowbar');
+  assert.ok(['crowbar', 'knife'].includes(s.b.weapon));
   const diedAt = s.g.time;
   for (;;) {
     s.tick();
@@ -63,7 +64,8 @@ test('B hết máu → alive=false → sau đúng 5000ms thì alive=true, HP=100
   assert.equal(s.g.time - diedAt, 5000);
   assert.equal(s.b.alive, true);
   assert.equal(s.b.hp, 100);
-  assert.equal(s.b.weapon, 'crowbar');
+  assert.ok(['crowbar', 'knife'].includes(s.b.weapon));
+  assert.equal(s.b.weapon, s.b.melee);
   assert.ok(s.g.map.spawns.some((sp) => sp.x === s.b.body.x && sp.z === s.b.body.z));
   assert.ok(!collides(s.g.map, s.b.body.x, s.b.body.y, s.b.body.z));
 });
@@ -101,6 +103,7 @@ test('spam lệnh bắn không bắn nhanh hơn tốc độ cho phép', () => {
 
 test('xà beng đánh trúng trong tầm gần; ngoài tầm hoặc cách tường thì không trúng', () => {
   const s = setup();
+  give(s.a, 'crowbar'); // v2 Phase 11: món mặc định ngẫu nhiên, test này chỉ định xà beng
   s.place(s.a, 0, 0); s.place(s.b, 0, 1.5);
   s.act(s.a, { fire: true, yaw: aimYaw(s.a, 0, 1.5), pitch: -0.3 }); s.tick();
   assert.equal(s.b.hp, 100 - WEAPONS.crowbar.damage);
@@ -114,13 +117,14 @@ test('xà beng đánh trúng trong tầm gần; ngoài tầm hoặc cách tườ
   assert.equal(s.b.hp, 100 - WEAPONS.crowbar.damage, 'cách tường');
 });
 
-test('bắn hết đạn súng lục → vũ khí trở lại crowbar, có sự kiện văng súng', () => {
+// v2 Phase 11: hết đạn về món cận chiến của lượt này (xà beng hoặc dao)
+test('bắn hết đạn súng lục → vũ khí trở lại món cận chiến của lượt, có sự kiện văng súng', () => {
   const s = setup();
   give(s.a, 'pistol');
   s.place(s.a, 0, 0);
   const events = [];
   for (let i = 0; i < 200 && s.a.weapon === 'pistol'; i++) { s.act(s.a, { fire: true, yaw: Math.PI }); s.tick(); events.push(...s.g.events); s.g.flushEvents(); }
-  assert.equal(s.a.weapon, 'crowbar');
+  assert.equal(s.a.weapon, s.a.melee);
   assert.equal(s.a.ammo, 0);
   assert.equal(events.filter((e) => e.type === 'shot').length, WEAPONS.pistol.ammo);
   assert.ok(events.some((e) => e.type === 'drop' && e.id === 1 && e.weapon === 'pistol' && e.reason === 'empty'));

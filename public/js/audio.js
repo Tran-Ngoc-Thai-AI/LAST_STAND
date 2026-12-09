@@ -58,6 +58,7 @@ export function createAudio() {
   const SOUNDS = {
     shot(dest, weapon) {
       if (weapon === 'crowbar') return burst(dest, { freq: 900, type: 'bandpass', dur: 0.18, gain: 0.35, q: 2, sweep: 300 });
+      if (weapon === 'knife') return burst(dest, { freq: 2400, type: 'bandpass', dur: 0.1, gain: 0.3, q: 3, sweep: 1200 });
       const [f, dur, gain, thump] = SHOT[weapon] ?? SHOT.pistol;
       burst(dest, { freq: f, dur, gain });
       tone(dest, { freq: thump, to: 40, dur: dur * 0.8, gain: gain * 0.8 });

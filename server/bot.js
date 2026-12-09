@@ -2,7 +2,7 @@
 // Bot chỉ dùng những gì người chơi cũng thấy: vị trí người khác khi nhìn thấy được (không bị tường che),
 // vị trí đồ trên map. Không đọc dữ liệu ẩn, không có luật riêng.
 import { C } from '../shared/constants.js';
-import { WEAPONS, DEFAULT_WEAPON, isGun } from '../shared/weapons.js';
+import { WEAPONS, isGun } from '../shared/weapons.js';
 import { pickMode } from '../shared/items.js';
 import { buildNav, findPath } from '../shared/nav.js';
 import { rayWorld, solids, eyeHeight } from '../shared/physics.js';
@@ -26,7 +26,7 @@ export class Bot {
   }
 
   reset() {
-    Object.assign(this, { avoid: {}, goal: null, path: null, k: 0, planAt: 0, target: null, fireAt: 0, aimErr: [0, 0], aimAt: 0, strafe: 1, strafeAt: 0, stuckFrom: null, stuckAt: 0 });
+    Object.assign(this, { avoid: {}, goal: null, path: null, k: 0, planAt: 0, target: null, fireAt: 0, aimErr: [0, 0], aimAt: 0, strafe: 1, strafeAt: 0, stuckFrom: null, stuckAt: 0, blindUntil: 0, backUntil: 0 });
   }
 
   rand(a, b) { return a + this.game.rng() * (b - a); }
@@ -74,11 +74,11 @@ export class Bot {
     return best;
   }
 
-  // Chọn đích khi không đánh nhau: máu thấp → máu/giáp; cầm xà beng → súng gần nhất; còn lại → đi tuần.
+  // Chọn đích khi không đánh nhau: máu thấp → máu/giáp; cầm đồ cận chiến → súng gần nhất; còn lại → đi tuần.
   chooseGoal(p) {
     const items = this.game.items.filter((it) => it.active && pickMode(it, p) === 'auto');
     const want = p.hp < C.BOT_LOW_HP ? items.filter((it) => it.type === 'health' || it.type === 'armor')
-      : p.weapon === DEFAULT_WEAPON ? items.filter((it) => isGun(it.type)) : [];
+      : WEAPONS[p.weapon].melee ? items.filter((it) => isGun(it.type)) : [];
     const near = (list) => list.reduce((a, it) => (!a || Math.hypot(it.x - p.body.x, it.z - p.body.z) < Math.hypot(a.x - p.body.x, a.z - p.body.z) ? it : a), null);
     if (this.goal?.item && want.some((it) => it.id === this.goal.item)) return this.goal; // giữ đích cũ, không đổi qua lại
     const it = near(want.filter((it) => !(this.avoid.key === 'item' + it.id && this.game.time < this.avoid.until)));
@@ -125,19 +125,21 @@ export class Bot {
     const msg = { seq: ++this.seq, move: [0, 0], yaw: p.yaw, pitch: 0, jump: false, crouch: false, fire: false, alt: false, pick: false };
 
     // nhìn quanh 10 lần/giây; mỗi bot lệch tick theo id để các bot không cùng dò tia trong một tick (tick nặng)
-    if ((this.game.tick + this.id) % 3 === 0 || (this.target && !this.target.alive)) {
+    if (now >= this.blindUntil && (this.seq === 1 || (this.game.tick + this.id) % 3 === 0 || (this.target && !this.target.alive))) {
       const t = this.findTarget(p);
       if (t && t !== this.target) this.fireAt = now + this.rand(C.BOT_REACT_MIN_MS, C.BOT_REACT_MAX_MS);
       this.target = t;
     }
     const t = this.target;
-    if (t) {
+    // cầm đồ cận chiến mà địch còn xa: không lao thẳng (vướng thùng thấp), cứ đi đường A* tìm súng
+    const far = t && WEAPONS[p.weapon].melee && Math.hypot(t.body.x - b.x, t.body.z - b.z) > 6;
+    if (t && !far) {
       const q = t.body, dist = Math.hypot(q.x - b.x, q.z - b.z);
       if (now >= this.aimAt) { this.aimErr = [this.rand(-1, 1) * C.BOT_AIM_ERROR, this.rand(-1, 1) * C.BOT_AIM_ERROR]; this.aimAt = now + 300; }
       const w = WEAPONS[p.weapon];
       msg.yaw = yawTo(b, q) + this.aimErr[0];
       msg.pitch = Math.atan2(q.y + chest(q) - (b.y + eyeHeight(b)), dist) + this.aimErr[1];
-      if (w.melee) { // xà beng: lao vào đánh gần
+      if (w.melee) { // xà beng / dao: lao vào đánh gần
         msg.move = [0, 1];
         msg.pitch = Math.atan2(q.y + 1 - (b.y + eyeHeight(b)), dist);
         msg.fire = dist < w.range && now >= this.fireAt;
@@ -160,7 +162,8 @@ export class Bot {
       if (yaw != null) { msg.yaw = yaw; msg.move = [0, 1]; }
     }
 
-    // kẹt: 2 giây muốn đi mà không đi được 0.5m → nhảy, bỏ đích cũ, đi hướng khác
+    if (now < this.backUntil) msg.move = [this.strafe, -1]; // vừa kẹt: lùi chéo ra khỏi góc tường
+    // kẹt: 2 giây muốn đi mà không đi được 0.5m → nhảy, lùi, bỏ đích cũ, đi hướng khác
     const moving = msg.move[0] || msg.move[1];
     if (!moving || !this.stuckFrom) { this.stuckFrom = { x: b.x, z: b.z }; this.stuckAt = now; }
     else if (Math.hypot(b.x - this.stuckFrom.x, b.z - this.stuckFrom.z) > 0.5) { this.stuckFrom = { x: b.x, z: b.z }; this.stuckAt = now; }
@@ -168,6 +171,8 @@ export class Bot {
       msg.jump = true;
       if (this.goal) this.avoid = { key: this.goal.key, until: now + 5000 }; // tạm bỏ đích làm kẹt
       this.goal = null; this.path = null; this.target = null;
+      this.backUntil = now + 600;
+      this.blindUntil = now + 2000; // thôi để ý địch 2 giây để đi khỏi chỗ kẹt (vd: địch ló ra thụt vào ở mép tường)
       this.strafe = -this.strafe;
       this.stuckFrom = null;
     }

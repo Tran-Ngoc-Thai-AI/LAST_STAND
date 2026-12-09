@@ -163,10 +163,11 @@ function solo(seed = 11) {
 test('bot cầm xà beng trên map có súng → nhặt được súng trong ≤ 30 giây', () => {
   for (const seed of [11, 12, 13]) {
     const { p, tick } = solo(seed);
-    assert.equal(p.weapon, 'crowbar');
+    // v2 Phase 11: vũ khí mặc định là xà beng hoặc dao (luật mới)
+    assert.equal(p.weapon, p.melee);
     let t = 0;
-    while (p.weapon === 'crowbar' && t < 30 * C.TICK_RATE) { tick(); t++; }
-    assert.notEqual(p.weapon, 'crowbar', `seed ${seed}: chưa nhặt được súng sau 30 giây`);
+    while (WEAPONS[p.weapon].melee && t < 30 * C.TICK_RATE) { tick(); t++; }
+    assert.ok(!WEAPONS[p.weapon].melee, `seed ${seed}: chưa nhặt được súng sau 30 giây`);
   }
 });
 

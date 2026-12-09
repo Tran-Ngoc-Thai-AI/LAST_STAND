@@ -1,6 +1,7 @@
 // Vẽ 3D bằng three.js. Không chứa logic game.
 import * as THREE from '/vendor/three.module.js';
 import { C } from '/shared/constants.js';
+import { WEAPONS } from '/shared/weapons.js';
 
 const ITEM_COLORS = { health: 0xe8e8e8, armor: 0x3d7bd9, pistol: 0x9aa3ad, revolver: 0x7b7f86, smg: 0x5f6b75, shotgun: 0x8a5a2b, sniper: 0x4a5a3a };
 const COLORS = { wall: 0x8a9099, floor: 0x9aa0a8, crate: 0xb08850, pillar: 0x8a919c, rail: 0xd9822b, stair: 0xa0a7b0, ground: 0x7a7d80 };
@@ -147,6 +148,8 @@ export function createRenderer(canvas, { low }) {
   }
   const vm = {
     crowbar: (() => { const g = new THREE.Group(); const m = new THREE.Mesh(boxGeo, orange); m.scale.set(0.04, 0.04, 0.6); m.rotation.x = 0.5; g.add(m); return g; })(),
+    // shortcut: dao tạm bằng hình khối (lưỡi + cán), model thật ở Phase 13
+    knife: (() => { const g = new THREE.Group(); const b = new THREE.Mesh(boxGeo, metal); b.scale.set(0.015, 0.05, 0.24); b.position.z = -0.17; const h = new THREE.Mesh(boxGeo, orange); h.scale.set(0.03, 0.04, 0.11); g.add(b, h); g.rotation.x = 0.3; return g; })(),
     pistol: gun(0.07, 0.09, 0.3),
     revolver: gun(0.08, 0.1, 0.36),
     smg: gun(0.08, 0.12, 0.45, 0.12),
@@ -292,7 +295,7 @@ export function createRenderer(canvas, { low }) {
       l.userData.until = performance.now() + 60;
       fx.add(l); tracers.push(l);
     }
-    if (!e.hit && e.weapon !== 'crowbar') { // vết đạn trên tường
+    if (!e.hit && !WEAPONS[e.weapon]?.melee) { // vết đạn trên tường
       const d = new THREE.Mesh(decalGeo, decalMat);
       d.position.set(...e.to);
       fx.add(d); decals.push(d);

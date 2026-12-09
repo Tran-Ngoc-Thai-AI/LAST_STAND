@@ -24,6 +24,7 @@ Ghi chú môi trường:
 |---|---|---|---|---|---|
 | 9 | ✅ Xong — người dùng duyệt bộ nhân vật **phương án A** | 2026-12-09 | 97/97 | Chrome DevTools MCP: D/P/A/T PASS (6 bước) | D 120, P 120, A 120, T 120 (10 nhân vật) |
 | 10 | ✅ Xong | 2026-12-09 | 104/104 | Chrome DevTools MCP: D/P/A/T PASS (5 bước) | D 120, P 120, A 116–120, T 120 |
+| 11 | ✅ Xong | 2026-12-09 | 110/110 | Chrome DevTools MCP: D/P/A/T PASS (3 bước) | P 120, A 111–120, T 120 |
 
 **Mốc v1.0 (đo ở Phase 9, các phase sau so với số này):**
 - FPS phòng đủ 10 nhân vật: D 120, P 120, A 120 (CPU chậm 4 lần), T 120. Bị giới hạn bởi màn 120 Hz.
@@ -42,6 +43,17 @@ Ghi chú Phase 10:
 - Bot ngồi nấp: khi đứng sát vật cản thấp (≤ 1.5m) về phía địch thì ngồi 1 giây / đứng bắn 1 giây; máu < 35 thì ngồi. Ngồi hẳn thì đạn của bot găm vào vật cản, làm test v1 "bot kẹt quá 5 giây" đỏ (xem báo cáo).
 - Map lab: 6 thùng / tường thấp 1.1m (kho giữa, hành lang), 2 lối chui cao 1.3m qua tường z = ±31 tại x = ±4. Mạng đường đi của bot dựng theo tư thế đứng nên bot không đi lối chui.
 - Gói `state.players[]` có thêm `h` (chiều cao hiện tại) để client khớp lại tư thế không bị giật.
+
+Ghi chú Phase 11:
+- **Test v1 đã cập nhật vì v2 cố ý đổi luật** (plan v2 mục 2: vũ khí mặc định ngẫu nhiên xà beng / dao, hết đạn về đúng món của lượt):
+  - `combat.test.js`: "hồi sinh cầm xà beng" → "cầm xà beng hoặc dao" (và `weapon === melee`); "hết đạn về crowbar" → "về `p.melee`"; test "xà beng đánh trúng / ngoài tầm / cách tường" đặt cố định `weapon = 'crowbar'` trước khi đánh, tiêu chí giữ nguyên.
+  - `weapons.test.js`: 2 chỗ `DEFAULT_WEAPON` → `p.melee`.
+  - `bots.test.js`: "bot cầm xà beng → nhặt được súng" → "bot cầm đồ cận chiến → nhặt được súng".
+  - Đã bỏ hằng `DEFAULT_WEAPON` (không còn dùng).
+- Dao: 16 sát thương, tầm 1.5 m, 320 ms/nhát, đâm sau lưng ×2 (góc > 120°). Giả lập 500 trận: dao thắng 50.2%.
+- HUD: tên vũ khí có biểu tượng 🔧 / 🔪; khi cầm súng có dòng nhỏ ghi món cận chiến của lượt (người dùng duyệt).
+- Sửa bot (lỗi lộ ra từ Phase 10, xem báo cáo): cầm đồ cận chiến không lao vào địch xa > 6 m; kẹt thì lùi chéo 0.6 giây và thôi để ý địch 2 giây; nhìn quanh ngay lần nghĩ đầu tiên. Test "bot không kẹt" giờ xanh với seed 1–24 (Phase 10: đỏ 11/12 seed, chỉ xanh với seed 7 mà test dùng).
+- Load test v1 vẫn thỉnh thoảng đỏ khi chạy chung (1/4 lần, ~1376 < 1500 gói trạng thái), giống Phase 9.
 
 ## v1
 

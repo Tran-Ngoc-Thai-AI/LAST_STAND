@@ -312,7 +312,7 @@ if (TEST) {
     get others() { return lastOthers.map(({ id, x, y, z, alive }) => ({ id, x, y, z, alive })); }, // vị trí người khác đang vẽ trên màn hình
     get hits() { return hitCount; },
     get viewTick() { return viewTick; },
-    get me() { return body && { crouch: !!body.crouch, h: body.h, eye: eyeHeight(body), wantCrouch: look.crouch }; },
+    get me() { return body && { crouch: !!body.crouch, h: body.h, eye: eyeHeight(body), wantCrouch: look.crouch, weapon: meState?.weapon, melee: meState?.melee }; },
     get assets() { return Object.fromEntries([...assets].map(([id, a]) => [id, !!a])); }, // id → đã nạp được model hay chưa
   };
   window.__test = {

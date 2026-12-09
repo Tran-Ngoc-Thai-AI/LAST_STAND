@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../server/game.js';
 import { C } from '../../shared/constants.js';
-import { WEAPONS, DEFAULT_WEAPON, maxAmmo } from '../../shared/weapons.js';
+import { WEAPONS, maxAmmo } from '../../shared/weapons.js';
 import { collides, newBody, stepBody } from '../../shared/physics.js';
 import { MAPS } from '../../shared/maps/index.js';
 
@@ -74,7 +74,7 @@ test('bắn hết đạn mọi loại súng → vũ khí = xà beng, súng khôn
     give(s.a, type);
     s.place(s.a, 0, 0);
     for (let i = 0; i < 2000 && s.a.weapon === type; i++) { s.act(s.a, { fire: true, yaw: Math.PI }); s.tick(); }
-    assert.equal(s.a.weapon, DEFAULT_WEAPON, type);
+    assert.equal(s.a.weapon, s.a.melee, type); // v2 Phase 11: về món cận chiến của lượt này
     assert.equal(s.a.ammo, 0);
     assert.equal(items(s.g).length, 0, 'súng hết đạn văng mất, không nằm lại');
   }
@@ -173,7 +173,7 @@ test('chết rơi đúng súng + số đạn còn lại; người khác nhặt �
   s.a.hp = 10;
   s.g.damage(s.a, 50, s.b, 'pistol');
   assert.equal(s.a.alive, false);
-  assert.equal(s.a.weapon, DEFAULT_WEAPON);
+  assert.equal(s.a.weapon, s.a.melee); // v2 Phase 11: món cận chiến của lượt này
   const it = items(s.g)[0];
   assert.equal(it.type, 'revolver');
   assert.equal(s.g.items[0].ammo, 4);

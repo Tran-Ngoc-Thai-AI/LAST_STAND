@@ -106,6 +106,7 @@ body.touch #hud-ammo { right: auto; left: 50%; transform: translateX(-50%); }
 /* Phase 4: giáp, đạn sắp hết, Nhặt / Zoom */
 #hud-hp b + .lbl { margin-left: 10px; }
 #ammo.low { animation: lowammo .5s steps(2) infinite; }
+#wmelee { font-size: 12px; opacity: .75; }
 @keyframes lowammo { 50% { color: #ff3b30; text-shadow: 0 0 8px rgba(255,59,48,.8); } }
 #pick-hint { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); background: rgba(0,0,0,.6); color: var(--orange); padding: 4px 10px; border-radius: 4px; font: 600 15px system-ui; }
 #btn-pick { right: calc(24px + 106px * var(--btn, 1) + var(--sar)); bottom: calc(24px + 94px * var(--btn, 1) + var(--sab)); }
