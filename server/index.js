@@ -116,7 +116,7 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
       if (msg.t === 'join') {
         if (me || joining) return;
         joining = true;
-        const r = await rooms.join(String(msg.roomId), { name: msg.name, password: msg.password, ip, conn: ws, resume: typeof msg.resume === 'string' ? msg.resume : null });
+        const r = await rooms.join(String(msg.roomId), { name: msg.name, password: msg.password, ip, conn: ws, resume: typeof msg.resume === 'string' ? msg.resume : null, character: msg.character, color: msg.color });
         joining = false;
         if (r.error) return send(ws, { t: 'error', code: r.error });
         me = { roomId: r.room.id, id: r.player.id };

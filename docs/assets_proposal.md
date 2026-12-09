@@ -60,3 +60,27 @@ Hiện tại game tải **453 KB** sau khi nén gzip (2,1 MB chưa nén). Gói v
 2. Cách đổi FBX → GLB cho tiểu liên / bắn tỉa: 1, 2 hay 3?
 3. Đồng ý xà beng tự dựng bằng code, và ngồi / trúng đạn làm bằng code nếu gói không có?
 4. Đồng ý cho tôi **tải các gói / file đã liệt kê ở trên** (chỉ từ quaternius.com, quaternius.itch.io, poly.pizza) vào thư mục tạm để đo, rồi báo bảng số thật trước khi đưa vào `public/assets/` (Phase 12–13)?
+---
+
+## 5. Số đo thật — Ultimate Modular Men Pack (2026-12-09)
+
+Nguồn: thư mục Google Drive của Quaternius (`Individual Characters/glTF`), người dùng tự tải vì Google Drive chặn tải tự động. `License.txt` trong gói: **CC0 1.0**. Đo bằng `scripts/glb-info.js`.
+
+| Mẫu | Tam giác | Đỉnh | Dữ liệu (MB) | Trong đó hoạt ảnh | Texture |
+|---|---|---|---|---|---|
+| Worker (công nhân áo phản quang) | 5.240 | 10.534 | 0,91 | 0,32 | không (chỉ màu vật liệu) |
+| Farmer | 5.476 | 11.006 | 0,93 | 0,32 | không |
+| Punk | 5.500 | 11.040 | 0,93 | 0,32 | không |
+| Casual_2 | 5.776 | 11.660 | 0,98 | 0,32 | không |
+| Casual_Hoodie | 6.206 | 12.518 | 1,02 | 0,32 | không |
+| Beach | 6.578 | 13.296 | 1,06 | 0,32 | không |
+| Suit (com-lê) | 7.674 | 15.349 | 1,17 | 0,32 | không |
+| Swat (lính đặc nhiệm) | 8.794 | 16.270 | 1,21 | 0,32 | không |
+| Adventurer | 10.202 | 20.571 | 1,43 | 0,32 | không |
+| Spacesuit (đồ bảo hộ sci-fi) | 10.558 | 20.710 | 1,47 | 0,32 | không |
+| King | 11.110 | 21.701 | 1,52 | 0,32 | không |
+
+- **Không mẫu nào dưới giới hạn 5.000 tam giác** của plan.
+- Cả 11 mẫu dùng chung 1 khung xương 62 xương và cùng 24 hoạt ảnh: Death, Gun_Shoot, HitRecieve, HitRecieve_2, Idle, Idle_Gun, Idle_Gun_Pointing, Idle_Gun_Shoot, Idle_Neutral, Idle_Sword, Interact, Kick_Left, Kick_Right, Punch_Left, Punch_Right, Roll, Run, Run_Back, Run_Left, Run_Right, Run_Shoot, Sword_Slash, Walk, Wave.
+- **Thiếu:** ngồi, đi khi ngồi, nhảy → làm bằng code (đã duyệt ở Phase 9).
+- **Có sẵn:** đứng, đi, chạy, bắn, đánh gần (Sword_Slash), trúng đạn, chết.

@@ -56,7 +56,7 @@ export function createNet({ onInit, onState, onError, onStatus }) {
   });
 
   return {
-    join(roomId, name, password, device) { target = { roomId, name, password, device }; token = null; retry = 0; open(); },
+    join(roomId, name, password, device, extra = {} /* { character, color } */) { target = { roomId, name, password, device, ...extra }; token = null; retry = 0; open(); },
     leave() { target = null; token = null; clearTimeout(retryTimer); drop(); },
     send(m) { if (connected && ws?.readyState === 1) ws.send(JSON.stringify(m)); },
     get connected() { return connected; },

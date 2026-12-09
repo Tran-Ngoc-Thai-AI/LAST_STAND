@@ -1,4 +1,6 @@
 // Sảnh: tên, danh sách phòng (tự cập nhật 3 giây), tạo phòng, nhập mật khẩu, link mời.
+import { CHARACTERS, SHIRT_COLORS, cleanCharacter, cleanColor } from '/shared/characters.js';
+import { createPreview } from './lobby-preview.js';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const ERR_TEXT = {
@@ -14,6 +16,24 @@ export function createLobby({ enter, size }) {
   nameInput.addEventListener('input', () => localStorage.setItem('ls.name', nameInput.value.trim()));
   if (params.get('name')) localStorage.setItem('ls.name', nameInput.value.trim());
   let maps = [], rooms = [], timer = 0;
+
+  // Chọn nhân vật + màu áo (v2 Phase 12): lưu localStorage, nhận ?char=<id>
+  let models = null, visible = false;
+  const choice = { character: cleanCharacter(params.get('char') ?? localStorage.getItem('ls.char')), color: cleanColor(localStorage.getItem('ls.color')) };
+  const preview = createPreview($('#char-view'));
+  $('#char-colors').innerHTML = SHIRT_COLORS.map((c) => `<button role="radio" data-c="${c}" style="background:${c}" aria-label="Màu ${c}"></button>`).join('');
+  function showChoice() {
+    localStorage.setItem('ls.char', choice.character); localStorage.setItem('ls.color', choice.color);
+    $('#char-name').textContent = CHARACTERS.find((c) => c.id === choice.character).name;
+    for (const b of $('#char-colors').children) b.setAttribute('aria-checked', b.dataset.c === choice.color);
+    $('#char-view').hidden = !(models && preview.show(models, choice.character, choice.color));
+    if (visible && !$('#char-view').hidden) preview.start();
+  }
+  const step = (d) => { const i = CHARACTERS.findIndex((c) => c.id === choice.character); choice.character = CHARACTERS[(i + d + CHARACTERS.length) % CHARACTERS.length].id; showChoice(); };
+  $('#char-prev').addEventListener('click', () => step(-1));
+  $('#char-next').addEventListener('click', () => step(1));
+  $('#char-colors').addEventListener('click', (e) => { const c = e.target.dataset?.c; if (c) { choice.color = c; showChoice(); } });
+  showChoice();
 
   async function refresh() {
     try { rooms = await (await fetch('/api/rooms')).json(); } catch { return; }
@@ -89,14 +109,18 @@ export function createLobby({ enter, size }) {
 
   return {
     toast,
+    get choice() { return { ...choice }; },
+    setModels(m) { models = m; showChoice(); },
     async show() {
       $('#lobby').hidden = false;
+      visible = true;
+      if (!$('#char-view').hidden) preview.start();
       if (!maps.length) maps = await (await fetch('/api/maps')).json();
       await refresh();
       clearInterval(timer);
       timer = setInterval(refresh, 3000);
     },
-    hide() { $('#lobby').hidden = true; clearInterval(timer); },
+    hide() { $('#lobby').hidden = true; clearInterval(timer); visible = false; preview.stop(); },
     // Link mời ?room=<id>: vào thẳng phòng; chỉ hỏi tên khi chưa có, phòng Private thì hỏi mật khẩu.
     async openInvite(roomId) {
       await this.show();

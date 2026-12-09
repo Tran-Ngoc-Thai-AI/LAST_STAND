@@ -25,6 +25,7 @@ Ghi chú môi trường:
 | 9 | ✅ Xong — người dùng duyệt bộ nhân vật **phương án A** | 2026-12-09 | 97/97 | Chrome DevTools MCP: D/P/A/T PASS (6 bước) | D 120, P 120, A 120, T 120 (10 nhân vật) |
 | 10 | ✅ Xong | 2026-12-09 | 104/104 | Chrome DevTools MCP: D/P/A/T PASS (5 bước) | D 120, P 120, A 116–120, T 120 |
 | 11 | ✅ Xong | 2026-12-09 | 110/110 | Chrome DevTools MCP: D/P/A/T PASS (3 bước) | P 120, A 111–120, T 120 |
+| 12 | ✅ Xong — người dùng chọn giới hạn model trên máy yếu (15 m, tối đa 2) | 2026-12-09 | 115/115 | Chrome DevTools MCP: D/P/A/T PASS (7 bước) | D 120, P 120, T 120, A ~103 (v1.0 đo cùng lúc ~106) |
 
 **Mốc v1.0 (đo ở Phase 9, các phase sau so với số này):**
 - FPS phòng đủ 10 nhân vật: D 120, P 120, A 120 (CPU chậm 4 lần), T 120. Bị giới hạn bởi màn 120 Hz.
@@ -54,6 +55,16 @@ Ghi chú Phase 11:
 - HUD: tên vũ khí có biểu tượng 🔧 / 🔪; khi cầm súng có dòng nhỏ ghi món cận chiến của lượt (người dùng duyệt).
 - Sửa bot (lỗi lộ ra từ Phase 10, xem báo cáo): cầm đồ cận chiến không lao vào địch xa > 6 m; kẹt thì lùi chéo 0.6 giây và thôi để ý địch 2 giây; nhìn quanh ngay lần nghĩ đầu tiên. Test "bot không kẹt" giờ xanh với seed 1–24 (Phase 10: đỏ 11/12 seed, chỉ xanh với seed 7 mà test dùng).
 - Load test v1 vẫn thỉnh thoảng đỏ khi chạy chung (1/4 lần, ~1376 < 1500 gói trạng thái), giống Phase 9.
+
+Ghi chú Phase 12:
+- Người dùng duyệt: giới hạn nhân vật 11.000 tam giác; gói Ultimate Modular Men Pack (Quaternius, CC0) do người dùng tự tải; Swat = Lính, Spacesuit = Nhà khoa học, Suit = Bảo vệ, Worker = Công nhân, Casual_2 = Thường dân (áo tô màu = vật liệu LightBrown).
+- `scripts/prep-characters.js`: bỏ hoạt ảnh và UV khỏi từng mẫu, gói lại .glb; hoạt ảnh dùng chung ở `characters/anims.glb` (lấy từ Worker). Ghi `manifest.characters` và `manifest.animations`.
+- Thêm sự kiện server `melee_assigned` khi hồi sinh (test nhân vật cần biết món cận chiến).
+- Rig của gói: Foot/PT là đích IK gắn vào Root, không nằm dưới ống chân, nên ngồi phải hạ xương Body và kéo chân lên. GLTFLoader bỏ dấu chấm trong tên xương (`UpperLeg.L` → `UpperLegL`).
+- Hiệu năng: 1 Skeleton dùng chung mỗi model; gộp lưới thành 2 (áo + màu theo đỉnh); vật liệu Lambert; biên dịch sẵn shader khi vào map; model ngoài khung nhìn gỡ khỏi cây cảnh.
+- **Đổi luật LOD (người dùng duyệt sau khi bước 12.5 dừng ở vòng sửa 5):** máy yếu (cảm ứng / ≤ 4 nhân, chất lượng Tự động) chỉ vẽ model trong 15 m, tối đa 2 model gần nhất trong khung nhìn. Máy khác: 30 m, không giới hạn số model. Chất lượng Thấp: luôn hình khối.
+- Đo FPS máy A: tab không ở phía trước bị trình duyệt hạ còn ~1 FPS, nên phải đưa tab đo lên trước. Nhiễu trên máy đo lớn (v1.0 chạy cùng lúc dao động 96–114), nên so với v1.0 đo cùng phiên: v2 ~103 so với v1.0 ~106.
+- Móc test mới: `__test.models(on)`, `__game.avatars`.
 
 ## v1
 

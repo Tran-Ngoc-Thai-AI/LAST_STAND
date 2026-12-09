@@ -6,6 +6,7 @@ import { MAPS } from '../shared/maps/index.js';
 import { Game } from './game.js';
 import { Bot, BOT_NAMES } from './bot.js';
 import { isGun } from '../shared/weapons.js';
+import { CHARACTERS, SHIRT_COLORS } from '../shared/characters.js';
 
 const scrypt = promisify(crypto.scrypt);
 export const PUBLIC_ROOM_ID = 'public';
@@ -82,7 +83,7 @@ export class Rooms {
   }
 
   // Trả { room, player, token } hoặc { error }.
-  async join(roomId, { name, password, ip, conn, resume }) {
+  async join(roomId, { name, password, ip, conn, resume, character, color }) {
     let room = this.rooms.get(roomId);
     if (!room) return { error: 'room_not_found' };
     if (room.private) {
@@ -104,7 +105,7 @@ export class Rooms {
     this.tokens.set(token, { roomId, playerId: id, conn });
     room.emptySince = null;
     if (!room.permanent && room.ownerId == null) room.ownerId = id;
-    const player = room.game.addPlayer({ id, name: playerName });
+    const player = room.game.addPlayer({ id, name: playerName, character, color });
     this.balance(room);
     return { room, player, token };
   }
@@ -145,7 +146,8 @@ export class Rooms {
     const used = new Set([...room.game.players.values()].map((p) => p.name));
     const free = BOT_NAMES.filter((n) => !used.has('[BOT] ' + n));
     const name = '[BOT] ' + (free.length ? free[Math.floor(this.rng() * free.length)] : 'Bot' + id);
-    room.game.addPlayer({ id, name, bot: true });
+    // bot chọn mẫu nhân vật + màu áo ngẫu nhiên
+    room.game.addPlayer({ id, name, bot: true, character: CHARACTERS[Math.floor(this.rng() * CHARACTERS.length)].id, color: SHIRT_COLORS[Math.floor(this.rng() * SHIRT_COLORS.length)] });
     room.bots.set(id, new Bot(room.game, id));
   }
 

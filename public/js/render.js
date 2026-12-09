@@ -2,6 +2,7 @@
 import * as THREE from '/vendor/three.module.js';
 import { C } from '/shared/constants.js';
 import { WEAPONS } from '/shared/weapons.js';
+import { makeCharacter, animate, oneShot } from './characters3d.js';
 
 const ITEM_COLORS = { health: 0xe8e8e8, armor: 0x3d7bd9, pistol: 0x9aa3ad, revolver: 0x7b7f86, smg: 0x5f6b75, shotgun: 0x8a5a2b, sniper: 0x4a5a3a };
 const COLORS = { wall: 0x8a9099, floor: 0x9aa0a8, crate: 0xb08850, pillar: 0x8a919c, rail: 0xd9822b, stair: 0xa0a7b0, ground: 0x7a7d80 };
@@ -90,26 +91,35 @@ function label(text) {
 
 const PALETTE = [0xd9534f, 0x5bc0de, 0x5cb85c, 0xf0ad4e, 0x9b59b6, 0x1abc9c, 0xe67e22, 0x95a5a6, 0xf1c40f, 0x3498db];
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-function avatar(p) {
-  const g = new THREE.Group();
-  const color = new THREE.MeshLambertMaterial({ color: PALETTE[p.id % PALETTE.length] });
+// Hình khối v1: bản dự phòng khi thiếu model, và bản đơn giản (LOD) khi ở xa / chất lượng Thấp.
+function avatar(p, models) {
+  const g = new THREE.Group(), box = new THREE.Group();
+  g.add(box);
+  const color = new THREE.MeshLambertMaterial({ color: p.color ?? PALETTE[p.id % PALETTE.length] });
   const dark = new THREE.MeshLambertMaterial({ color: 0x2b2f36 });
-  const part = (mat, x, y, z, w, h, d) => { const m = new THREE.Mesh(boxGeo, mat); m.position.set(x, y, z); m.scale.set(w, h, d); g.add(m); return m; };
+  const part = (mat, x, y, z, w, h, d) => { const m = new THREE.Mesh(boxGeo, mat); m.position.set(x, y, z); m.scale.set(w, h, d); box.add(m); return m; };
   // tay/chân treo ở khớp (hông, vai) để đung đưa khi chạy
-  const limb = (mat, x, y, w, h) => { const j = new THREE.Group(); j.position.set(x, y, 0); const m = new THREE.Mesh(boxGeo, mat); m.position.y = -h / 2; m.scale.set(w, h, w); j.add(m); g.add(j); return j; };
+  const limb = (mat, x, y, w, h) => { const j = new THREE.Group(); j.position.set(x, y, 0); const m = new THREE.Mesh(boxGeo, mat); m.position.y = -h / 2; m.scale.set(w, h, w); j.add(m); box.add(j); return j; };
   const legs = [limb(dark, -0.13, 0.9, 0.22, 0.9), limb(dark, 0.13, 0.9, 0.22, 0.9)];
   const arms = [limb(color, -0.45, 1.42, 0.16, 0.6), limb(color, 0.45, 1.42, 0.16, 0.6)];
   part(color, 0, 1.15, 0, 0.7, 0.6, 0.4);        // thân
   part(color, 0, 1.6, 0, 0.36, 0.36, 0.36);      // đầu
   part(dark, 0, 1.62, -0.17, 0.3, 0.1, 0.05);    // kính che mặt
   g.userData.gun = part(dark, 0.3, 1.2, -0.35, 0.12, 0.14, 0.6); // súng
-  Object.assign(g.userData, { legs, arms, phase: 0, last: null });
+  const ch = makeCharacter(models, p.character, p.color);
+  if (ch) g.add(ch.root);
+  Object.assign(g.userData, { legs, arms, phase: 0, last: null, box, ch, key: avatarKey(p, models) });
   const l = label(p.name);
   l.position.y = 2.1;
   g.add(l);
-  g.userData.name = p.name;
+  g.userData.label = l;
   return g;
 }
+const avatarKey = (p, models) => `${p.name}|${p.character}|${p.color}|${models?.size ?? 0}`; // đổi → dựng lại
+const LOD_DIST = 30; // xa hơn → hình khối
+// máy yếu (cảm ứng / ít nhân) ở chất lượng Tự động: chỉ 2 người gần nhất trong 15 m và trong khung nhìn có model
+const LOD_WEAK = 15, MAX_WEAK = 2;
+const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4(), bodySphere = new THREE.Sphere(new THREE.Vector3(), 1.3);
 
 export function createRenderer(canvas, { low }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
@@ -127,7 +137,7 @@ export function createRenderer(canvas, { low }) {
   const texs = {};
   const mats = {};
   const mat = (type) => (mats[type] ||= new THREE.MeshLambertMaterial({ color: COLORS[type] ?? 0x888888, map: (texs[TEX_OF[type] ?? 'concrete'] ||= TEX[TEX_OF[type] ?? 'concrete']()) }));
-  let level = null;
+  let level = null, models = null;
   const avatars = new Map();
   scene.add(camera);
 
@@ -241,20 +251,40 @@ export function createRenderer(canvas, { low }) {
       pl.visible = quality === 'high';
       level.add(pl);
     }
+    warmUp();
   }
 
-  // Người chơi khác: list = [{id, name, x, y, z, yaw}]
+  // Biên dịch sẵn shader của model nhân vật với đèn của map → không giật khi model đầu tiên hiện ra trong trận.
+  function warmUp() {
+    if (!models || !level) return;
+    const tmp = [...models.keys()].map((id) => makeCharacter(models, id, '#ffffff')).filter(Boolean).map((c) => c.root);
+    if (!tmp.length) return;
+    scene.add(...tmp);
+    renderer.compile(scene, camera);
+    scene.remove(...tmp);
+  }
+
+  // Người chơi khác: list = [{id, name, character, color, x, y, z, yaw, pitch, h, crouch, og, alive, weapon}]
   function setPlayers(list) {
     const seen = new Set();
+    frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); // khung nhìn của khung trước
+    // ai được vẽ model: gần, trong khung nhìn, chất lượng khác Thấp; máy yếu thì giới hạn thêm
+    const weak = low && quality === 'auto', lod = weak ? LOD_WEAK : LOD_DIST;
+    const withModel = new Set(quality === 'low' ? [] : list
+      .filter((p) => models?.has(p.character))
+      .map((p) => [p.id, camera.position.distanceTo(bodySphere.center.set(p.x, p.y + 0.9, p.z))])
+      .filter(([, d]) => d < lod && frustum.intersectsSphere(bodySphere))
+      .sort((x, y) => x[1] - y[1]).slice(0, weak ? MAX_WEAK : Infinity).map(([id]) => id));
     for (const p of list) {
       seen.add(p.id);
       let a = avatars.get(p.id);
-      if (a && a.userData.name !== p.name) { scene.remove(a); a = null; }
-      if (!a) { a = avatar(p); avatars.set(p.id, a); scene.add(a); }
-      // hoạt ảnh chạy: chân/tay đung đưa theo tốc độ di chuyển
-      const now = performance.now(), u = a.userData, last = u.last;
+      if (a && a.userData.key !== avatarKey(p, models)) { scene.remove(a); a = null; }
+      if (!a) { a = avatar(p, models); avatars.set(p.id, a); scene.add(a); }
+      // chân/tay đung đưa theo tốc độ di chuyển (hình khối)
+      const now = performance.now(), u = a.userData, last = u.last, alive = p.alive !== false;
+      const dt = last ? Math.max(1, now - last.t) / 1000 : 0;
       if (last) {
-        const dt = Math.max(1, now - last.t) / 1000, speed = Math.min(8, Math.hypot(p.x - last.x, p.z - last.z) / dt);
+        const speed = Math.min(8, Math.hypot(p.x - last.x, p.z - last.z) / dt);
         u.speed = (u.speed ?? 0) * 0.8 + speed * 0.2;
         u.phase += u.speed * dt * 1.7;
         const sw = Math.sin(u.phase) * 0.7 * Math.min(1, u.speed / 5);
@@ -262,12 +292,21 @@ export function createRenderer(canvas, { low }) {
         u.arms[0].rotation.x = -sw * 0.8; u.arms[1].rotation.x = sw * 0.8;
       }
       u.last = { x: p.x, z: p.z, t: now };
-      // ngồi: thấp người xuống (đổi dần), hình khối tạm đến khi có model (Phase 12)
+      // ngồi: hình khối thấp xuống (đổi dần)
       u.sy = (u.sy ?? 1) + ((p.crouch ? C.CROUCH_HEIGHT / C.PLAYER_HEIGHT : 1) - (u.sy ?? 1)) * 0.25;
-      a.scale.y = u.sy;
+      u.box.scale.y = u.sy;
       a.position.set(p.x, p.y, p.z);
       a.rotation.y = p.yaw;
-      a.visible = p.alive !== false;
+      // xa, ngoài khung nhìn, vượt giới hạn máy yếu hoặc thiếu model → hình khối
+      const useModel = !!u.ch && withModel.has(p.id);
+      u.box.visible = !useModel;
+      if (u.ch) {
+        // gỡ khỏi cây cảnh (không chỉ ẩn): three vẫn tính ma trận ~80 xương của nút ẩn mỗi khung
+        if (useModel !== !!u.ch.root.parent) { if (useModel) a.add(u.ch.root); else u.ch.root.removeFromParent(); }
+        if (useModel) animate(u.ch, { alive, speed: u.speed ?? 0, h: p.h, air: p.og === false, pitch: p.pitch ?? 0, melee: !!WEAPONS[p.weapon]?.melee }, dt, now);
+      }
+      u.label.visible = alive;
+      a.visible = alive || useModel; // model nằm lại chỗ chết đến khi hồi sinh; hình khối thì ẩn như v1
     }
     for (const [id, a] of avatars) if (!seen.has(id)) { scene.remove(a); avatars.delete(id); }
   }
@@ -289,6 +328,7 @@ export function createRenderer(canvas, { low }) {
   }
 
   function shot(e, mine) {
+    oneShot(avatars.get(e.id)?.userData.ch, WEAPONS[e.weapon]?.melee ? 'melee' : 'shoot');
     if (!mine) { // vệt đạn của người khác
       const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...e.from).add(new THREE.Vector3(0, -0.2, 0)), new THREE.Vector3(...e.to)]);
       const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffd27a }));
@@ -314,6 +354,9 @@ export function createRenderer(canvas, { low }) {
 
   return {
     scene, camera, setMap, setPlayers, setItems, shot,
+    setModels(m) { models = m; warmUp(); }, // Map từ loadAssets; nhân vật được dựng lại ở lần setPlayers sau
+    hitReact(id) { const c = avatars.get(id)?.userData.ch; if (c) { c.hitAt = performance.now(); oneShot(c, 'hit'); } },
+    get avatarInfo() { return [...avatars].map(([id, a]) => ({ id, model: !!a.userData.ch, modelShown: !!a.userData.ch?.root.parent && a.visible, boxShown: a.userData.box.visible && a.visible, anim: a.userData.ch?.base ?? null })); },
     weapon(id) { if (id === weaponShown) return; for (const [k, g] of Object.entries(vm)) g.visible = k === id; weaponShown = id; flash.position.z = 0.12 - (vm[id]?.userData.len ?? 0.3); },
     zoom(on) { const f = on ? 25 : baseFov; view.visible = !on; if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } },
     setFov(f) { baseFov = f; },

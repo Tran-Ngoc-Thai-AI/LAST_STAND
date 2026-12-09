@@ -8,3 +8,4 @@ Chỉ dùng CC0 hoặc giấy phép tương đương cho phép dùng thương m�
 | File | Tác giả | Nguồn | Giấy phép |
 |---|---|---|---|
 | `public/vendor/three.module.js`, `three.core.js`, `addons/**` | three.js authors | https://github.com/mrdoob/three.js (r187) | MIT |
+| `public/assets/characters/soldier.glb` (Swat), `scientist.glb` (Spacesuit), `guard.glb` (Suit), `worker.glb` (Worker), `civilian.glb` (Casual_2), `anims.glb` (khung xương + 8 hoạt ảnh của Worker) | Quaternius | Ultimate Modular Men Pack, https://quaternius.com/packs/ultimatemodularcharacters.html (thư mục Google Drive trong nút Download, bản glTF). Đã đổi sang .glb, bỏ hoạt ảnh thừa và UV bằng `scripts/prep-characters.js` | CC0 1.0 |

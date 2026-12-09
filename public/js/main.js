@@ -78,7 +78,7 @@ const net = createNet({
     renderer.setItems(m.items);
     for (const e of m.events) {
       if (e.type === 'shot') { renderer.shot(e, e.id === myId); if (e.id !== myId && !shotSeen.has(e.id + ':' + m.tick)) { shotSeen.add(e.id + ':' + m.tick); audio.play('shot', e.from, e.weapon); } }
-      else if (e.type === 'hit') { if (e.by === myId && e.id !== myId) { hitCount++; hud.hitMarker(); audio.play('hitmark'); } if (e.id === myId) audio.play('hit'); }
+      else if (e.type === 'hit') { if (e.by === myId && e.id !== myId) { hitCount++; hud.hitMarker(); audio.play('hitmark'); } if (e.id === myId) audio.play('hit'); else renderer.hitReact(e.id); }
       else if (e.type === 'kill') { hud.kill(e, myId); if (e.victim === myId) audio.play('death'); }
       else if (e.type === 'pickup' && e.id === myId) audio.play('pickup');
       else if (e.type === 'drop' && e.id === myId && e.reason === 'empty') { renderer.throwWeapon(e.weapon); audio.play('drop'); }
@@ -112,7 +112,7 @@ const lobby = createLobby({
   enter(r, name, password) {
     return new Promise((resolve, reject) => {
       pendingEnter = { resolve, reject };
-      net.join(r.id, name, password, device);
+      net.join(r.id, name, password, device, lobby.choice);
     });
   },
 });
@@ -200,7 +200,8 @@ function others(now) {
     const q = a.players.find((x) => x.id === p.id) || p;
     let dy = p.yaw - q.yaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    out.push({ id: p.id, name: p.name, bot: p.bot, alive: p.alive, x: q.x + (p.x - q.x) * k, y: q.y + (p.y - q.y) * k, z: q.z + (p.z - q.z) * k, yaw: q.yaw + dy * k, crouch: p.crouch });
+    out.push({ id: p.id, name: p.name, bot: p.bot, alive: p.alive, x: q.x + (p.x - q.x) * k, y: q.y + (p.y - q.y) * k, z: q.z + (p.z - q.z) * k, yaw: q.yaw + dy * k, crouch: p.crouch,
+      character: p.character, color: p.color, pitch: p.pitch, h: (q.h ?? p.h) + ((p.h ?? 0) - (q.h ?? p.h ?? 0)) * k, og: p.og, weapon: p.weapon });
   }
   return out;
 }
@@ -273,7 +274,7 @@ if (params.get('room')) lobby.openInvite(params.get('room'));
 else lobby.show();
 // Model tải nền sau khi sảnh đã hiện; chưa có / lỗi thì vẫn chơi bằng hình khối.
 let assets = new Map();
-loadAssets({ onProgress: (done, total) => { $('#assets').hidden = done >= total; $('#assets-bar').value = total ? done / total : 1; } }).then((a) => { assets = a; });
+loadAssets({ onProgress: (done, total) => { $('#assets').hidden = done >= total; $('#assets-bar').value = total ? done / total : 1; } }).then((a) => { assets = a; renderer.setModels(a); lobby.setModels(a); });
 
 if (TEST) {
   window.__game = {
@@ -299,7 +300,8 @@ if (TEST) {
     get yaw() { return look.yaw; },
     get pitch() { return look.pitch; },
     get onGround() { return body?.onGround ?? false; },
-    get players() { return (lastState?.players ?? []).map((p) => ({ id: p.id, name: p.name, bot: p.bot, x: p.x, y: p.y, z: p.z, alive: p.alive, hp: p.hp, weapon: p.weapon, kills: p.kills, deaths: p.deaths, crouch: p.crouch })); },
+    get players() { return (lastState?.players ?? []).map((p) => ({ id: p.id, name: p.name, bot: p.bot, x: p.x, y: p.y, z: p.z, alive: p.alive, hp: p.hp, weapon: p.weapon, kills: p.kills, deaths: p.deaths, crouch: p.crouch, character: p.character, color: p.color })); },
+    get avatars() { return renderer.avatarInfo; }, // người khác: có model không, đang vẽ model hay hình khối, hoạt ảnh nền
     get connected() { return net.connected; },
     get ping() { return net.ping; },
     get fps() { return fps; },
@@ -325,5 +327,6 @@ if (TEST) {
     alt(on = true) { look.alt = on; },
     crouch(on = true) { look.crouch = on; }, // đặt thẳng tư thế muốn (bỏ qua chế độ Giữ / Bấm)
     teleport(x, y, z) { net.send({ t: 'teleport', x, y, z }); }, // server chỉ chấp nhận khi chạy TEST_MODE=1
+    models(on = true) { renderer.setModels(on ? assets : new Map()); }, // so FPS có / không có model ở cùng chỗ
   };
 }

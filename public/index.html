@@ -18,6 +18,11 @@
     <h1>LAST STAND</h1>
     <label class="name">Tên của bạn: <input id="name" maxlength="16" autocomplete="nickname" placeholder="Tên"></label>
     <label id="assets" hidden>Đang tải mô hình <progress id="assets-bar" value="0" max="1"></progress></label>
+    <div id="char-pick">
+      <canvas id="char-view" hidden></canvas>
+      <div class="char-row"><button id="char-prev" class="btn ghost" aria-label="Mẫu trước">◀</button><span id="char-name">Lính</span><button id="char-next" class="btn ghost" aria-label="Mẫu sau">▶</button></div>
+      <div id="char-colors" role="radiogroup" aria-label="Màu áo"></div>
+    </div>
   </header>
   <section>
     <div class="bar"><h2>Phòng đang mở</h2><button id="btn-create" class="btn">+ Tạo phòng</button></div>

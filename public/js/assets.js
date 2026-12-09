@@ -1,15 +1,15 @@
 // Bộ nạp tài nguyên (v2): tải nền các model trong /assets/manifest.json sau khi sảnh đã hiện.
 // File thiếu hoặc hỏng → null: nơi vẽ dùng lại hình khối của v1, game không hỏng.
-const KINDS = ['characters', 'weapons'];
+const KINDS = ['characters', 'weapons'], OPTIONAL = ['animations']; // animations: file hoạt ảnh dùng chung (v2 Phase 12)
 const str = (v) => typeof v === 'string' && v.trim() !== '';
 
 // Trả danh sách lỗi cấu trúc ([] = hợp lệ). Mọi mục bắt buộc có nguồn + giấy phép.
 export function manifestErrors(m) {
   if (!m || typeof m !== 'object') return ['manifest không phải object'];
   const errs = [], ids = new Set();
-  for (const k of KINDS) {
-    if (!Array.isArray(m[k])) { errs.push(`thiếu mảng ${k}`); continue; }
-    for (const a of m[k]) {
+  for (const k of [...KINDS, ...OPTIONAL]) {
+    if (!Array.isArray(m[k] ?? (OPTIONAL.includes(k) ? [] : null))) { errs.push(`thiếu mảng ${k}`); continue; }
+    for (const a of m[k] ?? []) {
       const at = `${k}/${a?.id}`;
       for (const f of ['id', 'file', 'source', 'license']) if (!str(a?.[f])) errs.push(`${at}: thiếu ${f}`);
       if (!Number.isFinite(a?.bytes) || a.bytes <= 0) errs.push(`${at}: bytes sai`);
@@ -32,7 +32,8 @@ export async function loadAssets({ fetchJson = (u) => fetch(u).then((r) => r.jso
   let m;
   try { m = await fetchJson('/assets/manifest.json'); } catch { return out; }
   if (manifestErrors(m).length) return out;
-  const list = KINDS.flatMap((k) => m[k]);
+  out.manifest = m; // nơi vẽ cần thêm thông tin (vật liệu áo, tên hoạt ảnh)
+  const list = [...KINDS, ...OPTIONAL].flatMap((k) => m[k] ?? []);
   let done = 0;
   onProgress(0, list.length);
   await Promise.all(list.map(async (a) => {

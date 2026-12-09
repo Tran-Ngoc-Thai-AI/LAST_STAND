@@ -140,3 +140,13 @@ dialog { background: linear-gradient(180deg, var(--metal2), var(--metal)); }
 /* Màn thấp (điện thoại ngang): kill feed chỉ 2 dòng để không đè nút BẮN khi nút cỡ lớn */
 @media (max-height: 500px) { body.touch #killfeed div:nth-child(n+3) { display: none; } }
 #assets { font-size: 13px; color: #c9d1d9; } #assets progress { width: 110px; vertical-align: middle; accent-color: var(--orange); }
+/* Chọn nhân vật (v2 Phase 12); điện thoại dọc / màn thấp: thu gọn, khung xem trước nhỏ lại */
+#char-pick { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-basis: 100%; }
+#char-view { width: 180px; height: 220px; }
+#char-pick .char-row { display: flex; align-items: center; gap: 10px; color: #ddd; }
+#char-name { min-width: 110px; text-align: center; font-weight: bold; }
+#char-colors { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+#char-colors button { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #555; cursor: pointer; padding: 0; }
+#char-colors button[aria-checked=true] { border-color: var(--orange); box-shadow: 0 0 0 2px var(--orange); }
+@media (orientation: portrait) and (max-width: 600px), (max-height: 500px) { #char-view { width: 110px; height: 130px; } #char-colors button { width: 24px; height: 24px; } }
+@media (max-height: 500px) { #char-pick { flex-direction: row; flex-wrap: wrap; justify-content: center; } #char-view { width: 64px; height: 80px; } }

@@ -1,4 +1,74 @@
 {
-  "characters": [],
-  "weapons": []
+  "characters": [
+    {
+      "id": "soldier",
+      "file": "characters/soldier.glb",
+      "model": "Swat",
+      "tint": "Swat",
+      "triangles": 8794,
+      "bytes": 800100,
+      "source": "https://quaternius.com/packs/ultimatemodularcharacters.html (Ultimate Modular Men Pack, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "scientist",
+      "file": "characters/scientist.glb",
+      "model": "Spacesuit",
+      "tint": "SciFi_Main",
+      "triangles": 10558,
+      "bytes": 1006464,
+      "source": "https://quaternius.com/packs/ultimatemodularcharacters.html (Ultimate Modular Men Pack, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "guard",
+      "file": "characters/guard.glb",
+      "model": "Suit",
+      "tint": "Suit",
+      "triangles": 7674,
+      "bytes": 766232,
+      "source": "https://quaternius.com/packs/ultimatemodularcharacters.html (Ultimate Modular Men Pack, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "worker",
+      "file": "characters/worker.glb",
+      "model": "Worker",
+      "tint": "Worker_Vest",
+      "triangles": 5240,
+      "bytes": 527856,
+      "source": "https://quaternius.com/packs/ultimatemodularcharacters.html (Ultimate Modular Men Pack, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "civilian",
+      "file": "characters/civilian.glb",
+      "model": "Casual_2",
+      "tint": "LightBrown",
+      "triangles": 5776,
+      "bytes": 589888,
+      "source": "https://quaternius.com/packs/ultimatemodularcharacters.html (Ultimate Modular Men Pack, Quaternius)",
+      "license": "CC0 1.0"
+    }
+  ],
+  "weapons": [],
+  "animations": [
+    {
+      "id": "anims",
+      "file": "characters/anims.glb",
+      "clips": {
+        "idle": "Idle_Gun",
+        "idleMelee": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "shoot": "Gun_Shoot",
+        "melee": "Sword_Slash",
+        "hit": "HitRecieve",
+        "death": "Death"
+      },
+      "bytes": 320232,
+      "source": "https://quaternius.com/packs/ultimatemodularcharacters.html (Ultimate Modular Men Pack, Quaternius)",
+      "license": "CC0 1.0"
+    }
+  ]
 }

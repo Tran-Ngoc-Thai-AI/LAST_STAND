@@ -2,6 +2,7 @@
 import { C } from '../shared/constants.js';
 import { WEAPONS, MELEE, HEADSHOT_MULT, isGun, maxAmmo } from '../shared/weapons.js';
 import { inPickRange, pickMode } from '../shared/items.js';
+import { cleanCharacter, cleanColor } from '../shared/characters.js';
 import { newBody, stepBody, collides, lookDir, rayBox, rayWorld, eyeHeight } from '../shared/physics.js';
 
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
@@ -23,8 +24,8 @@ export class Game {
     this.items = (map.items || []).map((it) => ({ id: this.nextItemId++, type: it.type, x: it.x, y: it.y, z: it.z, active: true, respawnAt: 0, fixed: true }));
   }
 
-  addPlayer({ id, name, bot = false }) {
-    const p = { id, name, bot, body: null, yaw: 0, pitch: 0, queue: [], credits: C.INPUT_BURST, lastSeq: 0, ackSeq: 0, idle: 0, kills: 0, deaths: 0 };
+  addPlayer({ id, name, bot = false, character, color }) {
+    const p = { id, name, bot, character: cleanCharacter(character), color: cleanColor(color), body: null, yaw: 0, pitch: 0, queue: [], credits: C.INPUT_BURST, lastSeq: 0, ackSeq: 0, idle: 0, kills: 0, deaths: 0 };
     this.spawn(p);
     this.players.set(id, p);
     this.events.push({ type: 'join', id, name, bot });
@@ -49,6 +50,7 @@ export class Game {
     p.melee = MELEE[this.rng() < 0.5 ? 0 : 1];
     Object.assign(p, { alive: true, hp: C.MAX_HP, armor: 0, weapon: p.melee, ammo: 0, pickReq: false, alt: false, crouch: false, nextFire: 0, protectUntil: this.time + C.SPAWN_PROTECT_MS, respawnAt: 0, killedBy: null });
     p.queue.length = 0;
+    this.events.push({ type: 'melee_assigned', id: p.id, melee: p.melee });
   }
 
   input(id, msg) {
@@ -223,7 +225,7 @@ export class Game {
     const players = [];
     for (const p of this.players.values()) {
       const b = p.body;
-      players.push({ id: p.id, name: p.name, bot: p.bot, x: r4(b.x), y: r4(b.y), z: r4(b.z), vy: r4(b.vy), og: b.onGround, crouch: !!b.crouch, h: r4(b.h), yaw: r4(p.yaw), pitch: r4(p.pitch),
+      players.push({ id: p.id, name: p.name, bot: p.bot, character: p.character, color: p.color, x: r4(b.x), y: r4(b.y), z: r4(b.z), vy: r4(b.vy), og: b.onGround, crouch: !!b.crouch, h: r4(b.h), yaw: r4(p.yaw), pitch: r4(p.pitch),
         alive: p.alive, hp: p.hp, armor: p.armor, weapon: p.weapon, melee: p.melee, ammo: p.ammo, kills: p.kills, deaths: p.deaths, prot: this.time < p.protectUntil,
         respawnIn: p.alive ? 0 : Math.max(0, Math.ceil(p.respawnAt - this.time)), killedBy: p.killedBy });
     }
