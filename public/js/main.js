@@ -26,7 +26,7 @@ const setDevice = (d) => { device = d; document.body.classList.toggle('touch', d
 // ---- Trạng thái trận ----
 let screen = 'lobby';
 let map = null, myId = null, room = null, body = null, prev = null;
-let seq = 0, pending = [], snaps = [], lastState = null, testMove = null, testFireUntil = 0, meState = null, lastOthers = [], localNextFire = 0, flashCount = 0;
+let seq = 0, pending = [], snaps = [], viewTick = null, hitCount = 0, lastState = null, testMove = null, testFireUntil = 0, meState = null, lastOthers = [], localNextFire = 0, flashCount = 0;
 const look = { yaw: 0, pitch: 0, jumpQueued: false, fire: false, score: false, pickQueued: false, alt: false };
 let canPick = null, zoomed = false, stepAcc = 0;
 const shotSeen = new Set(), otherSteps = new Map();
@@ -63,19 +63,19 @@ const net = createNet({
   onInit(m) {
     myId = m.id; map = m.map; room = m.room;
     renderer.setMap(map);
-    body = null; pending = []; snaps = []; seq = 0;
+    body = null; pending = []; snaps = []; seq = 0; viewTick = null;
     showGame();
     pendingEnter?.resolve(); pendingEnter = null;
   },
   onState(m) {
     lastState = m;
     room = { ...room, ...m.room };
-    snaps.push({ t: performance.now(), players: m.players });
+    snaps.push({ t: performance.now(), tick: m.tick, players: m.players });
     if (snaps.length > 30) snaps.shift();
     renderer.setItems(m.items);
     for (const e of m.events) {
       if (e.type === 'shot') { renderer.shot(e, e.id === myId); if (e.id !== myId && !shotSeen.has(e.id + ':' + m.tick)) { shotSeen.add(e.id + ':' + m.tick); audio.play('shot', e.from, e.weapon); } }
-      else if (e.type === 'hit') { if (e.by === myId && e.id !== myId) { hud.hitMarker(); audio.play('hitmark'); } if (e.id === myId) audio.play('hit'); }
+      else if (e.type === 'hit') { if (e.by === myId && e.id !== myId) { hitCount++; hud.hitMarker(); audio.play('hitmark'); } if (e.id === myId) audio.play('hit'); }
       else if (e.type === 'kill') { hud.kill(e, myId); if (e.victim === myId) audio.play('death'); }
       else if (e.type === 'pickup' && e.id === myId) audio.play('pickup');
       else if (e.type === 'drop' && e.id === myId && e.reason === 'empty') { renderer.throwWeapon(e.weapon); audio.play('drop'); }
@@ -190,6 +190,7 @@ function others(now) {
   let a = snaps[0], b = snaps[0];
   for (let i = snaps.length - 1; i >= 0; i--) if (snaps[i].t <= t) { a = snaps[i]; b = snaps[i + 1] || a; break; }
   const k = b === a ? 0 : Math.min(1, (t - a.t) / (b.t - a.t));
+  viewTick = a.tick + (b.tick - a.tick) * k; // gửi kèm input để server bù trễ khi bắn
   const out = [];
   for (const p of b.players) {
     if (p.id === myId) continue;
@@ -217,7 +218,7 @@ function frame(now) {
   while (acc >= DT) {
     if (!alive) { acc -= DT; continue; }
     prev = { x: body.x, y: body.y, z: body.z };
-    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, fire: firing, alt: zoomed, pick: look.pickQueued };
+    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, fire: firing, alt: zoomed, pick: look.pickQueued, view: viewTick };
     look.jumpQueued = false; look.pickQueued = false;
     stepBody(map, body, inp, DT);
     pending.push(inp);
@@ -301,6 +302,9 @@ if (TEST) {
     get settings() { return { ...settings }; },
     get audio() { return { state: audio.state, played: audio.played }; },
     get fov() { return renderer.camera.fov; },
+    get others() { return lastOthers.map(({ id, x, y, z, alive }) => ({ id, x, y, z, alive })); }, // vị trí người khác đang vẽ trên màn hình
+    get hits() { return hitCount; },
+    get viewTick() { return viewTick; },
   };
   window.__test = {
     move(dx, dz, ms = 1000) { testMove = [dx, dz]; return new Promise((r) => setTimeout(() => { testMove = null; r(); }, ms)); },

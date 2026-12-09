@@ -35,4 +35,11 @@ export const C = {
   BOT_VIEW_RANGE: 60,     // m
   BOT_FOV: 2.4,           // góc nhìn (rad, ~140°)
   BOT_STUCK_MS: 2000,     // 2 giây không đi được → đổi hướng / đổi mục tiêu
+  // Ổn định, chống gian lận (Phase 7)
+  LAG_COMP_MS: 200,       // bù trễ khi bắn: tua vị trí người khác về tối đa 200ms trước
+  MAX_CONNECTIONS: 80,    // tổng kết nối WebSocket trên server
+  MAX_MSGS_PER_SEC: 120,  // client thật gửi ~31 gói/giây (30 input + 1 ping); quá mức này là spam → ngắt
+  MAX_PACKET_BYTES: 16 * 1024,
+  IDLE_KICK_MS: 60000,    // không thao tác 60 giây → đá về sảnh
+  HEARTBEAT_MS: 20000,    // server ping giữ kết nối (proxy Azure cắt kết nối im lặng)
 };

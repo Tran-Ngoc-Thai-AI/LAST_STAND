@@ -1,6 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { C } from '../shared/constants.js';
@@ -46,7 +47,11 @@ function readJson(req, limit = 4096) {
 
 const send = (ws, msg) => { if (ws.readyState === 1) ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
 
-export async function startServer({ port = Number(process.env.PORT) || 3000, testMode = process.env.TEST_MODE === '1', now, rng, bots = true } = {}) {
+export async function startServer({ port = Number(process.env.PORT) || 3000, testMode = process.env.TEST_MODE === '1', now, rng, bots = true,
+  idleMs = C.IDLE_KICK_MS, heartbeatMs = C.HEARTBEAT_MS } = {}) {
+  // Windows hay tạm dừng tiến trình nền vài chục ms (đo được tick 40–90ms mà CPU gần 0); ưu tiên cao để tick đều.
+  // Không có quyền (Linux không phải root) thì bỏ qua.
+  try { os.setPriority(0, os.constants.priority.PRIORITY_HIGH); } catch {}
   const rooms = new Rooms({ now, rng, testMode, bots });
   // shortcut: IP lấy từ socket; sau proxy (Azure, Phase 8) cần đọc X-Forwarded-For do proxy gắn.
   const ipOf = (req) => req.socket.remoteAddress;
@@ -66,11 +71,19 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
     serveStatic(req, res, pathname);
   });
 
-  const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
+  // Gói lớn hơn maxPayload: thư viện ws tự ngắt kết nối (mã 1009).
+  const wss = new WebSocketServer({ server, maxPayload: C.MAX_PACKET_BYTES });
   wss.on('connection', (ws, req) => {
+    if (wss.clients.size > C.MAX_CONNECTIONS) { send(ws, { t: 'error', code: 'server_full' }); ws.close(1013); return; }
     const ip = ipOf(req);
-    let me = null, joining = false;
+    let me = null, joining = false, win = 0, winStart = performance.now(), lastIn = '', lastDeaths = 0;
+    ws.alive = true;
+    ws.lastActive = performance.now();
+    ws.on('pong', () => { ws.alive = true; });
     ws.on('message', async (data) => {
+      const t = performance.now();
+      if (t - winStart >= 1000) { winStart = t; win = 0; }
+      if (++win > C.MAX_MSGS_PER_SEC) { ws.terminate(); return; } // spam gói: ngắt
       let msg;
       try { msg = JSON.parse(data); } catch { return; }
       if (!msg || typeof msg !== 'object') return;
@@ -90,7 +103,15 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
       if (!me) return;
       const room = rooms.rooms.get(me.roomId);
       if (!room) return;
-      if (msg.t === 'input') room.game.input(me.id, msg);
+      if (msg.t === 'input') {
+        // Có thao tác thật (đi, bắn, nhảy, nhặt, xoay nhìn) thì không tính là treo máy.
+        // Hồi sinh làm hướng nhìn đổi (về hướng điểm spawn) mà người chơi không làm gì: không tính.
+        const key = JSON.stringify([msg.move, msg.yaw, msg.pitch, msg.jump, msg.fire, msg.pick, msg.alt]);
+        const deaths = room.game.players.get(me.id)?.deaths;
+        if ((key !== lastIn && deaths === lastDeaths) || msg.move?.[0] || msg.move?.[1] || msg.fire || msg.jump) ws.lastActive = t;
+        lastIn = key; lastDeaths = deaths;
+        room.game.input(me.id, msg);
+      }
       else if (msg.t === 'roomSettings') { const r = rooms.setBots(me.roomId, me.id, msg.botsEnabled); if (r.error) send(ws, { t: 'error', code: r.error }); }
       else if (msg.t === 'teleport' && testMode) room.game.teleport(me.id, Number(msg.x), Number(msg.y), Number(msg.z));
     });
@@ -102,11 +123,13 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
   // setInterval trễ dần (Windows ~37ms thay vì 33.3ms): chạy bù tick theo đồng hồ thật để giờ trận khớp giờ thật.
   const TICK_MS = 1000 / C.TICK_RATE;
   let nextTick = performance.now();
+  const stats = { ticks: 0, maxTickMs: 0, lastTickMs: 0 }; // thời gian 1 tick (mọi phòng + gửi trạng thái)
   const loop = setInterval(() => {
     const now = performance.now();
     if (now - nextTick > 1000) nextTick = now - TICK_MS; // máy bị treo lâu: bỏ phần nợ, không chạy dồn
     if (now < nextTick) return;
-    while (now >= nextTick) { rooms.tick(1 / C.TICK_RATE); nextTick += TICK_MS; }
+    let n = 0;
+    while (now >= nextTick) { rooms.tick(1 / C.TICK_RATE); nextTick += TICK_MS; n++; }
     for (const room of rooms.rooms.values()) {
       if (!room.members.size) { room.game.flushEvents(); continue; }
       const snap = room.game.snapshot();
@@ -115,8 +138,25 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
       for (const m of room.members.values()) send(m.conn, `{"t":"state","ackSeq":${room.game.players.get(m.id)?.ackSeq ?? 0},${base}`);
       room.game.flushEvents();
     }
+    stats.lastTickMs = (performance.now() - now) / n;
+    stats.maxTickMs = Math.max(stats.maxTickMs, stats.lastTickMs);
+    stats.ticks += n;
   }, 1000 / C.TICK_RATE);
-  server.on('close', () => { clearInterval(loop); wss.close(); });
+  // Ping giữ kết nối mỗi heartbeatMs; không trả pong từ lần trước là kết nối chết → bỏ.
+  const heartbeat = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!ws.alive) { ws.terminate(); continue; }
+      ws.alive = false;
+      ws.ping();
+    }
+  }, heartbeatMs);
+  // Treo máy quá idleMs: báo lỗi rồi đóng (client về sảnh, không tự vào lại).
+  const idleCheck = setInterval(() => {
+    const t = performance.now();
+    for (const ws of wss.clients) if (t - ws.lastActive > idleMs) { send(ws, { t: 'error', code: 'idle_kick' }); ws.close(4000); ws.lastActive = Infinity; }
+  }, Math.min(1000, idleMs / 4));
+  server.on('close', () => { clearInterval(loop); clearInterval(heartbeat); clearInterval(idleCheck); wss.close(); });
+  server.stats = stats;
   server.rooms = rooms;
   server.wss = wss;
   return new Promise((resolve) => server.listen(port, () => resolve(server)));

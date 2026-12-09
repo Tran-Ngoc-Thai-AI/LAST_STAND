@@ -112,7 +112,8 @@ export class Bot {
     const now = this.game.time, b = p.body;
     const msg = { seq: ++this.seq, move: [0, 0], yaw: p.yaw, pitch: 0, jump: false, fire: false, alt: false, pick: false };
 
-    if (this.game.tick % 3 === 0 || (this.target && !this.target.alive)) { // nhìn quanh 10 lần/giây
+    // nhìn quanh 10 lần/giây; mỗi bot lệch tick theo id để các bot không cùng dò tia trong một tick (tick nặng)
+    if ((this.game.tick + this.id) % 3 === 0 || (this.target && !this.target.alive)) {
       const t = this.findTarget(p);
       if (t && t !== this.target) this.fireAt = now + this.rand(C.BOT_REACT_MIN_MS, C.BOT_REACT_MAX_MS);
       this.target = t;

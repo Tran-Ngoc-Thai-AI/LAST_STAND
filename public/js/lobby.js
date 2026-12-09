@@ -4,6 +4,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 export const ERR_TEXT = {
   wrong_password: 'Sai mật khẩu', room_full: 'Phòng đã đầy', room_not_found: 'Phòng không còn tồn tại',
   rate_limited: 'Thử sai quá nhiều lần, đợi 1 phút rồi thử lại', server_full: 'Server đã đầy, thử lại sau',
+  idle_kick: 'Bạn bị đưa về sảnh vì không thao tác 60 giây',
 };
 
 export function createLobby({ enter, size }) {

@@ -7,6 +7,7 @@ import { newBody, stepBody, collides, lookDir, rayBox, rayWorld } from '../share
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 const R = C.PLAYER_RADIUS;
+const LAG_TICKS = Math.round((C.LAG_COMP_MS * C.TICK_RATE) / 1000);
 
 export class Game {
   constructor({ map, rng = Math.random, testMode = false }) {
@@ -16,6 +17,7 @@ export class Game {
     this.players = new Map();
     this.events = [];
     this.tick = 0;
+    this.history = []; // [{ tick, pos: Map(id → {x,y,z}) }] các tick gần nhất
     this.time = 0; // ms thời gian trận, tính từ số tick → giả lập được
     this.nextItemId = 1;
     this.items = (map.items || []).map((it) => ({ id: this.nextItemId++, type: it.type, x: it.x, y: it.y, z: it.z, active: true, respawnAt: 0, fixed: true }));
@@ -55,7 +57,8 @@ export class Game {
     if (seq <= p.lastSeq) return;
     p.lastSeq = seq;
     const move = Array.isArray(msg.move) ? [num(msg.move[0]), num(msg.move[1])] : [0, 0];
-    const input = { seq, move, yaw: num(msg.yaw, p.yaw), pitch: Math.max(-C.MAX_PITCH, Math.min(C.MAX_PITCH, num(msg.pitch))), jump: !!msg.jump, fire: !!msg.fire, alt: !!msg.alt, pick: !!msg.pick };
+    const input = { seq, move, yaw: num(msg.yaw, p.yaw), pitch: Math.max(-C.MAX_PITCH, Math.min(C.MAX_PITCH, num(msg.pitch))), jump: !!msg.jump, fire: !!msg.fire, alt: !!msg.alt, pick: !!msg.pick,
+      view: Number.isFinite(msg.view) ? Math.round(msg.view) : null }; // tick người bắn đang nhìn thấy (bù trễ)
     if (p.queue.length >= 8) p.queue.shift();
     p.queue.push(input);
   }
@@ -85,7 +88,7 @@ export class Game {
         if (inp.pick) p.pickReq = true;
         stepBody(this.map, p.body, inp, dt);
         p.ackSeq = inp.seq;
-        if (inp.fire) this.fire(p);
+        if (inp.fire) this.fire(p, inp.view);
         done++;
       }
       if (done) p.idle = 0;
@@ -97,6 +100,11 @@ export class Game {
     }
     // súng rơi: bị nhặt hoặc quá 30 giây thì mất
     this.items = this.items.filter((it) => it.fixed || (it.active && this.time < it.expireAt));
+    // Nhớ vị trí người còn sống ~200ms gần nhất để bù trễ khi bắn.
+    const pos = new Map();
+    for (const p of this.players.values()) if (p.alive) pos.set(p.id, { x: p.body.x, y: p.body.y, z: p.body.z });
+    this.history.push({ tick: this.tick, pos });
+    while (this.history[0].tick < this.tick - LAG_TICKS) this.history.shift();
   }
 
   // Máu/giáp/súng tự nhặt khi đi qua; súng khác loại chỉ đổi khi người chơi bấm Nhặt (luật mục 1).
@@ -133,7 +141,9 @@ export class Game {
   eye(p) { return [p.body.x, p.body.y + C.EYE_HEIGHT, p.body.z]; }
 
   // Bắn tức thì (hitscan) từ mắt theo hướng nhìn; tường chắn thì không trúng; trúng đầu x2.
-  fire(p) {
+  // view: tick mà người bắn đang thấy người khác (client vẽ người khác trễ ~100ms + ping). Người khác được
+  // tua về vị trí lúc đó, tối đa LAG_COMP_MS trước; cũ hơn thì dùng mốc xa nhất còn nhớ.
+  fire(p, view = null) {
     if (this.time < p.nextFire) return;
     const w = WEAPONS[p.weapon];
     p.nextFire = this.time + w.fireMs;
@@ -141,13 +151,14 @@ export class Game {
     const o = this.eye(p);
     const spread = p.alt && w.zoom ? w.zoomSpread : w.spread ?? 0;
     const aim = lookDir(p.yaw, p.pitch);
+    const past = view == null ? null : this.history.find((h) => h.tick >= view) ?? null;
     for (let k = 0; k < (w.pellets ?? 1); k++) {
       let d = aim;
       if (spread) {
         d = [d[0] + (this.rng() - 0.5) * 2 * spread, d[1] + (this.rng() - 0.5) * 2 * spread, d[2] + (this.rng() - 0.5) * 2 * spread];
         const l = Math.hypot(...d); d = d.map((v) => v / l);
       }
-      const hit = this.trace(p, o, d, w.range);
+      const hit = this.trace(p, o, d, w.range, past);
       const end = o.map((v, i) => r4(v + d[i] * hit.t));
       this.events.push({ type: 'shot', id: p.id, weapon: w.id, from: o.map(r4), to: end, hit: !!hit.target });
       if (hit.target) this.damage(hit.target, w.damage * (hit.head ? HEADSHOT_MULT : 1), p, w.id, hit.head);
@@ -155,11 +166,12 @@ export class Game {
     if (!w.melee && --p.ammo <= 0) this.dropWeapon(p, 'empty');
   }
 
-  trace(shooter, o, d, range) {
+  trace(shooter, o, d, range, past = null) {
     let t = rayWorld(this.map, o, d, range), target = null, head = false;
     for (const q of this.players.values()) {
       if (q === shooter || !q.alive) continue;
-      const b = q.body;
+      const b = past ? past.pos.get(q.id) : q.body;
+      if (!b) continue; // lúc đó chưa sống (mới hồi sinh): người bắn chưa thấy
       const th = rayBox(o, d, { minX: b.x - 0.25, maxX: b.x + 0.25, minY: b.y + C.HEAD_HEIGHT, maxY: b.y + C.PLAYER_HEIGHT, minZ: b.z - 0.25, maxZ: b.z + 0.25 });
       const tb = rayBox(o, d, { minX: b.x - R, maxX: b.x + R, minY: b.y, maxY: b.y + C.HEAD_HEIGHT, minZ: b.z - R, maxZ: b.z + R });
       const tq = Math.min(th, tb);
