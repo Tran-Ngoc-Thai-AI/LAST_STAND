@@ -131,7 +131,7 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
       if (msg.t === 'input') {
         // Có thao tác thật (đi, bắn, nhảy, nhặt, xoay nhìn) thì không tính là treo máy.
         // Hồi sinh làm hướng nhìn đổi (về hướng điểm spawn) mà người chơi không làm gì: không tính.
-        const key = JSON.stringify([msg.move, msg.yaw, msg.pitch, msg.jump, msg.fire, msg.pick, msg.alt]);
+        const key = JSON.stringify([msg.move, msg.yaw, msg.pitch, msg.jump, msg.fire, msg.pick, msg.alt, msg.crouch]);
         const deaths = room.game.players.get(me.id)?.deaths;
         if ((key !== lastIn && deaths === lastDeaths) || msg.move?.[0] || msg.move?.[1] || msg.fire || msg.jump) ws.lastActive = t;
         lastIn = key; lastDeaths = deaths;

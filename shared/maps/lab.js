@@ -10,10 +10,16 @@ add('wall', -39.5, 0, 0, 1, 8, 78); add('wall', 39.5, 0, 0, 1, 8, 78);
 for (const s of [-1, 1]) {
   for (const [a, b] of [[-31.5, -14], [-10, 10], [14, 31.5]]) {
     const mid = (a + b) / 2, len = b - a;
-    add('wall', mid, 0, s * 31, len, 5, 1);
+    if (a === -10) { // v2: lối chui thấp (cao 1.3m, rộng 2m) qua tường z = ±31, chỉ qua được khi ngồi
+      for (const [c, e] of [[-10, s * 4 - 1], [s * 4 + 1, 10]]) add('wall', (c + e) / 2, 0, s * 31, e - c, 5, 1);
+      add('wall', s * 4, 1.3, s * 31, 2, 3.7, 1);
+    } else add('wall', mid, 0, s * 31, len, 5, 1);
     add('wall', s * 31, 0, mid, 1, 5, len);
   }
 }
+
+// v2: thùng / tường thấp cao 1.1m để ngồi nấp (kho giữa và hành lang bao)
+for (const [x, z, w, d] of [[-4, 1, 0.8, 2], [4, -1, 0.8, 2], [-20, 35, 2.5, 0.8], [20, -35, 2.5, 0.8], [35, -6, 3, 0.8], [-35, 6, 3, 0.8]]) add('crate', x, 0, z, w, 1.1, d);
 
 // Kho lớn ở giữa 20×20, mỗi cạnh có cửa rộng 4m
 for (const s of [-1, 1]) {

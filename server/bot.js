@@ -5,11 +5,14 @@ import { C } from '../shared/constants.js';
 import { WEAPONS, DEFAULT_WEAPON, isGun } from '../shared/weapons.js';
 import { pickMode } from '../shared/items.js';
 import { buildNav, findPath } from '../shared/nav.js';
-import { rayWorld } from '../shared/physics.js';
+import { rayWorld, solids, eyeHeight } from '../shared/physics.js';
 
 export const BOT_NAMES = ['Sói', 'Báo', 'Hổ', 'Gấu', 'Ưng', 'Rắn', 'Cáo', 'Lửa', 'Sấm', 'Bão', 'Đá', 'Thép', 'Gió', 'Mèo', 'Cú', 'Nhím'];
 
-const CHEST = 1.2;
+const chest = (b) => (b.h ?? C.PLAYER_HEIGHT) * 0.66; // ngực theo tư thế (đứng 1.2m)
+// Vật cản thấp (cao 0.9–1.3m) để ngồi nấp, tính một lần cho mỗi map.
+const lowCache = new WeakMap();
+const lowCovers = (map) => { let c = lowCache.get(map); if (!c) lowCache.set(map, (c = solids(map).filter((s) => s.maxY - s.minY >= 0.9 && s.maxY - s.minY <= 1.3))); return c; };
 const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const yawTo = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
 
@@ -30,10 +33,19 @@ export class Bot {
 
   // Đứng ở mắt a có thấy điểm (x, y, z) không (không bị tường/sàn chắn).
   sees(a, x, y, z) {
-    const o = [a.x, a.y + C.EYE_HEIGHT, a.z];
+    const o = [a.x, a.y + eyeHeight(a), a.z];
     const d = [x - o[0], y - o[1], z - o[2]];
     const dist = Math.hypot(...d);
     return rayWorld(this.game.map, o, d.map((v) => v / dist), dist) >= dist - 0.05;
+  }
+
+  // Vật cản thấp sát bên (≤ 1.5m) nằm về phía địch: ngồi xuống là nấp được.
+  coverToward(b, q) {
+    return lowCovers(this.game.map).some((c) => {
+      if (c.minY > b.y + 0.1 || c.maxY < b.y + 0.8) return false;
+      const dx = Math.max(c.minX - b.x, 0, b.x - c.maxX), dz = Math.max(c.minZ - b.z, 0, b.z - c.maxZ);
+      return Math.hypot(dx, dz) <= 1.5 && ((c.minX + c.maxX) / 2 - b.x) * (q.x - b.x) + ((c.minZ + c.maxZ) / 2 - b.z) * (q.z - b.z) > 0;
+    });
   }
 
   // Địch gần nhất đang nhìn thấy. Địch đang bám thì không cần nằm trong góc nhìn.
@@ -44,7 +56,7 @@ export class Bot {
       const b = q.body, dist = Math.hypot(b.x - p.body.x, b.y - p.body.y, b.z - p.body.z);
       if (dist > C.BOT_VIEW_RANGE || dist >= bd) continue;
       if (q !== this.target && Math.abs(angleDiff(yawTo(p.body, b), p.yaw)) > C.BOT_FOV / 2) continue;
-      if (!this.sees(p.body, b.x, b.y + CHEST, b.z) && !this.sees(p.body, b.x, b.y + C.EYE_HEIGHT, b.z)) continue;
+      if (!this.sees(p.body, b.x, b.y + chest(b), b.z) && !this.sees(p.body, b.x, b.y + eyeHeight(b), b.z)) continue;
       best = q; bd = dist;
     }
     return best;
@@ -110,7 +122,7 @@ export class Bot {
     if (!p) return null;
     if (!p.alive) { this.reset(); return null; }
     const now = this.game.time, b = p.body;
-    const msg = { seq: ++this.seq, move: [0, 0], yaw: p.yaw, pitch: 0, jump: false, fire: false, alt: false, pick: false };
+    const msg = { seq: ++this.seq, move: [0, 0], yaw: p.yaw, pitch: 0, jump: false, crouch: false, fire: false, alt: false, pick: false };
 
     // nhìn quanh 10 lần/giây; mỗi bot lệch tick theo id để các bot không cùng dò tia trong một tick (tick nặng)
     if ((this.game.tick + this.id) % 3 === 0 || (this.target && !this.target.alive)) {
@@ -124,16 +136,24 @@ export class Bot {
       if (now >= this.aimAt) { this.aimErr = [this.rand(-1, 1) * C.BOT_AIM_ERROR, this.rand(-1, 1) * C.BOT_AIM_ERROR]; this.aimAt = now + 300; }
       const w = WEAPONS[p.weapon];
       msg.yaw = yawTo(b, q) + this.aimErr[0];
-      msg.pitch = Math.atan2(q.y + CHEST - (b.y + C.EYE_HEIGHT), dist) + this.aimErr[1];
+      msg.pitch = Math.atan2(q.y + chest(q) - (b.y + eyeHeight(b)), dist) + this.aimErr[1];
       if (w.melee) { // xà beng: lao vào đánh gần
         msg.move = [0, 1];
-        msg.pitch = Math.atan2(q.y + 1 - (b.y + C.EYE_HEIGHT), dist);
+        msg.pitch = Math.atan2(q.y + 1 - (b.y + eyeHeight(b)), dist);
         msg.fire = dist < w.range && now >= this.fireAt;
       } else {
         if (now >= this.strafeAt) { this.strafe = this.game.rng() < 0.5 ? -1 : 1; this.strafeAt = now + this.rand(600, 1200); }
         msg.move = [this.strafe, dist > w.range * 0.7 ? 1 : 0];
         msg.fire = now >= this.fireAt && dist <= w.range;
         msg.alt = !!w.zoom && dist > 12;
+        // ngồi: nấp sau vật cản thấp ngay cạnh, hoặc khi máu thấp. Nấp thì ngồi 1 giây / đứng lên bắn 1 giây,
+        // vì ngồi hẳn thì đạn của chính bot găm vào vật cản.
+        const cover = this.coverToward(b, q);
+        if (cover) {
+          msg.move = [this.strafe, 0]; // thôi tiến lên, vẫn nhích ngang dọc vật cản
+          msg.crouch = Math.floor(now / 1000 + this.id) % 2 === 0;
+          if (msg.crouch) msg.fire = false;
+        } else if (p.hp < C.BOT_LOW_HP) msg.crouch = true;
       }
     } else {
       const yaw = this.steer(p);

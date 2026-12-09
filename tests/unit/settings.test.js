@@ -12,7 +12,7 @@ test('chưa lưu gì → cài đặt mặc định', () => {
 
 test('lưu rồi đọc lại đúng từng giá trị', () => {
   const st = fakeStorage();
-  const s = { sens: 1.8, touchSens: 0.6, btn: 1.2, volume: 0.25, fov: 90, quality: 'low', aimAssist: false };
+  const s = { sens: 1.8, touchSens: 0.6, btn: 1.2, volume: 0.25, fov: 90, quality: 'low', aimAssist: false, crouchMode: 'toggle' }; // v2 Phase 10: thêm crouchMode (người dùng duyệt)
   saveSettings(st, s);
   assert.equal(typeof st.raw.get(SETTINGS_KEY), 'string');
   assert.deepEqual(loadSettings(st), s);

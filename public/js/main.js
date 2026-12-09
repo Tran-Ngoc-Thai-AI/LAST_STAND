@@ -1,6 +1,6 @@
 // Điều phối client: sảnh ↔ trận, đoán trước chuyển động (30Hz) + khớp lại với server, làm mượt người khác.
 import { C } from '/shared/constants.js';
-import { stepBody, lookDir } from '/shared/physics.js';
+import { stepBody, lookDir, eyeHeight } from '/shared/physics.js';
 import { WEAPONS } from '/shared/weapons.js';
 import { inPickRange, pickMode } from '/shared/items.js';
 import { createHud } from './hud.js';
@@ -28,7 +28,7 @@ const setDevice = (d) => { device = d; document.body.classList.toggle('touch', d
 let screen = 'lobby';
 let map = null, myId = null, room = null, body = null, prev = null;
 let seq = 0, pending = [], snaps = [], viewTick = null, hitCount = 0, lastState = null, testMove = null, testFireUntil = 0, meState = null, lastOthers = [], localNextFire = 0, flashCount = 0;
-const look = { yaw: 0, pitch: 0, jumpQueued: false, fire: false, score: false, pickQueued: false, alt: false };
+const look = { yaw: 0, pitch: 0, jumpQueued: false, fire: false, score: false, pickQueued: false, alt: false, crouch: false };
 let canPick = null, zoomed = false, stepAcc = 0;
 const shotSeen = new Set(), otherSteps = new Map();
 const hud = createHud();
@@ -38,15 +38,17 @@ const renderer = createRenderer(canvas, { low });
 // Trợ ngắm cảm ứng: tâm ngắm nằm trong ~4° quanh một đối thủ còn sống.
 function enemyUnderCrosshair() {
   if (!body) return false;
-  const d = lookDir(look.yaw, look.pitch), ex = body.x, ey = body.y + C.EYE_HEIGHT, ez = body.z;
+  const d = lookDir(look.yaw, look.pitch), ex = body.x, ey = body.y + eyeHeight(body), ez = body.z;
   return lastOthers.some((p) => {
     if (!p.alive) return false;
-    const vx = p.x - ex, vy = p.y + 1.1 - ey, vz = p.z - ez, l = Math.hypot(vx, vy, vz);
+    const vx = p.x - ex, vy = p.y + (p.crouch ? 0.7 : 1.1) - ey, vz = p.z - ez, l = Math.hypot(vx, vy, vz);
     return l < 60 && (vx * d[0] + vy * d[1] + vz * d[2]) / l > Math.cos(0.07);
   });
 }
 let settings = loadSettings(globalThis.localStorage);
-const opts = { sensitivity: () => settings.sens, touchSensitivity: () => settings.touchSens, maxPitch: C.MAX_PITCH, onUse: (d) => d !== device && setDevice(d), slowAim: () => settings.aimAssist && enemyUnderCrosshair() };
+const opts = { sensitivity: () => settings.sens, touchSensitivity: () => settings.touchSens, maxPitch: C.MAX_PITCH, onUse: (d) => d !== device && setDevice(d), slowAim: () => settings.aimAssist && enemyUnderCrosshair(),
+  // Ctrl / C / nút NGỒI: chế độ Giữ thì theo nút, Bấm bật-tắt thì mỗi lần nhấn đổi tư thế.
+  crouch: (down) => { if (settings.crouchMode !== 'toggle') look.crouch = down; else if (down) look.crouch = !look.crouch; } };
 const audio = createAudio();
 function applySettings() {
   document.documentElement.style.setProperty('--btn', settings.btn);
@@ -87,11 +89,11 @@ const net = createNet({
     meState = me;
     hud.update(me);
     renderer.weapon(me.weapon);
-    if (!me.alive) { body = { x: me.x, y: me.y, z: me.z, vy: me.vy, onGround: me.og, dead: true }; pending = []; prev = { ...body }; return; }
+    if (!me.alive) { body = { x: me.x, y: me.y, z: me.z, vy: me.vy, onGround: me.og, h: me.h, crouch: me.crouch, dead: true }; pending = []; prev = { ...body }; return; }
     const respawned = body && body.dead;
     // Khớp lại: lấy vị trí server, chạy lại các input server chưa xử lý.
     const first = !body;
-    body = { x: me.x, y: me.y, z: me.z, vy: me.vy, onGround: me.og };
+    body = { x: me.x, y: me.y, z: me.z, vy: me.vy, onGround: me.og, h: me.h, crouch: me.crouch };
     pending = pending.filter((i) => i.seq > m.ackSeq);
     for (const i of pending) stepBody(map, body, i, DT);
     if (first || respawned) { prev = { ...body }; look.yaw = me.yaw; look.pitch = 0; }
@@ -134,7 +136,7 @@ function showGame() {
 function backToLobby() {
   net.leave();
   screen = 'lobby';
-  myId = null; body = null; room = null; lastState = null; meState = null; look.score = false; look.alt = false; canPick = null;
+  myId = null; body = null; room = null; lastState = null; meState = null; look.score = false; look.alt = false; look.crouch = false; canPick = null;
   renderer.setPlayers([]);
   $('#game').hidden = true;
   if (document.pointerLockElement) document.exitPointerLock();
@@ -156,7 +158,7 @@ function openMenu() {
 }
 function closeMenu() { $('#menu').hidden = true; updateHint(); }
 // Cài đặt trong menu: đổi là áp dụng và lưu ngay.
-const SET_INPUTS = { sens: '#s-sens', touchSens: '#s-touch', btn: '#s-btn', volume: '#s-vol', fov: '#s-fov', quality: '#s-quality', aimAssist: '#s-aim' };
+const SET_INPUTS = { sens: '#s-sens', touchSens: '#s-touch', btn: '#s-btn', volume: '#s-vol', fov: '#s-fov', quality: '#s-quality', aimAssist: '#s-aim', crouchMode: '#s-crouch' };
 function showSettings() {
   for (const [k, sel] of Object.entries(SET_INPUTS)) { const el = $(sel); if (el.type === 'checkbox') el.checked = settings[k]; else el.value = settings[k]; }
   for (const el of document.querySelectorAll('#menu output')) el.value = $('#' + el.htmlFor).value;
@@ -198,7 +200,7 @@ function others(now) {
     const q = a.players.find((x) => x.id === p.id) || p;
     let dy = p.yaw - q.yaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    out.push({ id: p.id, name: p.name, bot: p.bot, alive: p.alive, x: q.x + (p.x - q.x) * k, y: q.y + (p.y - q.y) * k, z: q.z + (p.z - q.z) * k, yaw: q.yaw + dy * k });
+    out.push({ id: p.id, name: p.name, bot: p.bot, alive: p.alive, x: q.x + (p.x - q.x) * k, y: q.y + (p.y - q.y) * k, z: q.z + (p.z - q.z) * k, yaw: q.yaw + dy * k, crouch: p.crouch });
   }
   return out;
 }
@@ -214,12 +216,12 @@ function frame(now) {
   const firing = look.fire || now < testFireUntil;
   if (alive && firing && now >= localNextFire && meState) { // chớp lửa nòng hiện ngay, không chờ server
     const w = WEAPONS[meState.weapon];
-    if (w.melee || meState.ammo > 0) { renderer.muzzle(w.melee); audio.play('shot', null, meState.weapon); localNextFire = now + w.fireMs; flashCount++; }
+    if (w.melee || meState.ammo > 0) { renderer.muzzle(w.melee, body.crouch); audio.play('shot', null, meState.weapon); localNextFire = now + w.fireMs; flashCount++; }
   }
   while (acc >= DT) {
     if (!alive) { acc -= DT; continue; }
-    prev = { x: body.x, y: body.y, z: body.z };
-    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, fire: firing, alt: zoomed, pick: look.pickQueued, view: viewTick };
+    prev = { x: body.x, y: body.y, z: body.z, h: body.h };
+    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, crouch: look.crouch, fire: firing, alt: zoomed, pick: look.pickQueued, view: viewTick };
     look.jumpQueued = false; look.pickQueued = false;
     stepBody(map, body, inp, DT);
     pending.push(inp);
@@ -247,9 +249,10 @@ function frame(now) {
     if (o.acc > 2.4) { o.acc = 0; if (p.alive && Math.hypot(p.x - body.x, p.z - body.z) < 25) audio.play('step', [p.x, p.y, p.z]); }
     otherSteps.set(p.id, o);
   }
-  audio.listener(body.x, body.y + C.EYE_HEIGHT, body.z, look.yaw);
+  audio.listener(body.x, body.y + eyeHeight(body), body.z, look.yaw);
   hud.score(lastState?.players ?? [], myId, look.score);
-  renderer.render({ x: prev.x + (body.x - prev.x) * a, y: prev.y + (body.y - prev.y) * a, z: prev.z + (body.z - prev.z) * a }, C.EYE_HEIGHT, look.yaw, look.pitch);
+  const eye = eyeHeight({ h: (prev.h ?? body.h) + (body.h - (prev.h ?? body.h)) * a }); // tầm mắt đổi mượt theo tư thế
+  renderer.render({ x: prev.x + (body.x - prev.x) * a, y: prev.y + (body.y - prev.y) * a, z: prev.z + (body.z - prev.z) * a }, eye, look.yaw, look.pitch, !!body.crouch);
   frames++;
   if (now - fpsT >= 1000) {
     fps = Math.round((frames * 1000) / (now - fpsT));
@@ -296,7 +299,7 @@ if (TEST) {
     get yaw() { return look.yaw; },
     get pitch() { return look.pitch; },
     get onGround() { return body?.onGround ?? false; },
-    get players() { return (lastState?.players ?? []).map((p) => ({ id: p.id, name: p.name, bot: p.bot, x: p.x, y: p.y, z: p.z, alive: p.alive, hp: p.hp, weapon: p.weapon, kills: p.kills, deaths: p.deaths })); },
+    get players() { return (lastState?.players ?? []).map((p) => ({ id: p.id, name: p.name, bot: p.bot, x: p.x, y: p.y, z: p.z, alive: p.alive, hp: p.hp, weapon: p.weapon, kills: p.kills, deaths: p.deaths, crouch: p.crouch })); },
     get connected() { return net.connected; },
     get ping() { return net.ping; },
     get fps() { return fps; },
@@ -309,6 +312,7 @@ if (TEST) {
     get others() { return lastOthers.map(({ id, x, y, z, alive }) => ({ id, x, y, z, alive })); }, // vị trí người khác đang vẽ trên màn hình
     get hits() { return hitCount; },
     get viewTick() { return viewTick; },
+    get me() { return body && { crouch: !!body.crouch, h: body.h, eye: eyeHeight(body), wantCrouch: look.crouch }; },
     get assets() { return Object.fromEntries([...assets].map(([id, a]) => [id, !!a])); }, // id → đã nạp được model hay chưa
   };
   window.__test = {
@@ -319,6 +323,7 @@ if (TEST) {
     score(show = true) { look.score = show; },
     pick() { look.pickQueued = true; },
     alt(on = true) { look.alt = on; },
+    crouch(on = true) { look.crouch = on; }, // đặt thẳng tư thế muốn (bỏ qua chế độ Giữ / Bấm)
     teleport(x, y, z) { net.send({ t: 'teleport', x, y, z }); }, // server chỉ chấp nhận khi chạy TEST_MODE=1
   };
 }

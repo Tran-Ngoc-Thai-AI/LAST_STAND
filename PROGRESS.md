@@ -22,7 +22,8 @@ Ghi chú môi trường:
 
 | Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
 |---|---|---|---|---|---|
-| 9 | ✅ Xong — **chờ duyệt `docs/assets_proposal.md`** | 2026-12-09 | 97/97 | Chrome DevTools MCP: D/P/A/T PASS (6 bước) | D 120, P 120, A 120, T 120 (10 nhân vật) |
+| 9 | ✅ Xong — người dùng duyệt bộ nhân vật **phương án A** | 2026-12-09 | 97/97 | Chrome DevTools MCP: D/P/A/T PASS (6 bước) | D 120, P 120, A 120, T 120 (10 nhân vật) |
+| 10 | ✅ Xong | 2026-12-09 | 104/104 | Chrome DevTools MCP: D/P/A/T PASS (5 bước) | D 120, P 120, A 116–120, T 120 |
 
 **Mốc v1.0 (đo ở Phase 9, các phase sau so với số này):**
 - FPS phòng đủ 10 nhân vật: D 120, P 120, A 120 (CPU chậm 4 lần), T 120. Bị giới hạn bởi màn 120 Hz.
@@ -34,6 +35,13 @@ Ghi chú Phase 9:
 - GLTFLoader r187 (cùng `BufferGeometryUtils.js`, `SkeletonUtils.js`) tải từ jsDelivr `three@0.187.0`, đặt ở `public/vendor/addons/`. Chỉ sửa dòng `from 'three'` thành `/vendor/three.module.js`.
 - Bộ nạp `public/js/assets.js`: chạy sau khi sảnh hiện, nạp GLTFLoader lúc cần, file thiếu hoặc hỏng → `null` (vẽ hình khối v1). `__game.assets` báo id → đã nạp được hay chưa.
 - Server nén gzip file tĩnh, vì sảnh trên 4G mất 3,5 giây (lỗi có từ v1.0). Phase 15 không cần bật nén ở Azure cho `.js` / `.glb` nữa, chỉ còn cần cache dài hạn.
+
+Ghi chú Phase 10:
+- Người dùng duyệt (2026-12-09): (1) ngồi bằng Ctrl **hoặc C**, khóa bàn phím (Keyboard Lock) khi toàn màn hình vì Ctrl+W đóng tab; (2) tầm mắt đứng 1.6 → **1.65** theo plan v2 (tầm mắt = chiều cao − 0.15); (3) cập nhật test v1.
+- **Test v1 đã cập nhật:** `tests/unit/settings.test.js` "lưu rồi đọc lại đúng từng giá trị". Lý do: plan v2 cố ý thêm cài đặt "NGỒI: Giữ / Bấm bật-tắt" (`crouchMode`), mà test so sánh nguyên cả bộ cài đặt với bộ ghi sẵn. Chỉ thêm `crouchMode: 'toggle'` vào bộ ghi sẵn, tiêu chí không đổi.
+- Bot ngồi nấp: khi đứng sát vật cản thấp (≤ 1.5m) về phía địch thì ngồi 1 giây / đứng bắn 1 giây; máu < 35 thì ngồi. Ngồi hẳn thì đạn của bot găm vào vật cản, làm test v1 "bot kẹt quá 5 giây" đỏ (xem báo cáo).
+- Map lab: 6 thùng / tường thấp 1.1m (kho giữa, hành lang), 2 lối chui cao 1.3m qua tường z = ±31 tại x = ±4. Mạng đường đi của bot dựng theo tư thế đứng nên bot không đi lối chui.
+- Gói `state.players[]` có thêm `h` (chiều cao hiện tại) để client khớp lại tư thế không bị giật.
 
 ## v1
 

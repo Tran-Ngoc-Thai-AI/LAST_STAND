@@ -1,4 +1,6 @@
-# Đề xuất tài nguyên v2 (Phase 9) — CHỜ DUYỆT
+# Đề xuất tài nguyên v2 (Phase 9)
+
+> **2026-12-09: người dùng duyệt bộ nhân vật phương án A** (Ultimate Modular Men Pack). Câu 2–3 ở mục 4 (FBX → GLB, xà beng / hoạt ảnh làm bằng code) **chưa trả lời**, sẽ hỏi lại trước Phase 13.
 
 Ngày 2026-12-09. Chưa tải file nào. Các trang nguồn được đọc ngày 2026-12-09.
 

@@ -99,6 +99,7 @@ body.touch #btn-menu { display: block; }
 .tbtn.big { width: calc(92px * var(--btn, 1)); height: calc(92px * var(--btn, 1)); font-size: 16px; }
 #btn-fire { right: calc(24px + var(--sar)); bottom: calc(24px + 86px * var(--btn, 1) + var(--sab)); }
 #btn-jump { right: calc(24px + 106px * var(--btn, 1) + var(--sar)); bottom: calc(24px + var(--sab)); }
+#btn-crouch { right: calc(24px + 8px * var(--btn, 1) + var(--sar)); bottom: calc(24px + var(--sab)); } /* ngay dưới BẮN: ngón cái phải giữ NGỒI rồi vuốt ngắm */
 #btn-score { right: calc(108px + var(--sar)); top: calc(10px + var(--sat)); }
 body.touch #hud-ammo { right: auto; left: 50%; transform: translateX(-50%); }
 

@@ -17,15 +17,19 @@ export function solids(map) {
 }
 
 function overlapsXZ(x, z, b) { return x - R < b.maxX && x + R > b.minX && z - R < b.maxZ && z + R > b.minZ; }
-function overlaps(x, y, z, b) { return overlapsXZ(x, z, b) && y < b.maxY - EPS && y + H > b.minY + EPS; }
+function overlaps(x, y, z, b, h = H) { return overlapsXZ(x, z, b) && y < b.maxY - EPS && y + h > b.minY + EPS; }
 
-export function collides(map, x, y, z) {
+export function collides(map, x, y, z, h = H) {
   if (y < -EPS) return true;
-  for (const b of solids(map)) if (overlaps(x, y, z, b)) return true;
+  for (const b of solids(map)) if (overlaps(x, y, z, b, h)) return true;
   return false;
 }
 
-export function newBody(p) { return { x: p.x, y: p.y, z: p.z, vy: 0, onGround: false }; }
+// h: chiều cao hiện tại (đứng 1.8, ngồi 1.1, đổi dần trong CROUCH_MS); crouch: đang ở tư thế ngồi.
+export function newBody(p) { return { x: p.x, y: p.y, z: p.z, vy: 0, onGround: false, h: H, crouch: false }; }
+
+// Tầm mắt tính từ chân: luôn thấp hơn đỉnh đầu 0.15m (đứng 1.65, ngồi 0.95).
+export const eyeHeight = (body) => (body.h ?? H) - (H - C.EYE_HEIGHT);
 
 // Hướng di chuyển: move = [phải, tiến], yaw = 0 nhìn về phía -Z.
 export function wishVelocity(move, yaw, speed = C.RUN_SPEED) {
@@ -41,10 +45,11 @@ function moveAxis(map, body, axis, d) {
   if (!d) return;
   body[axis] += d;
   const min = axis === 'x' ? 'minX' : 'minZ', max = axis === 'x' ? 'maxX' : 'maxZ';
+  const h = body.h ?? H;
   for (const b of solids(map)) {
-    if (!overlaps(body.x, body.y, body.z, b)) continue;
+    if (!overlaps(body.x, body.y, body.z, b, h)) continue;
     const rise = b.maxY - body.y;
-    if (body.onGround && rise > 0 && rise <= C.STEP_HEIGHT + EPS && !collides(map, body.x, b.maxY, body.z)) {
+    if (body.onGround && rise > 0 && rise <= C.STEP_HEIGHT + EPS && !collides(map, body.x, b.maxY, body.z, h)) {
       body.y = b.maxY; // leo bậc
       continue;
     }
@@ -53,21 +58,32 @@ function moveAxis(map, body, axis, d) {
 }
 
 function moveY(map, body, dy) {
-  const oldY = body.y;
+  const oldY = body.y, h = body.h ?? H;
   body.y += dy;
   body.onGround = false;
   for (const b of solids(map)) {
     if (!overlapsXZ(body.x, body.z, b)) continue;
     if (dy <= 0 && oldY >= b.maxY - EPS && body.y < b.maxY) { body.y = b.maxY; body.vy = 0; body.onGround = true; }
-    else if (dy > 0 && oldY + H <= b.minY + EPS && body.y + H > b.minY) { body.y = b.minY - H - EPS; body.vy = 0; }
+    else if (dy > 0 && oldY + h <= b.minY + EPS && body.y + h > b.minY) { body.y = b.minY - h - EPS; body.vy = 0; }
   }
   if (body.y <= 0) { body.y = 0; body.vy = 0; body.onGround = true; }
 }
 
-// Một bước mô phỏng. input = { move:[x,z], yaw, jump }.
+// Tư thế: muốn ngồi thì ngồi; thả nút mà đứng dậy sẽ đụng trần thì vẫn ngồi, ra chỗ thoáng thì tự đứng.
+// Chiều cao đổi dần (CROUCH_MS); lúc cao lên mà đụng trần thì giữ nguyên.
+function stepPosture(map, body, wantCrouch, dt) {
+  body.h ??= H;
+  body.crouch = !!wantCrouch || (!!body.crouch && collides(map, body.x, body.y, body.z, H));
+  const target = body.crouch ? C.CROUCH_HEIGHT : H, rate = ((H - C.CROUCH_HEIGHT) * 1000) / C.CROUCH_MS;
+  const h = body.h < target ? Math.min(target, body.h + rate * dt) : Math.max(target, body.h - rate * dt);
+  if (h <= body.h || !collides(map, body.x, body.y, body.z, h)) body.h = h;
+}
+
+// Một bước mô phỏng. input = { move:[x,z], yaw, jump, crouch }.
 export function stepBody(map, body, input, dt) {
-  const [vx, vz] = wishVelocity(input.move || [0, 0], Number(input.yaw) || 0);
-  if (input.jump && body.onGround) { body.vy = C.JUMP_SPEED; body.onGround = false; }
+  stepPosture(map, body, input.crouch, dt);
+  const [vx, vz] = wishVelocity(input.move || [0, 0], Number(input.yaw) || 0, body.crouch ? C.CROUCH_SPEED : C.RUN_SPEED);
+  if (input.jump && body.onGround && !body.crouch) { body.vy = C.JUMP_SPEED; body.onGround = false; }
   body.vy = Math.max(body.vy - C.GRAVITY * dt, -40);
   const n = Math.max(1, Math.ceil((Math.max(Math.abs(vx), Math.abs(vz)) * dt) / 0.2));
   for (let i = 0; i < n; i++) {

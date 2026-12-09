@@ -1,5 +1,6 @@
 // Vẽ 3D bằng three.js. Không chứa logic game.
 import * as THREE from '/vendor/three.module.js';
+import { C } from '/shared/constants.js';
 
 const ITEM_COLORS = { health: 0xe8e8e8, armor: 0x3d7bd9, pistol: 0x9aa3ad, revolver: 0x7b7f86, smg: 0x5f6b75, shotgun: 0x8a5a2b, sniper: 0x4a5a3a };
 const COLORS = { wall: 0x8a9099, floor: 0x9aa0a8, crate: 0xb08850, pillar: 0x8a919c, rail: 0xd9822b, stair: 0xa0a7b0, ground: 0x7a7d80 };
@@ -157,7 +158,7 @@ export function createRenderer(canvas, { low }) {
   flash.position.set(0, 0.02, -0.22);
   flash.visible = false;
   view.add(flash);
-  let flashUntil = 0, swingUntil = 0, recoilUntil = 0, weaponShown = null, bobPhase = 0, bobAmt = 0;
+  let flashUntil = 0, swingUntil = 0, recoilUntil = 0, recoilAmt = 1, weaponShown = null, bobPhase = 0, bobAmt = 0, lowAmt = 0;
   const thrown = [];
 
   // Đồ trên map, vết đạn, vệt đạn
@@ -258,6 +259,9 @@ export function createRenderer(canvas, { low }) {
         u.arms[0].rotation.x = -sw * 0.8; u.arms[1].rotation.x = sw * 0.8;
       }
       u.last = { x: p.x, z: p.z, t: now };
+      // ngồi: thấp người xuống (đổi dần), hình khối tạm đến khi có model (Phase 12)
+      u.sy = (u.sy ?? 1) + ((p.crouch ? C.CROUCH_HEIGHT / C.PLAYER_HEIGHT : 1) - (u.sy ?? 1)) * 0.25;
+      a.scale.y = u.sy;
       a.position.set(p.x, p.y, p.z);
       a.rotation.y = p.yaw;
       a.visible = p.alive !== false;
@@ -321,7 +325,7 @@ export function createRenderer(canvas, { low }) {
       level?.traverse((o) => { if (o.userData.decor) o.visible = q === 'high'; });
       resize();
     },
-    muzzle(melee) { if (melee) swingUntil = performance.now() + 200; else { flashUntil = performance.now() + 60; recoilUntil = performance.now() + 120; } },
+    muzzle(melee, crouch = false) { if (melee) swingUntil = performance.now() + 200; else { flashUntil = performance.now() + 60; recoilUntil = performance.now() + 120; recoilAmt = crouch ? C.CROUCH_SPREAD : 1; } },
     // Hết đạn: súng văng khỏi tay (bay xuống dưới, xoay) rồi mất.
     throwWeapon(id) {
       const src = vm[id];
@@ -342,12 +346,13 @@ export function createRenderer(canvas, { low }) {
       resize();
       return true;
     },
-    render(pos, eyeHeight, yaw, pitch) {
+    render(pos, eyeHeight, yaw, pitch, crouch = false) {
       const now = performance.now();
       flash.visible = now < flashUntil;
-      const rk = now < recoilUntil ? (recoilUntil - now) / 120 : 0; // giật khi bắn
+      const rk = now < recoilUntil ? ((recoilUntil - now) / 120) * recoilAmt : 0; // giật khi bắn (ngồi giật ít hơn)
+      lowAmt += ((crouch ? 1 : 0) - lowAmt) * 0.2; // ngồi: hạ súng thấp
       view.rotation.x = (now < swingUntil ? -0.8 * Math.sin(((swingUntil - now) / 200) * Math.PI) : 0) + rk * 0.12;
-      view.position.set(0.28 + Math.cos(bobPhase) * 0.012 * bobAmt, -0.26 + Math.abs(Math.sin(bobPhase)) * 0.018 * bobAmt, -0.5 + rk * 0.05);
+      view.position.set(0.28 + Math.cos(bobPhase) * 0.012 * bobAmt, -0.26 - lowAmt * 0.05 + Math.abs(Math.sin(bobPhase)) * 0.018 * bobAmt, -0.5 + rk * 0.05);
       for (let i = thrown.length - 1; i >= 0; i--) {
         const g = thrown[i], k = (now - g.userData.t0) / 500;
         if (k >= 1) { camera.remove(g); thrown.splice(i, 1); continue; }

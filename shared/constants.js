@@ -7,7 +7,12 @@ export const C = {
   GRAVITY: 18,            // m/s²
   PLAYER_RADIUS: 0.4,     // nửa bề ngang hộp va chạm của người chơi (m)
   PLAYER_HEIGHT: 1.8,     // m
-  EYE_HEIGHT: 1.6,        // m
+  EYE_HEIGHT: 1.65,       // m (v2: 1.6 → 1.65, người dùng duyệt 2026-12-09); tầm mắt = chiều cao − 0.15
+  // Ngồi (v2, Phase 10)
+  CROUCH_HEIGHT: 1.1,     // m → tầm mắt 0.95
+  CROUCH_SPEED: 3,        // m/s
+  CROUCH_SPREAD: 0.6,     // hệ số tản đạn / giật khi ngồi
+  CROUCH_MS: 150,         // thời gian chuyển tư thế
   STEP_HEIGHT: 0.4,       // bậc cao nhất leo được (m)
   MAX_PITCH: 1.5,         // rad
   MAX_HP: 100,

@@ -1,4 +1,5 @@
 // Bàn phím + chuột (khóa con trỏ). Ghi hướng nhìn vào `look`, trả vector di chuyển qua move().
+const CROUCH_KEYS = ['ControlLeft', 'ControlRight', 'KeyC']; // ngồi: Ctrl (plan v2) hoặc C (vì Ctrl+W đóng tab)
 export function createDesktopInput(canvas, look, opts) {
   const keys = new Set();
   addEventListener('keydown', (e) => {
@@ -7,10 +8,17 @@ export function createDesktopInput(canvas, look, opts) {
     if (e.code === 'Space') { look.jumpQueued = true; e.preventDefault(); }
     if (e.code === 'Tab') { look.score = true; e.preventDefault(); }
     if (e.code === 'KeyE') look.pickQueued = true;
+    if (CROUCH_KEYS.includes(e.code)) opts.crouch?.(true);
     opts.onUse?.('desktop');
   });
-  addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'Tab') { look.score = false; e.preventDefault(); } });
-  addEventListener('blur', () => { keys.clear(); look.fire = false; look.score = false; look.alt = false; });
+  addEventListener('keyup', (e) => {
+    keys.delete(e.code);
+    if (e.code === 'Tab') { look.score = false; e.preventDefault(); }
+    if (CROUCH_KEYS.includes(e.code) && !CROUCH_KEYS.some((c) => keys.has(c))) opts.crouch?.(false);
+  });
+  addEventListener('blur', () => { keys.clear(); look.fire = false; look.score = false; look.alt = false; opts.crouch?.(false); });
+  // Ctrl+W đóng tab: Chrome chỉ cho trang giữ các phím này khi đang toàn màn hình (Keyboard Lock).
+  document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ControlLeft', 'ControlRight']).catch(() => {}); });
   addEventListener('mouseup', (e) => { if (e.button === 0) look.fire = false; if (e.button === 2) look.alt = false; });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mousedown', (e) => {

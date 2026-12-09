@@ -57,16 +57,20 @@ export function createTouchInput(root, look, opts) {
   button('#btn-score', () => { look.score = !look.score; });
   button('#btn-pick', () => { look.pickQueued = true; });
   button('#btn-zoom', () => { look.alt = !look.alt; });
-  // Nút BẮN: giữ để bắn liên tục, đồng thời ngón đó vuốt được để ngắm.
-  const fireBtn = root.querySelector('#btn-fire');
-  fireBtn.addEventListener('touchstart', (e) => {
-    e.preventDefault(); e.stopPropagation();
-    fireBtn.classList.add('active'); look.fire = true; opts.onUse?.('touch');
-    const t = e.changedTouches[0];
-    if (lookId === null) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; }
-  }, { passive: false });
-  const fireUp = (e) => { e.preventDefault(); fireBtn.classList.remove('active'); look.fire = false; for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null; };
-  fireBtn.addEventListener('touchend', fireUp); fireBtn.addEventListener('touchcancel', fireUp);
+  // Nút BẮN / NGỒI: giữ nút, đồng thời ngón đó vuốt được để ngắm.
+  const holdLook = (id, set) => {
+    const el = root.querySelector(id);
+    el.addEventListener('touchstart', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      el.classList.add('active'); set(true); opts.onUse?.('touch');
+      const t = e.changedTouches[0];
+      if (lookId === null) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; }
+    }, { passive: false });
+    const up = (e) => { e.preventDefault(); el.classList.remove('active'); set(false); for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null; };
+    el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
+  };
+  holdLook('#btn-fire', (on) => { look.fire = on; });
+  holdLook('#btn-crouch', (on) => opts.crouch?.(on));
   const hint = root.querySelector('#fs-hint');
   button('#btn-fs', () => {
     const el = document.documentElement;

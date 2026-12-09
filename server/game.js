@@ -2,11 +2,11 @@
 import { C } from '../shared/constants.js';
 import { WEAPONS, DEFAULT_WEAPON, HEADSHOT_MULT, isGun, maxAmmo } from '../shared/weapons.js';
 import { inPickRange, pickMode } from '../shared/items.js';
-import { newBody, stepBody, collides, lookDir, rayBox, rayWorld } from '../shared/physics.js';
+import { newBody, stepBody, collides, lookDir, rayBox, rayWorld, eyeHeight } from '../shared/physics.js';
 
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
-const R = C.PLAYER_RADIUS;
+const R = C.PLAYER_RADIUS, H = C.PLAYER_HEIGHT, HEAD = C.PLAYER_HEIGHT - C.HEAD_HEIGHT; // đầu = 0.35m trên cùng, theo tư thế
 const LAG_TICKS = Math.round((C.LAG_COMP_MS * C.TICK_RATE) / 1000);
 
 export class Game {
@@ -17,7 +17,7 @@ export class Game {
     this.players = new Map();
     this.events = [];
     this.tick = 0;
-    this.history = []; // [{ tick, pos: Map(id → {x,y,z}) }] các tick gần nhất
+    this.history = []; // [{ tick, pos: Map(id → {x,y,z,h}) }] các tick gần nhất
     this.time = 0; // ms thời gian trận, tính từ số tick → giả lập được
     this.nextItemId = 1;
     this.items = (map.items || []).map((it) => ({ id: this.nextItemId++, type: it.type, x: it.x, y: it.y, z: it.z, active: true, respawnAt: 0, fixed: true }));
@@ -46,7 +46,7 @@ export class Game {
     p.body = newBody(best);
     p.yaw = Math.atan2(best.x, best.z);
     p.pitch = 0;
-    Object.assign(p, { alive: true, hp: C.MAX_HP, armor: 0, weapon: DEFAULT_WEAPON, ammo: 0, pickReq: false, alt: false, nextFire: 0, protectUntil: this.time + C.SPAWN_PROTECT_MS, respawnAt: 0, killedBy: null });
+    Object.assign(p, { alive: true, hp: C.MAX_HP, armor: 0, weapon: DEFAULT_WEAPON, ammo: 0, pickReq: false, alt: false, crouch: false, nextFire: 0, protectUntil: this.time + C.SPAWN_PROTECT_MS, respawnAt: 0, killedBy: null });
     p.queue.length = 0;
   }
 
@@ -57,7 +57,7 @@ export class Game {
     if (seq <= p.lastSeq) return;
     p.lastSeq = seq;
     const move = Array.isArray(msg.move) ? [num(msg.move[0]), num(msg.move[1])] : [0, 0];
-    const input = { seq, move, yaw: num(msg.yaw, p.yaw), pitch: Math.max(-C.MAX_PITCH, Math.min(C.MAX_PITCH, num(msg.pitch))), jump: !!msg.jump, fire: !!msg.fire, alt: !!msg.alt, pick: !!msg.pick,
+    const input = { seq, move, yaw: num(msg.yaw, p.yaw), pitch: Math.max(-C.MAX_PITCH, Math.min(C.MAX_PITCH, num(msg.pitch))), jump: !!msg.jump, crouch: !!msg.crouch, fire: !!msg.fire, alt: !!msg.alt, pick: !!msg.pick,
       view: Number.isFinite(msg.view) ? Math.round(msg.view) : null }; // tick người bắn đang nhìn thấy (bù trễ)
     if (p.queue.length >= 8) p.queue.shift();
     p.queue.push(input);
@@ -84,7 +84,7 @@ export class Game {
       while (p.queue.length && p.credits >= 1 && p.alive) {
         const inp = p.queue.shift();
         p.credits--;
-        p.yaw = inp.yaw; p.pitch = inp.pitch; p.alt = inp.alt;
+        p.yaw = inp.yaw; p.pitch = inp.pitch; p.alt = inp.alt; p.crouch = inp.crouch;
         if (inp.pick) p.pickReq = true;
         stepBody(this.map, p.body, inp, dt);
         p.ackSeq = inp.seq;
@@ -92,7 +92,7 @@ export class Game {
         done++;
       }
       if (done) p.idle = 0;
-      else if (++p.idle > C.TICK_RATE / 2) stepBody(this.map, p.body, { move: [0, 0], yaw: p.yaw }, dt);
+      else if (++p.idle > C.TICK_RATE / 2) stepBody(this.map, p.body, { move: [0, 0], yaw: p.yaw, crouch: p.crouch }, dt);
       if (p.alive) this.pickups(p);
     }
     for (const it of this.items) {
@@ -102,7 +102,7 @@ export class Game {
     this.items = this.items.filter((it) => it.fixed || (it.active && this.time < it.expireAt));
     // Nhớ vị trí người còn sống ~200ms gần nhất để bù trễ khi bắn.
     const pos = new Map();
-    for (const p of this.players.values()) if (p.alive) pos.set(p.id, { x: p.body.x, y: p.body.y, z: p.body.z });
+    for (const p of this.players.values()) if (p.alive) pos.set(p.id, { x: p.body.x, y: p.body.y, z: p.body.z, h: p.body.h });
     this.history.push({ tick: this.tick, pos });
     while (this.history[0].tick < this.tick - LAG_TICKS) this.history.shift();
   }
@@ -138,7 +138,7 @@ export class Game {
     return b.y;
   }
 
-  eye(p) { return [p.body.x, p.body.y + C.EYE_HEIGHT, p.body.z]; }
+  eye(p) { return [p.body.x, p.body.y + eyeHeight(p.body), p.body.z]; }
 
   // Bắn tức thì (hitscan) từ mắt theo hướng nhìn; tường chắn thì không trúng; trúng đầu x2.
   // view: tick mà người bắn đang thấy người khác (client vẽ người khác trễ ~100ms + ping). Người khác được
@@ -149,7 +149,7 @@ export class Game {
     p.nextFire = this.time + w.fireMs;
     p.protectUntil = 0; // bắn là mất bất tử
     const o = this.eye(p);
-    const spread = p.alt && w.zoom ? w.zoomSpread : w.spread ?? 0;
+    const spread = (p.alt && w.zoom ? w.zoomSpread : w.spread ?? 0) * (p.body.crouch ? C.CROUCH_SPREAD : 1);
     const aim = lookDir(p.yaw, p.pitch);
     const past = view == null ? null : this.history.find((h) => h.tick >= view) ?? null;
     for (let k = 0; k < (w.pellets ?? 1); k++) {
@@ -172,8 +172,9 @@ export class Game {
       if (q === shooter || !q.alive) continue;
       const b = past ? past.pos.get(q.id) : q.body;
       if (!b) continue; // lúc đó chưa sống (mới hồi sinh): người bắn chưa thấy
-      const th = rayBox(o, d, { minX: b.x - 0.25, maxX: b.x + 0.25, minY: b.y + C.HEAD_HEIGHT, maxY: b.y + C.PLAYER_HEIGHT, minZ: b.z - 0.25, maxZ: b.z + 0.25 });
-      const tb = rayBox(o, d, { minX: b.x - R, maxX: b.x + R, minY: b.y, maxY: b.y + C.HEAD_HEIGHT, minZ: b.z - R, maxZ: b.z + R });
+      const top = b.y + (b.h ?? H); // hộp trúng đạn thấp xuống theo tư thế
+      const th = rayBox(o, d, { minX: b.x - 0.25, maxX: b.x + 0.25, minY: top - HEAD, maxY: top, minZ: b.z - 0.25, maxZ: b.z + 0.25 });
+      const tb = rayBox(o, d, { minX: b.x - R, maxX: b.x + R, minY: b.y, maxY: top - HEAD, minZ: b.z - R, maxZ: b.z + R });
       const tq = Math.min(th, tb);
       if (tq < t) { t = tq; target = q; head = th <= tb; }
     }
@@ -215,7 +216,7 @@ export class Game {
     const players = [];
     for (const p of this.players.values()) {
       const b = p.body;
-      players.push({ id: p.id, name: p.name, bot: p.bot, x: r4(b.x), y: r4(b.y), z: r4(b.z), vy: r4(b.vy), og: b.onGround, yaw: r4(p.yaw), pitch: r4(p.pitch),
+      players.push({ id: p.id, name: p.name, bot: p.bot, x: r4(b.x), y: r4(b.y), z: r4(b.z), vy: r4(b.vy), og: b.onGround, crouch: !!b.crouch, h: r4(b.h), yaw: r4(p.yaw), pitch: r4(p.pitch),
         alive: p.alive, hp: p.hp, armor: p.armor, weapon: p.weapon, ammo: p.ammo, kills: p.kills, deaths: p.deaths, prot: this.time < p.protectUntil,
         respawnIn: p.alive ? 0 : Math.max(0, Math.ceil(p.respawnAt - this.time)), killedBy: p.killedBy });
     }
