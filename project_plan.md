@@ -7,6 +7,32 @@
 
 ---
 
+## 0. Hiện trạng (cập nhật 2026-12-09)
+
+Kế hoạch bên dưới giữ nguyên. Chỗ nào thực tế làm khác thì có dòng **✅ Thực tế:** ngay tại mục đó. Chi tiết từng phase: `PROGRESS.md` và `tests/reports/phase-N.md`.
+
+| Phase | Trạng thái | Ngày | `npm test` | Tag |
+|---|---|---|---|---|
+| 0 | ✅ Xong | 2026-12-08 | 5/5 | `phase-0` |
+| 1 | ✅ Xong | 2026-12-08 | 15/15 | `phase-1` |
+| 2 | ✅ Xong | 2026-12-08 | 36/36 | `phase-2` |
+| 3 | ✅ Xong | 2026-12-08 | 48/48 | `phase-3` |
+| 4 | ✅ Xong | 2026-12-08 | 61/61 | `phase-4` |
+| 5 | ✅ Xong | 2026-12-08 | 73/73 | `phase-5` |
+| 6 | ✅ Xong | 2026-12-08 | 76/76 | `phase-6` |
+| 7 | ✅ Xong, người dùng xác nhận "game hoàn tất" | 2026-12-09 | 87/87 | `phase-7` |
+| 8 | ✅ Đã deploy, **chờ kiểm tra tay** | 2026-12-09 | 91/91 | `phase-8` |
+
+- Game chạy tại **https://last-stand-7k3q.azurewebsites.net** (Azure for Students, East Asia, B1 Linux). Tốn tiền theo giờ đến khi `az group delete --name last-stand-rg --yes`.
+- FPS đo trên Chrome có GPU thật, màn 120 Hz: D 120, P 120, A 119, T 120 ở mọi phase có đo.
+- Repo chưa có GitHub remote, chưa push.
+
+**Hai quyết định của người dùng về test** (2026-12-08, thẻ quyết định; tiêu chí không hạ):
+1. **Phase 4:** test Phase 3 "súng lục xuất hiện lại sau 20 giây" mâu thuẫn luật "súng cùng loại tự nhặt": người chơi đứng yên trên chỗ đặt súng nên nhặt lại ngay. Người dùng đồng ý sửa 1 dòng: đưa người chơi ra xa trước khi chờ 20 giây.
+2. **Phase 5:** Phòng chung luôn có bot, mâu thuẫn test Phase 2–3 giả định phòng chỉ có người thật. Người dùng đồng ý: `startServer` có tùy chọn `bots` (game thật luôn bật), `tests/helpers.js` → `withServer` mặc định `bots: false`, test Phase 5 truyền `bots: true`.
+
+---
+
 ## 1. Tầm nhìn game
 
 - **Thể loại:** bắn súng góc nhìn thứ nhất (FPS), deathmatch tự do, lấy cảm hứng từ **Half-Life Deathmatch** thời xưa.
@@ -107,6 +133,13 @@ Không có nạp đạn, không có đổi súng bằng phím số: mỗi lúc c
 | Test trình duyệt | **Chrome DevTools MCP**: AI tự mở trang, giả lập thiết bị, đọc console, chạy script, chụp màn hình, đo hiệu năng |
 | Deploy | **Azure App Service (Linux, Node 20)**, chỉ ở Phase 8 sau khi game hoàn tất |
 
+> **✅ Thực tế:**
+> - **Node 22 LTS** thay Node 20 (Node 20 hết hỗ trợ 04/2026). `package.json` có `"engines": { "node": ">=22" }`, Azure chạy `NODE:22-lts`.
+> - `npm test` = `node --test --test-concurrency=1 "tests/unit/**/*.test.js" "tests/integration/**/*.test.js"`. Glob của `node --test` cần Node 22. Chạy tuần tự để load test đo tick chính xác.
+> - Three.js r17x tách 2 file: `public/vendor/three.module.js` + `three.core.js`.
+> - Test trình duyệt: Chrome DevTools MCP (server `chrome-devtools` khai báo trong `.mcp.json` ở thư mục gốc, không commit). Thao tác chạm (joystick, vuốt, nút BẮN) gửi bằng `TouchEvent` qua `evaluate_script`.
+> - Giả lập 4G: giả lập mạng của DevTools **không làm chậm WebSocket**, nên dùng `tests/browser/netsim-4g.js` làm `initScript` (bọc WebSocket: trễ 75ms mỗi chiều, mất 2% gói + 200ms).
+
 **Nguyên tắc mạng:**
 - Server quyết định mọi thứ: trúng đạn, máu, chết, nhặt đồ, bot.
 - Client gửi phím bấm và hướng nhìn 30 lần/giây. Server gửi trạng thái **của phòng mình đang ở** 20–30 lần/giây.
@@ -148,6 +181,19 @@ last-stand/
 ├── .github/workflows/azure.yml   # (Phase 8) deploy tự động
 └── README.md
 ```
+
+> **✅ Thực tế — file có thêm so với sơ đồ trên:**
+> - `shared/items.js`: luật nhặt đồ dùng chung (server xử lý, client hiện nút NHẶT).
+> - `shared/nav.js`: tự dựng mạng điểm đường đi cho bot từ hộp của map (lưới 2m, kiểm tra bằng `stepBody` thật) và A*. Vì vậy `lab.js` không cần khai báo điểm đường đi bằng tay.
+> - `public/js/settings.js`: cài đặt người chơi (localStorage, test được trong `npm test`). `public/css/style.css`.
+> - `public/vendor/three.core.js` (đi kèm `three.module.js`).
+> - `tests/helpers.js` (`withServer`, client giả).
+> - `tests/integration/fake-players.js`: client giả chạy trong worker cho load test.
+> - `tests/integration/tick-rate.test.js`: kiểm tra giờ trận khớp giờ thật.
+> - `tests/browser/netsim-4g.js`, `tests/reports/img/` (ảnh chụp).
+> - `.gitattributes`: bỏ ảnh báo cáo và `.github` khỏi gói zip deploy.
+> - WebSocket nối vào `/ws` (`ws://` hoặc `wss://` theo trang). Server phục vụ cả `/shared/` cho client import trực tiếp.
+> - Âm thanh tự tạo bằng Web Audio trong `audio.js`, texture vẽ bằng canvas trong `render.js`: không có file âm thanh/texture, không dùng tài nguyên CC0 ngoài.
 
 **Map dạng dữ liệu:** mỗi map trong `shared/maps/` gồm danh sách hộp `{x,y,z,w,h,d,type}`, điểm spawn, điểm đặt đồ và **mạng điểm đường đi cho bot** (các nút và cạnh nối nhau). Client dùng để vẽ, server dùng để tính va chạm và cho bot tìm đường. Thêm map mới = thêm 1 file và đăng ký trong `index.js`.
 
@@ -449,6 +495,13 @@ Mỗi phase có file `tests/browser/phase-N.md` liệt kê kịch bản. AI ch�
 - [ ] Khóa màn hình 10 giây rồi mở lại → tự vào lại đúng phòng.
 - [ ] PC và mobile bắn nhau công bằng, nhặt súng / văng súng đúng luật.
 
+> **✅ Thực tế Phase 7:**
+> - Bù trễ: server lưu vị trí 6 tick gần nhất (200ms); client gửi `view` = tick đang nhìn thấy trong mỗi `input`.
+> - Giới hạn: 80 kết nối (thứ 81 nhận `server_full`, đóng mã 1013); **quá 120 gói/giây → ngắt**; **gói > 16KB → ngắt** (`maxPayload` của ws); không thao tác 60 giây → `idle_kick` về sảnh (hướng nhìn tự đổi khi hồi sinh không tính là thao tác); server ping mỗi 20 giây, không trả pong thì bỏ kết nối.
+> - Server tự nâng ưu tiên tiến trình (`os.setPriority` HIGH) để Windows không tạm dừng tiến trình giữa tick. Bot tính nhìn thấy địch luân phiên 1/3 tick. Vòng tick chạy bù theo đồng hồ thật (sửa ở Phase 3 vì `setInterval` trên Windows trễ ~15%).
+> - Kết quả load test: tick ≤ 11ms với 8 phòng × 10. **Rủi ro:** khoảng 1/8 lần chạy có 1 tick 16.9ms do hệ điều hành tạm dừng tiến trình (không phải code). Tiêu chí 15ms giữ nguyên; gặp đỏ thì chạy lại `npm test`.
+> - Nghiệm thu tay: người dùng xác nhận "game hoàn tất" ngày 2026-12-09.
+
 AI chuẩn bị sẵn: địa chỉ IP để vào, danh sách trên, và cách gửi lỗi (chụp màn hình + mô tả). Lỗi tìm được thì sửa trong Phase 7, chạy lại test, rồi nghiệm thu lại.
 Bạn xác nhận "**game hoàn tất**" thì mới sang Phase 8. Còn muốn sửa gì thì làm thêm vòng Phase 7.
 
@@ -478,6 +531,17 @@ Bạn xác nhận "**game hoàn tất**" thì mới sang Phase 8. Còn muốn s�
 
 **Kiểm tra tay:** gửi link cho 3–5 người (có cả iPhone, Android, iPad) chơi cùng 10 phút.
 
+> **✅ Thực tế Phase 8:**
+> - Subscription **Azure for Students**. Region **East Asia (Hong Kong)**: Southeast Asia bị chặn bởi policy "Allowed resource deployment regions" của tài khoản sinh viên (chỉ cho centralindia, japanwest, eastasia, koreacentral, malaysiawest).
+> - Resource group `last-stand-rg`, plan `last-stand-plan` (B1 Linux, 1 instance), web app `last-stand-7k3q` → **https://last-stand-7k3q.azurewebsites.net**. Runtime **Node 22 LTS**.
+> - Cấu hình: Always On, WebSocket bật, HTTPS only, health check `/health`, startup `npm start`, `SCM_DO_BUILD_DURING_DEPLOYMENT=true`.
+> - Deploy lần đầu bằng `npm run zip` (`git archive` → `last-stand.zip`) + `az webapp deploy --type zip`, không dùng `az webapp up`.
+> - IP người chơi sau proxy Azure: đọc giá trị cuối của `X-Forwarded-For`, chỉ khi có `WEBSITE_SITE_NAME` (Azure tự đặt) hoặc `TRUST_PROXY=1`. Cần cho giới hạn tạo phòng / thử mật khẩu theo IP.
+> - Kiểm tra sau deploy: **9/9 PASS**. 3 phòng × 10 nhân vật 5 phút: 9/9 client giữ kết nối, ~28 trạng thái/giây. **CPU 21–65%**. **RAM plan ~80%** ngay cả lúc rảnh. B1 đủ cho khoảng 3 phòng đầy; nhiều hơn thì lên B2.
+> - **GitHub Actions chưa chạy:** chưa có repo GitHub, chưa bật publish profile (`AZURE_WEBAPP_PUBLISH_PROFILE`). File workflow đã có sẵn.
+> - Lần thử đầu ở subscription công ty hết quota B1; nhóm `last-stand-rg` trống còn lại ở đó, chờ người dùng quyết.
+> - **Còn chờ:** kiểm tra tay sau deploy (3–5 người, 10 phút).
+
 ---
 
 ## 8. Hằng số khởi đầu (`shared/constants.js`)
@@ -499,6 +563,31 @@ Bạn xác nhận "**game hoàn tất**" thì mới sang Phase 8. Còn muốn s�
 | Súng rơi trên đất tồn tại | 30 s |
 | Bot: phản xạ / sai số ngắm | 250–400 ms / ±3° |
 | Bot: đi tìm máu khi HP dưới | 35 |
+
+> **✅ Thực tế:** các giá trị trên đều đúng trong `shared/constants.js`. Có thêm:
+>
+> | Tên | Giá trị |
+> |---|---|
+> | Máu / giáp nhặt | +25 / +15 (giáp đỡ 2/3 sát thương) |
+> | Bán kính nhặt đồ | 1.2 m |
+> | Bậc leo được | 0.4 m |
+> | Bot: tầm nhìn / góc nhìn / coi là kẹt | 60 m / ~140° / 2000 ms |
+> | Bù trễ khi bắn | 200 ms |
+> | Gói tối đa / giây · kích thước | 120 · 16 KB |
+> | Đá treo máy / ping giữ kết nối | 60 s / 20 s |
+>
+> Vũ khí (`shared/weapons.js`, sát thương mỗi phát, trúng đầu ×2):
+>
+> | Vũ khí | Sát thương | Nhịp bắn | Đạn | Tầm |
+> |---|---|---|---|---|
+> | Xà beng | 25 | 400 ms | — | 1.8 m |
+> | Súng lục 9mm | 15 | 220 ms | 17 | 120 m |
+> | Súng ổ quay .357 | 50 | 750 ms | 6 | 150 m |
+> | Tiểu liên | 9 | 90 ms | 50 | 90 m |
+> | Shotgun | 10 × 8 viên | 900 ms | 8 | 50 m |
+> | Súng bắn tỉa (zoom) | 90 | 1400 ms | 5 | 250 m |
+>
+> Súng ổ quay, shotgun, súng bắn tỉa là "súng mạnh" (xuất hiện lại sau 30 giây).
 
 ## 9. Giao thức mạng
 
@@ -524,6 +613,17 @@ Bạn xác nhận "**game hoàn tất**" thì mới sang Phase 8. Còn muốn s�
 | C ↔ S | `ping` / `pong` | đo độ trễ |
 
 `events`: `shot`, `hit`, `kill`, `pickup`, `drop` (văng/rơi súng), `join`, `leave`, `owner` (đổi chủ phòng), `bots` (bật/tắt bot). Client dựa vào đây để phát hiệu ứng, âm thanh và thông báo.
+
+> **✅ Thực tế (giao thức đang chạy):**
+> - WebSocket ở đường dẫn `/ws`. Mỗi gói JSON có trường loại là **`t`** (ví dụ `{"t":"input",…}`).
+> - `join` có thêm `resume`: token nhận từ `init` lần trước. Rớt mạng vào lại bằng token thì thay đúng nhân vật cũ (phòng Private vẫn kiểm tra mật khẩu). Không gửi `device`.
+> - `init`: `{id, token, testMode, constants, map, room:{id,name,mapId,ownerId,botsEnabled,private,permanent}}`. Không gửi `weapons` riêng (client import `shared/weapons.js`).
+> - `input` có thêm `view`: tick client đang nhìn thấy, dùng cho bù trễ.
+> - `state`: `{tick, ackSeq, players[], items[], events[], room:{ownerId,botsEnabled}}`. Mỗi player: `id,name,bot,x,y,z,vy,og,yaw,pitch,alive,hp,armor,weapon,ammo,kills,deaths,prot,respawnIn,killedBy`. Item: `id,type,x,y,z,drop`.
+> - `ping {c}` / `pong {c}`: client tự đo ping. Server còn gửi ping WebSocket chuẩn mỗi 20 giây.
+> - `teleport {x,y,z}`: **chỉ khi server chạy `TEST_MODE=1`**.
+> - Mã lỗi thêm: `idle_kick`, `not_owner`, `not_allowed` (tắt bot Phòng chung). Lỗi tạo phòng: `invalid_name`, `invalid_map`, `invalid_password`, `too_many_rooms`, `ip_room_limit`.
+> - Sự kiện thêm: `respawn`.
 
 ## 10. Ngoài phạm vi (để sau)
 
@@ -570,6 +670,8 @@ LUẬT BẮT BUỘC:
 - Phase 0–7 KHÔNG được động tới Azure (không tạo tài nguyên, không deploy).
 - Một phase sửa quá 5 vòng vẫn không pass → DỪNG, ghi rõ lỗi vào PROGRESS.md và báo tôi.
 - Bắt đầu phiên mới thì đọc PROGRESS.md trước và làm tiếp từ phase dở dang.
+- Không gọi được công cụ Chrome DevTools MCP thì DỪNG và báo tôi. Tuyệt đối không bỏ qua
+  bước test trình duyệt hay tự đánh dấu PASS.  (✅ luật thêm trong lúc làm)
 
 ĐIỂM DỪNG BẮT BUỘC (phải chờ tôi trả lời mới làm tiếp):
 - Sau Phase 7: DỪNG, chờ tôi nghiệm thu và trả lời đúng câu "game hoàn tất".
