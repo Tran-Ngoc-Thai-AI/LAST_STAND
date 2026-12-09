@@ -15,7 +15,7 @@ Ghi chú môi trường:
 | 4 | ✅ Xong | 2026-12-08 | 61/61 | Chrome DevTools MCP: D/P/A/T PASS (8 bước) | D 120, P 120, A 119, T 120 |
 | 5 | ✅ Xong | 2026-12-08 | 73/73 | Chrome DevTools MCP: D/P/A/T + sảnh PASS (8 bước) | D 120, P 120, A 119, T 120 (có 8–9 bot) |
 | 6 | ✅ Xong | 2026-12-08 | 76/76 | Chrome DevTools MCP: D/P/A/T PASS (6 bước) | D 120, P 120, A 119, T 120 (đồ họa mới, 10 nhân vật) |
-| 7 | ✅ Xong — chờ nghiệm thu tay | 2026-12-09 | 87/87 | Chrome DevTools MCP: D + P (4G) + sảnh PASS (4 bước) | D 120, P 120 (mạng 4G giả lập); server tick ≤ 11ms với 8 phòng × 10 |
+| 7 | ✅ Xong — đã nghiệm thu | 2026-12-09 | 87/87 | Chrome DevTools MCP: D + P (4G) + sảnh PASS (4 bước) | D 120, P 120 (mạng 4G giả lập); server tick ≤ 11ms với 8 phòng × 10 |
 
 Ghi chú Phase 3: test trình duyệt lần đầu FAIL bước 3.3 (thời gian chết 5.82 giây > 5.6). Nguyên nhân: server đếm giờ trận theo số tick, mà `setInterval(33.3ms)` trên Windows chạy ~37–39ms một lần, nên giờ trận chậm hơn giờ thật ~15% (hồi sinh, bất tử, hồi vật phẩm đều chậm; server cũng xử lý di chuyển chậm hơn client dự đoán). Đã sửa `server/index.js`: vòng tick chạy bù theo đồng hồ thật; thêm `tests/integration/tick-rate.test.js` (không có bản sửa thì test báo 54 tick thay vì 60 trong 2 giây). Chạy lại: 5.00 giây.
 
@@ -27,4 +27,4 @@ Ghi chú Phase 5: Phòng chung luôn có bot (luôn đủ 10 nhân vật), mâu 
 Ghi chú Phase 7:
 - Load test (tick < 15ms) có thể thỉnh thoảng đỏ trên máy Windows này: khoảng 1/8 lần có 1 tick 16.9ms. Nguyên nhân là hệ điều hành tạm dừng tiến trình (tick chậm gần như không dùng CPU), không phải code. Đã nâng ưu tiên tiến trình server và tách client giả sang worker. Tiêu chí 15ms giữ nguyên. Gặp đỏ thì chạy lại `npm test`.
 - Giả lập mạng của DevTools không làm chậm WebSocket. Test 4G dùng `tests/browser/netsim-4g.js` làm initScript.
-- Đang chờ người dùng kiểm tra tay — nghiệm thu. Chỉ sang Phase 8 khi người dùng xác nhận "game hoàn tất".
+- Người dùng đã xác nhận "game hoàn tất" (2026-12-09). Phase 8 (Azure) chưa bắt đầu, chờ người dùng giao việc.
