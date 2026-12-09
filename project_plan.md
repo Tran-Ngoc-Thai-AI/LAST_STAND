@@ -26,6 +26,7 @@ Kế hoạch bên dưới giữ nguyên. Chỗ nào thực tế làm khác thì 
 - Game chạy tại **https://last-stand-7k3q.azurewebsites.net** (Azure for Students, East Asia, B1 Linux). Tốn tiền theo giờ đến khi `az group delete --name last-stand-rg --yes`.
 - FPS đo trên Chrome có GPU thật, màn 120 Hz: D 120, P 120, A 119, T 120 ở mọi phase có đo.
 - Repo chưa có GitHub remote, chưa push.
+- Thư mục dự án: **thẳng `D:\uit\code\LAST STAND`** (repo git, `project_plan.md`, `.mcp.json` cùng một chỗ). Trước 2026-12-09 code nằm trong thư mục lồng `LAST STAND\last-stand\`, vì mục 5 ghi "thư mục dự án `last-stand/`" còn `project_plan.md` để ở thư mục cha. Đã đưa ra gốc để chỉ còn một bản kế hoạch trong git, và để phiên Claude Code mở ở gốc nạp được `.mcp.json`.
 
 **Hai quyết định của người dùng về test** (2026-12-08, thẻ quyết định; tiêu chí không hạ):
 1. **Phase 4:** test Phase 3 "súng lục xuất hiện lại sau 20 giây" mâu thuẫn luật "súng cùng loại tự nhặt": người chơi đứng yên trên chỗ đặt súng nên nhặt lại ngay. Người dùng đồng ý sửa 1 dòng: đưa người chơi ra xa trước khi chờ 20 giây.
@@ -182,6 +183,8 @@ last-stand/
 └── README.md
 ```
 
+> **✅ Thực tế — thư mục gốc:** nội dung `last-stand/` nằm thẳng ở `D:\uit\code\LAST STAND\` (cùng `project_plan.md` và `.mcp.json`, file này không commit).
+>
 > **✅ Thực tế — file có thêm so với sơ đồ trên:**
 > - `shared/items.js`: luật nhặt đồ dùng chung (server xử lý, client hiện nút NHẶT).
 > - `shared/nav.js`: tự dựng mạng điểm đường đi cho bot từ hộp của map (lưới 2m, kiểm tra bằng `stepBody` thật) và A*. Vì vậy `lab.js` không cần khai báo điểm đường đi bằng tay.

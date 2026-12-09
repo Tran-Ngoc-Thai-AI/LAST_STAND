@@ -1,6 +1,6 @@
 # PROGRESS — LAST STAND
 
-Kế hoạch: `../project_plan.md`. Phiên mới: đọc file này trước, làm tiếp phase đang dở.
+Kế hoạch: `project_plan.md`. Phiên mới: đọc file này trước, làm tiếp phase đang dở.
 
 Ghi chú môi trường:
 - Node >= 22 (`npm test` dùng glob của `node --test`; Node 20 đã hết hỗ trợ từ 04/2026).

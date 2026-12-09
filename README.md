@@ -13,7 +13,7 @@ npm test           # test logic + test mạng (~2 phút, có load test 60 giây)
 TEST_MODE=1 npm start   # bật móc test (window.__test.teleport) cho test trình duyệt
 ```
 
-Tiến độ: xem `PROGRESS.md`. Kế hoạch: `../project_plan.md`.
+Tiến độ: xem `PROGRESS.md`. Kế hoạch: `project_plan.md`.
 
 ## Deploy lên Azure App Service
 
