@@ -1,0 +1,4 @@
+# Không đưa vào file zip deploy (npm run zip = git archive): ảnh báo cáo test và cấu hình CI.
+tests/reports/img export-ignore
+.github export-ignore
+.gitattributes export-ignore

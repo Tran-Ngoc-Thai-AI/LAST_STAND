@@ -45,16 +45,29 @@ function readJson(req, limit = 4096) {
   });
 }
 
+// IP người chơi (giới hạn tạo phòng / thử mật khẩu theo IP). Chạy sau proxy (Azure): proxy NỐI IP thật vào CUỐI
+// X-Forwarded-For dạng "ip:port"; các giá trị phía trước do client tự gửi nên giả được → chỉ lấy giá trị cuối.
+// Không chạy sau proxy thì bỏ qua header (ai cũng giả được) và lấy IP của socket.
+export function clientIp(req, trustProxy) {
+  const xff = trustProxy && req.headers['x-forwarded-for'];
+  const last = typeof xff === 'string' ? xff.split(',').pop().trim() : '';
+  if (!last) return req.socket.remoteAddress;
+  const v6 = last.match(/^\[([^\]]+)\](?::\d+)?$/); // [2001:db8::1]:443
+  if (v6) return v6[1];
+  const v4 = last.match(/^(\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?$/); // 1.2.3.4:5678
+  return v4 ? v4[1] : last; // IPv6 không ngoặc vuông (không có cổng)
+}
+
 const send = (ws, msg) => { if (ws.readyState === 1) ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
 
 export async function startServer({ port = Number(process.env.PORT) || 3000, testMode = process.env.TEST_MODE === '1', now, rng, bots = true,
-  idleMs = C.IDLE_KICK_MS, heartbeatMs = C.HEARTBEAT_MS } = {}) {
+  idleMs = C.IDLE_KICK_MS, heartbeatMs = C.HEARTBEAT_MS,
+  trustProxy = process.env.TRUST_PROXY === '1' || !!process.env.WEBSITE_SITE_NAME } = {}) { // Azure App Service tự đặt WEBSITE_SITE_NAME
   // Windows hay tạm dừng tiến trình nền vài chục ms (đo được tick 40–90ms mà CPU gần 0); ưu tiên cao để tick đều.
   // Không có quyền (Linux không phải root) thì bỏ qua.
   try { os.setPriority(0, os.constants.priority.PRIORITY_HIGH); } catch {}
   const rooms = new Rooms({ now, rng, testMode, bots });
-  // shortcut: IP lấy từ socket; sau proxy (Azure, Phase 8) cần đọc X-Forwarded-For do proxy gắn.
-  const ipOf = (req) => req.socket.remoteAddress;
+  const ipOf = (req) => clientIp(req, trustProxy);
 
   const server = http.createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');

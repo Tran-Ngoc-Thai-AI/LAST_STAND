@@ -9,8 +9,128 @@ Cần Node.js 22 trở lên.
 ```bash
 npm install
 npm start          # http://localhost:3000  (đổi cổng: PORT=8080 npm start)
-npm test           # test logic + test mạng
+npm test           # test logic + test mạng (~2 phút, có load test 60 giây)
 TEST_MODE=1 npm start   # bật móc test (window.__test.teleport) cho test trình duyệt
 ```
 
 Tiến độ: xem `PROGRESS.md`. Kế hoạch: `../project_plan.md`.
+
+## Deploy lên Azure App Service
+
+> ⚠️ **Tốn tiền.** Gói B1 tính tiền theo giờ, kể cả khi không ai chơi. Đừng dùng gói Free (F1): F1 chỉ cho 5 kết nối WebSocket, người thứ 6 bị lỗi 429.
+> Không chơi nữa thì **tắt** (mục 6), bỏ hẳn thì **xóa** (mục 7).
+
+Tên dùng trong hướng dẫn:
+
+| | Tên |
+|---|---|
+| Resource group | `last-stand-rg` |
+| App Service plan | `last-stand-plan` (B1, Linux, Southeast Asia – Singapore) |
+| Web app | `last-stand-7k3q` → `https://last-stand-7k3q.azurewebsites.net` |
+
+Cần [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). Đăng nhập trước: `az login`.
+Lệnh viết cho bash. Trong PowerShell, thay `\` cuối dòng bằng dấu `` ` ``.
+
+### 1. Tạo resource group, plan B1 Linux, web app Node 22
+
+```bash
+az group create --name last-stand-rg --location southeastasia
+
+az appservice plan create --resource-group last-stand-rg --name last-stand-plan \
+  --is-linux --sku B1 --location southeastasia --number-of-workers 1
+
+az webapp create --resource-group last-stand-rg --plan last-stand-plan \
+  --name last-stand-7k3q --runtime "NODE:22-lts"
+```
+
+### 2. Cấu hình
+
+```bash
+# Always On (không ngủ khi vắng người), bật WebSocket, lệnh khởi động
+az webapp config set --resource-group last-stand-rg --name last-stand-7k3q \
+  --always-on true --web-sockets-enabled true --startup-file "npm start"
+
+# Health check: Azure gọi /health để biết server còn sống
+az webapp config set --resource-group last-stand-rg --name last-stand-7k3q \
+  --generic-configurations '{"healthCheckPath": "/health"}'
+
+# Chỉ cho HTTPS (http tự chuyển sang https, WebSocket chạy wss://)
+az webapp update --resource-group last-stand-rg --name last-stand-7k3q --https-only true
+
+# Azure tự chạy npm install khi nhận file zip
+az webapp config appsettings set --resource-group last-stand-rg --name last-stand-7k3q \
+  --settings SCM_DO_BUILD_DURING_DEPLOYMENT=true
+
+# Chỉ 1 instance: phòng và trận đấu nằm trong RAM của MỘT server, không được scale-out
+az appservice plan update --resource-group last-stand-rg --name last-stand-plan --number-of-workers 1
+```
+
+Không cần đặt `PORT`: Azure tự đặt, server đọc `process.env.PORT`.
+Server tự nhận ra đang chạy sau proxy Azure (biến `WEBSITE_SITE_NAME` do Azure đặt). Khi đó nó lấy IP người chơi từ `X-Forwarded-For` để giới hạn tạo phòng / thử mật khẩu theo từng người. Chạy sau proxy khác thì đặt `TRUST_PROXY=1`.
+
+### 3. Deploy lần đầu (file zip)
+
+Tạo file zip từ commit hiện tại. Zip không có `node_modules`, `.git`, ảnh báo cáo test; Azure tự cài `node_modules`:
+
+```bash
+npm run zip        # = git archive → last-stand.zip (chỉ gồm file đã commit)
+az webapp deploy --resource-group last-stand-rg --name last-stand-7k3q \
+  --src-path last-stand.zip --type zip
+```
+
+Kiểm tra:
+- `https://last-stand-7k3q.azurewebsites.net/health` trả `ok`;
+- `/api/rooms` có "Phòng chung".
+
+### 4. GitHub Actions (tự deploy khi push lên `main`)
+
+`.github/workflows/azure.yml`: push lên `main` → `npm ci` → `npm test` → test xanh mới deploy. Cần secret chứa publish profile.
+
+```bash
+# Web app mới tạo thường tắt đăng nhập kiểu publish profile → bật lên
+az resource update --resource-group last-stand-rg --namespace Microsoft.Web \
+  --resource-type basicPublishingCredentialsPolicies --parent sites/last-stand-7k3q \
+  --name scm --set properties.allow=true
+
+# Lấy publish profile (XML, là mật khẩu deploy: không commit, không gửi ai)
+az webapp deployment list-publishing-profiles --resource-group last-stand-rg \
+  --name last-stand-7k3q --xml > publish-profile.xml
+```
+
+Trên GitHub: repo → **Settings → Secrets and variables → Actions → New repository secret**.
+- Tên: `AZURE_WEBAPP_PUBLISH_PROFILE`
+- Giá trị: toàn bộ nội dung `publish-profile.xml`
+
+Dán xong thì xóa file `publish-profile.xml` trên máy.
+
+### 5. Xem log
+
+```bash
+az webapp log config --resource-group last-stand-rg --name last-stand-7k3q \
+  --docker-container-logging filesystem
+az webapp log tail --resource-group last-stand-rg --name last-stand-7k3q
+```
+
+CPU/RAM: Azure Portal → web app → **Metrics**. Bot chạy trên server nên tốn CPU. CPU thường xuyên > 70% thì lên B2 hoặc giảm số phòng tối đa (`MAX_ROOMS` trong `shared/constants.js`).
+
+### 6. Tắt / bật lại
+
+```bash
+az webapp stop  --resource-group last-stand-rg --name last-stand-7k3q
+az webapp start --resource-group last-stand-rg --name last-stand-7k3q
+```
+
+⚠️ `stop` chỉ làm web app ngừng chạy. **Plan B1 vẫn tính tiền** đến khi bị xóa. Muốn hết tốn tiền hẳn thì xóa (mục 7).
+
+### 7. Xóa toàn bộ (hết tiền)
+
+```bash
+az group delete --name last-stand-rg --yes
+```
+
+Lệnh này xóa resource group cùng plan và web app bên trong, không lấy lại được. Muốn chơi lại thì làm lại từ mục 1.
+
+### Lưu ý
+
+- **Mỗi lần deploy hoặc Azure khởi động lại server thì mọi phòng bị xóa** (game không có database, phòng chỉ nằm trong RAM). Người đang chơi tự kết nối lại vào Phòng chung hoặc về sảnh. Đây là đúng thiết kế.
+- Chỉ chạy 1 instance (8 phòng × 10 người). Muốn nhiều server hơn phải đổi kiến trúc.

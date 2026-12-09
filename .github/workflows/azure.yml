@@ -1,0 +1,36 @@
+# Push lên main → chạy toàn bộ test → test xanh mới deploy lên Azure Web App.
+# Cần secret AZURE_WEBAPP_PUBLISH_PROFILE (cách lấy: README.md, mục "GitHub Actions").
+name: Deploy Azure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: azure-deploy
+  cancel-in-progress: false # không cắt ngang một lần deploy đang chạy
+
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      # File zip chỉ gồm file trong git, bỏ ảnh báo cáo test (.gitattributes); Azure tự cài node_modules khi deploy.
+      - run: npm run zip
+
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: last-stand-7k3q
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: last-stand.zip
