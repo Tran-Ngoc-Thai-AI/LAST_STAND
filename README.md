@@ -25,8 +25,10 @@ Tên dùng trong hướng dẫn:
 | | Tên |
 |---|---|
 | Resource group | `last-stand-rg` |
-| App Service plan | `last-stand-plan` (B1, Linux, Southeast Asia – Singapore) |
+| App Service plan | `last-stand-plan` (B1, Linux, East Asia – Hong Kong) |
 | Web app | `last-stand-7k3q` → `https://last-stand-7k3q.azurewebsites.net` |
+
+Region: tài khoản **Azure for Students** chỉ cho tạo ở centralindia, japanwest, eastasia, koreacentral, malaysiawest (policy "Allowed resource deployment regions"), nên dùng eastasia (gần Việt Nam). Subscription khác thì southeastasia (Singapore) cũng được.
 
 Cần [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). Đăng nhập trước: `az login`.
 Lệnh viết cho bash. Trong PowerShell, thay `\` cuối dòng bằng dấu `` ` ``.
@@ -34,10 +36,10 @@ Lệnh viết cho bash. Trong PowerShell, thay `\` cuối dòng bằng dấu `` 
 ### 1. Tạo resource group, plan B1 Linux, web app Node 22
 
 ```bash
-az group create --name last-stand-rg --location southeastasia
+az group create --name last-stand-rg --location eastasia
 
 az appservice plan create --resource-group last-stand-rg --name last-stand-plan \
-  --is-linux --sku B1 --location southeastasia --number-of-workers 1
+  --is-linux --sku B1 --location eastasia --number-of-workers 1
 
 az webapp create --resource-group last-stand-rg --plan last-stand-plan \
   --name last-stand-7k3q --runtime "NODE:22-lts"
