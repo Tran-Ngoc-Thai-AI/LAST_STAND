@@ -11,6 +11,7 @@ import { createNet } from './net.js';
 import { createLobby, ERR_TEXT } from './lobby.js';
 import { createAudio } from './audio.js';
 import { loadSettings, saveSettings } from './settings.js';
+import { loadAssets } from './assets.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -267,6 +268,9 @@ $('#splash').hidden = true;
 setDevice(device);
 if (params.get('room')) lobby.openInvite(params.get('room'));
 else lobby.show();
+// Model tải nền sau khi sảnh đã hiện; chưa có / lỗi thì vẫn chơi bằng hình khối.
+let assets = new Map();
+loadAssets({ onProgress: (done, total) => { $('#assets').hidden = done >= total; $('#assets-bar').value = total ? done / total : 1; } }).then((a) => { assets = a; });
 
 if (TEST) {
   window.__game = {
@@ -305,6 +309,7 @@ if (TEST) {
     get others() { return lastOthers.map(({ id, x, y, z, alive }) => ({ id, x, y, z, alive })); }, // vị trí người khác đang vẽ trên màn hình
     get hits() { return hitCount; },
     get viewTick() { return viewTick; },
+    get assets() { return Object.fromEntries([...assets].map(([id, a]) => [id, !!a])); }, // id → đã nạp được model hay chưa
   };
   window.__test = {
     move(dx, dz, ms = 1000) { testMove = [dx, dz]; return new Promise((r) => setTimeout(() => { testMove = null; r(); }, ms)); },

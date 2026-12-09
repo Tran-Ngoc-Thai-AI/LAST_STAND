@@ -1,0 +1,43 @@
+// Bộ nạp tài nguyên (v2): tải nền các model trong /assets/manifest.json sau khi sảnh đã hiện.
+// File thiếu hoặc hỏng → null: nơi vẽ dùng lại hình khối của v1, game không hỏng.
+const KINDS = ['characters', 'weapons'];
+const str = (v) => typeof v === 'string' && v.trim() !== '';
+
+// Trả danh sách lỗi cấu trúc ([] = hợp lệ). Mọi mục bắt buộc có nguồn + giấy phép.
+export function manifestErrors(m) {
+  if (!m || typeof m !== 'object') return ['manifest không phải object'];
+  const errs = [], ids = new Set();
+  for (const k of KINDS) {
+    if (!Array.isArray(m[k])) { errs.push(`thiếu mảng ${k}`); continue; }
+    for (const a of m[k]) {
+      const at = `${k}/${a?.id}`;
+      for (const f of ['id', 'file', 'source', 'license']) if (!str(a?.[f])) errs.push(`${at}: thiếu ${f}`);
+      if (!Number.isFinite(a?.bytes) || a.bytes <= 0) errs.push(`${at}: bytes sai`);
+      if (ids.has(a?.id)) errs.push(`${at}: trùng id`);
+      ids.add(a?.id);
+    }
+  }
+  return errs;
+}
+
+// Nạp GLTFLoader lúc cần, để không làm chậm lúc hiện sảnh.
+const gltf = async (url) => {
+  const { GLTFLoader } = await import('/vendor/addons/loaders/GLTFLoader.js');
+  return new GLTFLoader().loadAsync(url);
+};
+
+// Không bao giờ ném lỗi. Trả Map id → model (hoặc null nếu file đó thiếu / hỏng).
+export async function loadAssets({ fetchJson = (u) => fetch(u).then((r) => r.json()), load = gltf, onProgress = () => {} } = {}) {
+  const out = new Map();
+  let m;
+  try { m = await fetchJson('/assets/manifest.json'); } catch { return out; }
+  if (manifestErrors(m).length) return out;
+  const list = KINDS.flatMap((k) => m[k]);
+  let done = 0;
+  onProgress(0, list.length);
+  await Promise.all(list.map(async (a) => {
+    try { out.set(a.id, await load(`/assets/${a.file}`)); } catch (e) { out.set(a.id, null); console.warn(`Không nạp được ${a.file}, dùng hình khối:`, e?.message ?? e); }
+    onProgress(++done, list.length);
+  }));
+  return out;
+}

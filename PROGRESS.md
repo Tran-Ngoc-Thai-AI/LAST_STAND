@@ -18,6 +18,25 @@ Ghi chú môi trường:
 | 7 | ✅ Xong — đã nghiệm thu | 2026-12-09 | 87/87 | Chrome DevTools MCP: D + P (4G) + sảnh PASS (4 bước) | D 120, P 120 (mạng 4G giả lập); server tick ≤ 11ms với 8 phòng × 10 |
 | 8 | ✅ Đã deploy — chờ kiểm tra tay | 2026-12-09 | 91/91 | Chrome DevTools MCP trên https://last-stand-7k3q.azurewebsites.net: D + P + phòng Private PASS (9 bước) | D 120, P 120; CPU App Service ≤ 65% với 3 phòng × 10 |
 
+## v2 (kế hoạch: `project_plan_v2.md`, nhánh `v2` tách từ tag `v1.0` = commit `79a044c`)
+
+| Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
+|---|---|---|---|---|---|
+| 9 | ✅ Xong — **chờ duyệt `docs/assets_proposal.md`** | 2026-12-09 | 97/97 | Chrome DevTools MCP: D/P/A/T PASS (6 bước) | D 120, P 120, A 120, T 120 (10 nhân vật) |
+
+**Mốc v1.0 (đo ở Phase 9, các phase sau so với số này):**
+- FPS phòng đủ 10 nhân vật: D 120, P 120, A 120 (CPU chậm 4 lần), T 120. Bị giới hạn bởi màn 120 Hz.
+- Tổng dung lượng tải khi vào sảnh: **2.180 KB** chưa nén (v1.0). Từ Phase 9 có gzip: **453 KB**.
+- Thời gian mở link → sảnh: **176 ms** local; Fast 4G **3551 ms** (v1.0) → **~1,7 s** (sau gzip).
+
+Ghi chú Phase 9:
+- Tag `v1.0` chưa có trong repo. Người dùng chọn gắn vào `main` HEAD `79a044c` (code giống `phase-8`, đã đưa ra thư mục gốc).
+- GLTFLoader r187 (cùng `BufferGeometryUtils.js`, `SkeletonUtils.js`) tải từ jsDelivr `three@0.187.0`, đặt ở `public/vendor/addons/`. Chỉ sửa dòng `from 'three'` thành `/vendor/three.module.js`.
+- Bộ nạp `public/js/assets.js`: chạy sau khi sảnh hiện, nạp GLTFLoader lúc cần, file thiếu hoặc hỏng → `null` (vẽ hình khối v1). `__game.assets` báo id → đã nạp được hay chưa.
+- Server nén gzip file tĩnh, vì sảnh trên 4G mất 3,5 giây (lỗi có từ v1.0). Phase 15 không cần bật nén ở Azure cho `.js` / `.glb` nữa, chỉ còn cần cache dài hạn.
+
+## v1
+
 Ghi chú Phase 3: test trình duyệt lần đầu FAIL bước 3.3 (thời gian chết 5.82 giây > 5.6). Nguyên nhân: server đếm giờ trận theo số tick, mà `setInterval(33.3ms)` trên Windows chạy ~37–39ms một lần, nên giờ trận chậm hơn giờ thật ~15% (hồi sinh, bất tử, hồi vật phẩm đều chậm; server cũng xử lý di chuyển chậm hơn client dự đoán). Đã sửa `server/index.js`: vòng tick chạy bù theo đồng hồ thật; thêm `tests/integration/tick-rate.test.js` (không có bản sửa thì test báo 54 tick thay vì 60 trong 2 giây). Chạy lại: 5.00 giây.
 
 

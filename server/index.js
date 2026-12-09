@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { C } from '../shared/constants.js';
@@ -14,8 +15,11 @@ const STATIC = [['/shared/', path.join(ROOT, 'shared')], ['/', path.join(ROOT, '
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
-  '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
+  '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.glb': 'model/gltf-binary',
 };
+
+const GZIP = new Set(['.html', '.js', '.css', '.json', '.svg', '.glb']);
+const gzCache = new Map(); // file → { raw, gz }
 
 function serveStatic(req, res, pathname) {
   for (const [prefix, dir] of STATIC) {
@@ -26,7 +30,15 @@ function serveStatic(req, res, pathname) {
     if (!file.startsWith(dir + path.sep)) break; // path traversal
     fs.readFile(file, (err, data) => {
       if (err) { res.writeHead(404); res.end('Not found'); return; }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+      const ext = path.extname(file), headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding' };
+      // Nén gzip (three.js 2.1MB → ~0.5MB) để sảnh hiện nhanh trên 4G. Cache theo nội dung nên sửa file vẫn đúng.
+      if (GZIP.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+        let c = gzCache.get(file);
+        if (!c || !c.raw.equals(data)) gzCache.set(file, (c = { raw: data, gz: zlib.gzipSync(data) }));
+        headers['Content-Encoding'] = 'gzip';
+        data = c.gz;
+      }
+      res.writeHead(200, headers);
       res.end(data);
     });
     return;

@@ -137,3 +137,4 @@ select { font: 15px system-ui; padding: 6px 8px; border-radius: 6px; border: 1px
 dialog { background: linear-gradient(180deg, var(--metal2), var(--metal)); }
 /* Màn thấp (điện thoại ngang): kill feed chỉ 2 dòng để không đè nút BẮN khi nút cỡ lớn */
 @media (max-height: 500px) { body.touch #killfeed div:nth-child(n+3) { display: none; } }
+#assets { font-size: 13px; color: #c9d1d9; } #assets progress { width: 110px; vertical-align: middle; accent-color: var(--orange); }
