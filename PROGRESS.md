@@ -99,6 +99,23 @@ Ghi chú Phase 15:
 - README mục 8: cách quay về v1.0.
 - Kiểm tra tay sau deploy: chờ người dùng.
 
+## v3 (kế hoạch: `project_plan_v3.md`, nhánh `v3` tách từ `main` = tag `v2.0` + báo cáo Phase 15)
+
+| Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
+|---|---|---|---|---|---|
+| 16 | ✅ Xong | 2026-12-10 | 131/131 | Chrome DevTools MCP: D/P/A/T PASS (5 bước) | Mốc v3: D 61 (màn 60 Hz), P 120, A 62 (CPU ×4), T 120 |
+
+**Mốc v3 (Phase 16):** FPS phòng 10 nhân vật D 61 (cửa sổ trên màn 60 Hz), P 120, A 62, T 120. Tải tới sảnh 484 KB, sảnh 191 ms (local). Model lần đầu ~1,7 MB (Phase 14), sau đó lấy từ cache 1 năm.
+
+Câu hỏi mục 6 plan v3: người dùng chưa trả lời → dùng mặc định (Q1 chạm nhanh = bắn, kéo = ngắm; Q2 NGỒI mobile mặc định Bấm bật-tắt; Q3 tìm model CC0, có "First Aid Kit" → giữ hộp máu; Q4 6 súng).
+Người dùng cho phép trong suốt v3: mỗi lần chạy `npm test` tạm bật chế độ nguồn High performance rồi trả về Balanced (ở Balanced load test và test gian lận tốc độ hay trượt vì đồng hồ hẹn giờ không đều).
+
+Ghi chú Phase 16:
+- `server/client-log.js`: `POST /api/client-log` chỉ bật khi `TEST_MODE=1` / `DEBUG_LOG=1` (tắt → 404). Gói ≤ 16 KB (413), ≤ 60 gói/phút/IP (429), file ≤ 5 MB/ngày (507). Bỏ mọi trường `name/player/password/pass/pwd/token/resume` ở mọi tầng và `name=… / password=…` trong chuỗi. Ghi `logs/client-YYYY-MM-DD.jsonl` (đã thêm `logs/` vào `.gitignore`).
+- `public/js/debug.js`: màn hình chẩn đoán `?debug=1` + gửi `diag` (3 giây đầu rồi 30 giây/lần), `models_done`, `model_error`, `error`. Bộ nạp `assets.js` có `onItem(id, trạng thái, lý do)` để lỗi không bị nuốt im lặng. `render.glInfo` (WebGL, GPU, texture tối đa). Móc test `__game.debug`.
+- `docs/v3_asset_audit.md`: xà beng + áo giáp không có model 3D (xóa ở Phase 19); hộp máu đang là khối hộp, có model CC0 "First Aid Kit" (Quaternius) → giữ; 6 súng mới CC0; "9mm Pistol" là CC-BY nên loại.
+- Ghi sẵn cho Phase 17: three.js r187 (từ r163) **chỉ còn WebGL 2**, không chạy trên WebGL 1.
+
 ## v1
 
 Ghi chú Phase 3: test trình duyệt lần đầu FAIL bước 3.3 (thời gian chết 5.82 giây > 5.6). Nguyên nhân: server đếm giờ trận theo số tick, mà `setInterval(33.3ms)` trên Windows chạy ~37–39ms một lần, nên giờ trận chậm hơn giờ thật ~15% (hồi sinh, bất tử, hồi vật phẩm đều chậm; server cũng xử lý di chuyển chậm hơn client dự đoán). Đã sửa `server/index.js`: vòng tick chạy bù theo đồng hồ thật; thêm `tests/integration/tick-rate.test.js` (không có bản sửa thì test báo 54 tick thay vì 60 trong 2 giây). Chạy lại: 5.00 giây.

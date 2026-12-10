@@ -8,6 +8,7 @@ import { WebSocketServer } from 'ws';
 import { C } from '../shared/constants.js';
 import { MAPS, mapList } from '../shared/maps/index.js';
 import { Rooms } from './rooms.js';
+import { createClientLog } from './client-log.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // URL prefix -> folder on disk. /shared is served so the browser runs the same game code as the server.
@@ -76,12 +77,14 @@ const send = (ws, msg) => { if (ws.readyState === 1) ws.send(typeof msg === 'str
 
 export async function startServer({ port = Number(process.env.PORT) || 3000, testMode = process.env.TEST_MODE === '1', now, rng, bots = true,
   idleMs = C.IDLE_KICK_MS, heartbeatMs = C.HEARTBEAT_MS,
-  trustProxy = process.env.TRUST_PROXY === '1' || !!process.env.WEBSITE_SITE_NAME } = {}) { // Azure App Service tự đặt WEBSITE_SITE_NAME
+  trustProxy = process.env.TRUST_PROXY === '1' || !!process.env.WEBSITE_SITE_NAME,
+  clientLog = testMode || process.env.DEBUG_LOG === '1', logDir = path.join(ROOT, 'logs') } = {}) { // Azure App Service tự đặt WEBSITE_SITE_NAME
   // Windows hay tạm dừng tiến trình nền vài chục ms (đo được tick 40–90ms mà CPU gần 0); ưu tiên cao để tick đều.
   // Không có quyền (Linux không phải root) thì bỏ qua.
   try { os.setPriority(0, os.constants.priority.PRIORITY_HIGH); } catch {}
   const rooms = new Rooms({ now, rng, testMode, bots });
   const ipOf = (req) => clientIp(req, trustProxy);
+  const logClient = clientLog ? createClientLog({ dir: logDir, now }) : null; // tắt (Azure) → 404 như đường dẫn không tồn tại
 
   const server = http.createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
@@ -94,6 +97,8 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
       const r = await rooms.create(body, ipOf(req));
       return json(res, r.error ? (r.error === 'too_many_rooms' || r.error === 'ip_room_limit' ? 429 : 400) : 201, r);
     }
+    if (pathname === '/api/client-log' && req.method === 'POST' && logClient) return logClient(req, res, ipOf(req), readJson, json);
+    if (pathname === '/api/client-log') { res.writeHead(404); res.end('Not found'); return; }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
     serveStatic(req, res, pathname);
   });

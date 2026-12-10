@@ -12,6 +12,7 @@ import { createLobby, ERR_TEXT } from './lobby.js';
 import { createAudio } from './audio.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { loadAssets } from './assets.js';
+import { startDebug } from './debug.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -279,7 +280,8 @@ if (params.get('room')) lobby.openInvite(params.get('room'));
 else lobby.show();
 // Model tải nền sau khi sảnh đã hiện; chưa có / lỗi thì vẫn chơi bằng hình khối.
 let assets = new Map();
-loadAssets({ onProgress: (done, total) => { $('#assets').hidden = done >= total; $('#assets-bar').value = total ? done / total : 1; } }).then((a) => { assets = a; renderer.setModels(a); lobby.setModels(a); });
+const debug = params.get('debug') === '1' ? startDebug({ renderer, fps: () => fps, device: () => device }) : null;
+loadAssets({ onItem: (...a) => debug?.item(...a), onProgress: (done, total) => { $('#assets').hidden = done >= total; $('#assets-bar').value = total ? done / total : 1; } }).then((a) => { assets = a; renderer.setModels(a); lobby.setModels(a); });
 
 if (TEST) {
   window.__game = {
@@ -312,6 +314,7 @@ if (TEST) {
     get connected() { return net.connected; },
     get ping() { return net.ping; },
     get fps() { return fps; },
+    get debug() { return debug?.info ?? null; },
     get device() { return device; },
     get pixelRatio() { return renderer.pixelRatio; },
     get lobbyRooms() { return lobby.rooms; },

@@ -483,6 +483,11 @@ export function createRenderer(canvas, { low }) {
     // hạt hiệu ứng đang sống theo loại + model súng đang cầm (cho test)
     get fxInfo() { const n = { shell: 0, smoke: 0, spark: 0 }; for (const o of pool.items) n[o.kind]++; return { ...n, total: pool.items.length, max: pool.max, thrown: thrown.length, viewModel: !!vm[weaponShown]?.children[0]?.children.length }; },
     get pixelRatio() { return pixelRatio; },
+    // màn hình chẩn đoán ?debug=1: WebGL, GPU (nếu trình duyệt cho đọc), giới hạn texture, số lệnh vẽ
+    get glInfo() {
+      const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return { webgl: renderer.capabilities.isWebGL2 ? 2 : 1, gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER), maxTexture: renderer.capabilities.maxTextureSize, calls: renderer.info.render.calls, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries };
+    },
     // chế độ chất lượng đang áp dụng (cho test). models: high/medium/low = model 3D cho tất cả / trong tầm / không ai
     get qualityInfo() { return { quality, low, pixelRatio, far: scene.fog.far, models: modelTier }; },
     // Tự động + FPS thấp: hạ model 3D một bậc trước khi hạ độ phân giải

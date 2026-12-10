@@ -27,17 +27,20 @@ const gltf = async (url) => {
 };
 
 // Không bao giờ ném lỗi. Trả Map id → model (hoặc null nếu file đó thiếu / hỏng).
-export async function loadAssets({ fetchJson = (u) => fetch(u).then((r) => r.json()), load = gltf, onProgress = () => {} } = {}) {
+// onItem(id, 'loading' | 'loaded' | 'error', lý do): cho màn hình chẩn đoán ?debug=1 — lỗi không bị nuốt im lặng.
+export async function loadAssets({ fetchJson = (u) => fetch(u).then((r) => r.json()), load = gltf, onProgress = () => {}, onItem = () => {} } = {}) {
   const out = new Map();
   let m;
-  try { m = await fetchJson('/assets/manifest.json'); } catch { return out; }
-  if (manifestErrors(m).length) return out;
+  try { m = await fetchJson('/assets/manifest.json'); } catch (e) { onItem('manifest', 'error', String(e?.message ?? e)); return out; }
+  const errs = manifestErrors(m);
+  if (errs.length) { onItem('manifest', 'error', errs.slice(0, 3).join('; ')); return out; }
   out.manifest = m; // nơi vẽ cần thêm thông tin (vật liệu áo, tên hoạt ảnh)
   const list = [...KINDS, ...OPTIONAL].flatMap((k) => m[k] ?? []);
   let done = 0;
   onProgress(0, list.length);
   await Promise.all(list.map(async (a) => {
-    try { out.set(a.id, await load(`/assets/${a.file}` + (a.v ? `?v=${a.v}` : ''))); } catch (e) { out.set(a.id, null); console.warn(`Không nạp được ${a.file}, dùng hình khối:`, e?.message ?? e); }
+    onItem(a.id, 'loading');
+    try { out.set(a.id, await load(`/assets/${a.file}` + (a.v ? `?v=${a.v}` : ''))); onItem(a.id, 'loaded'); } catch (e) { out.set(a.id, null); onItem(a.id, 'error', `${a.file}: ${e?.message ?? e}`); console.warn(`Không nạp được ${a.file}, dùng hình khối:`, e?.message ?? e); }
     onProgress(++done, list.length);
   }));
   return out;

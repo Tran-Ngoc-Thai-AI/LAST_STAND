@@ -2,3 +2,4 @@ node_modules/
 *.log
 last-stand.zip
 .mcp.json
+logs/
