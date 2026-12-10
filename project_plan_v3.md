@@ -4,15 +4,16 @@
 > Đánh số phase tiếp theo v2: **Phase 16 → Phase 22**.
 > **Cổng qua phase (giống v1, v2):** `npm test` xanh 100% (gồm test v1 + v2, trừ test bị v3 cố ý đổi luật) **và** báo cáo Chrome DevTools MCP đạt hết → mới sang phase kế tiếp.
 > **Chạy tự động** từ Phase 16 đến Phase 20. Chỉ dừng chờ tôi ở các điểm ghi ⛔.
+> **Trạng thái (10/12/2026):** Phase 16 → 21 ✅ xong (người dùng xác nhận "v3 hoàn tất"); Phase 22 đang làm. Kết quả thực tế và chỗ làm khác plan: **mục 8**.
 
 ---
 
 ## 0. Điều kiện bắt đầu
 
-- [ ] v2 đã deploy, có tag git `v2.0`. Làm trên nhánh mới `v3` tách từ `v2.0`.
-- [ ] Ba MCP phải gọi được: **codebase memory MCP**, **Chrome DevTools MCP**, và ponytail (skill). Thiếu MCP nào thì DỪNG và báo.
-- [ ] **Index codebase bằng codebase memory MCP TRƯỚC khi đọc hay sửa code.** Xem mục 4.
-- [ ] Luật của v1, v2 vẫn áp dụng, **trừ những chỗ v3 ghi rõ là thay đổi** (mục 2).
+- [x] v2 đã deploy, có tag git `v2.0`. Làm trên nhánh mới `v3` tách từ `v2.0`.
+- [x] Ba MCP phải gọi được: **codebase memory MCP**, **Chrome DevTools MCP**, và ponytail (skill). Thiếu MCP nào thì DỪNG và báo.
+- [x] **Index codebase bằng codebase memory MCP TRƯỚC khi đọc hay sửa code.** Xem mục 4.
+- [x] Luật của v1, v2 vẫn áp dụng, **trừ những chỗ v3 ghi rõ là thay đổi** (mục 2).
 
 ---
 
@@ -69,6 +70,11 @@ Quy tắc phân biệt (đặt trong `shared/constants.js` để chỉnh đượ
 - Tầm nhảy cao **tối thiểu 1.3m** (vận tốc nhảy ~6.9 m/s với trọng lực 18 m/s²), để lên được mọi thùng gỗ nhỏ.
 - **Thùng gỗ nhỏ** cao 1.0–1.2m: vừa đủ để **ngồi nấp** (người ngồi cao 1.1m), vừa **nhảy lên được**.
 - Thùng lớn, tường, mái nhà thì **không** nhảy lên được (cao > 1.6m).
+- *(Thực tế Phase 20)* Thùng lớn làm cao **2.6m** (không phải 2m): đứng trên thùng nhỏ 1.2m nhảy thêm 1.32m vẫn không với tới nóc.
+
+**Ngồi rồi nhảy (thêm khi nghiệm thu Phase 21, thay luật v2 "ngồi thì không nhảy"):**
+- Đang ngồi mà bấm NHẢY → **tự đứng dậy rồi nhảy luôn** (cao như nhảy lúc đứng), **nếu phía trên không có trần thấp**. Có trần thấp (đứng thẳng sẽ đụng) → không nhảy, vẫn ngồi.
+- Mobile NGỒI chế độ bật-tắt: cú nhảy đó tự tắt NGỒI. PC chế độ Giữ: còn giữ phím thì ngồi lại lúc đang bay, thả ra là đứng.
 
 ---
 
@@ -115,7 +121,7 @@ Báo ngắn kết quả 3 mục. MCP nào thiếu hoặc lỗi → **DỪNG và 
 
 ---
 
-### Phase 16 — Chuẩn bị v3
+### Phase 16 — Chuẩn bị v3 — ✅ Xong (xem mục 8)
 **MVP:** nhánh `v3` chạy y như v2.0; có công cụ để thấy lỗi trên điện thoại thật; có danh sách đầy đủ vật phẩm có / chưa có model 3D.
 
 - Làm **Bước 0** (mục 4), gồm **index codebase memory MCP**.
@@ -148,7 +154,7 @@ Báo ngắn kết quả 3 mục. MCP nào thiếu hoặc lỗi → **DỪNG và 
 
 ---
 
-### Phase 17 — Sửa lỗi điện thoại / iPad không thấy 3D 🔴
+### Phase 17 — Sửa lỗi điện thoại / iPad không thấy 3D 🔴 — ✅ Xong (xem mục 8)
 **MVP:** trên điện thoại và iPad (giả lập **và** máy thật), nhân vật, vũ khí và vật phẩm hiện **đúng model 3D**, không còn hình khối.
 
 **Tìm nguyên nhân trước, sửa sau.** Kiểm tra lần lượt và ghi kết quả vào `PROGRESS.md`:
@@ -183,7 +189,7 @@ Báo ngắn kết quả 3 mục. MCP nào thiếu hoặc lỗi → **DỪNG và 
 
 ---
 
-### Phase 18 — Điều khiển cảm ứng: chạm để bắn, sửa nút NGỒI, vừa ngồi vừa đi
+### Phase 18 — Điều khiển cảm ứng: chạm để bắn, sửa nút NGỒI, vừa ngồi vừa đi — ✅ Xong (xem mục 8)
 **MVP:** trên điện thoại / iPad không còn nút BẮN; chạm nửa phải để bắn, kéo để ngắm; nút NGỒI đúng chỗ; ngồi vẫn đi được (cả PC và mobile).
 
 **Chạm để bắn:**
@@ -220,7 +226,7 @@ Báo ngắn kết quả 3 mục. MCP nào thiếu hoặc lỗi → **DỪNG và 
 
 ---
 
-### Phase 19 — Vũ khí và vật phẩm: chỉ còn dao, bỏ giáp, bỏ vật phẩm không có 3D, thêm súng có 3D
+### Phase 19 — Vũ khí và vật phẩm: chỉ còn dao, bỏ giáp, bỏ vật phẩm không có 3D, thêm súng có 3D — ✅ Xong (xem mục 8)
 **MVP:** mọi thứ trên map đều có model 3D thật; vũ khí mặc định là dao; không còn giáp; nhiều súng hơn và nhiều chỗ nhặt súng hơn.
 
 **Xóa:**
@@ -264,7 +270,7 @@ Báo ngắn kết quả 3 mục. MCP nào thiếu hoặc lỗi → **DỪNG và 
 
 ---
 
-### Phase 20 — Map: thùng gỗ nhỏ nhảy lên được
+### Phase 20 — Map: thùng gỗ nhỏ nhảy lên được — ✅ Xong (xem mục 8)
 **MVP:** mọi thùng gỗ nhỏ đều nhảy lên đứng được; vẫn ngồi nấp sau thùng được.
 
 - Tầm nhảy cao ≥ 1.3m (mục 2). Đặt hằng số trong `shared/constants.js`.
@@ -289,7 +295,7 @@ Báo ngắn kết quả 3 mục. MCP nào thiếu hoặc lỗi → **DỪNG và 
 
 ---
 
-### Phase 21 — ⛔ Nghiệm thu v3 trên máy thật (vẫn chạy ở máy, CHƯA deploy)
+### Phase 21 — ⛔ Nghiệm thu v3 trên máy thật (vẫn chạy ở máy, CHƯA deploy) — ✅ Xong (xem mục 8)
 **MVP:** v3 hoàn tất, chạy đúng trên **điện thoại và iPad thật**.
 
 - AI chạy toàn bộ test (v1 + v2 + v3), so sánh FPS / dung lượng với mốc Phase 16, ghi `tests/reports/phase-21.md`.
@@ -312,6 +318,7 @@ Tôi xác nhận "**v3 hoàn tất**" thì mới sang Phase 22.
 ### Phase 22 — ⛔ Deploy v3 lên Azure
 Giống Phase 15 của v2:
 - Dùng App Service đã có. Gộp `v3` vào `main`, tag `v3.0`, GitHub Actions chạy `npm test` rồi deploy.
+  - *(Thực tế)* Repo không có git remote nên GitHub Actions không chạy được → chạy `npm test` ở máy rồi deploy bằng `npm run zip` + `az webapp deploy` (giống cách deploy v2).
 - `/api/client-log` **tắt** trên Azure (kiểm tra bằng test).
 - Ghi trong `README.md` cách quay về `v2.0`.
 - **Trước khi gộp và deploy: báo tôi các bước và chờ đồng ý.**
@@ -385,3 +392,21 @@ LUẬT BẮT BUỘC:
 CUỐI MỖI PHASE, BÁO NGẮN: file đã sửa, kết quả npm test, tóm tắt báo cáo DevTools MCP (FPS so với mốc Phase 16),
 và nguyên nhân gốc của lỗi đã sửa (nếu có).
 ```
+
+---
+
+## 8. Thực tế thực hiện (cập nhật 10/12/2026)
+
+Chi tiết từng phase: `PROGRESS.md`, `tests/reports/phase-16.md` … `phase-21.md`. Mốc FPS Phase 16 (10 nhân vật, nhắm + bắn): D 61 · P 120 · A 62 (CPU ×4) · T 120.
+
+| Phase | Commit / tag | `npm test` | Đã làm | Nguyên nhân gốc / chỗ khác plan |
+|---|---|---|---|---|
+| 16 | `071768f` / phase-16 | 131/131 | `?debug=1` màn hình chẩn đoán; `/api/client-log` ghi `logs/client-*.jsonl` (chỉ máy dev: `TEST_MODE` hoặc `DEBUG_LOG=1`; Azure trả 404; không ghi tên / mật khẩu); kiểm kê model `docs/v3_asset_audit.md` | Sảnh 484 KB · 191 ms |
+| 17 | `db01348` / phase-17 | 134/134 | Mọi mức chất lượng đều vẽ model 3D (mức Thấp = bản nhẹ, cập nhật hoạt ảnh 1/3 khung); thiếu WebGL 2 → báo rõ thay vì treo; server trả 404 khi sai hoa-thường | **Gốc:** chế độ Tự động trên máy cảm ứng bắt đầu ở mức Vừa rồi tụt xuống Thấp, mà mức Thấp vẽ hình khối. **Giới hạn:** three.js r187 chỉ chạy WebGL 2 → máy chỉ có WebGL 1 (iOS < 15) không vẽ được 3D (ghi `ideas_v4.md`) |
+| 18 | `0767ec1` / phase-18 | 141/141 | Chạm nhanh = bắn, kéo = ngắm, giữ = bắn liên tục (Q1 mặc định); bỏ nút BẮN; nút cảm ứng đặt theo `visualViewport` + safe-area; NGỒI mobile mặc định bật-tắt (Q2), PC giữ Ctrl / C | **Gốc:** nút gắn vào khung nhìn cố định nên bị thanh địa chỉ / thanh home che và NGỒI lệch dưới BẮN; trên PC Ctrl+W/S/D là phím tắt trình duyệt (làm mất focus, nhả phím) → chặn khi đang khóa chuột, khuyên dùng C |
+| 19 | `748926d` / phase-19 | 148/148 | Chỉ còn dao; bỏ giáp; 6 súng mới CC0 Quaternius (poly.pizza): Súng trường, AK, Bullpup, Tiểu liên gọn, Shotgun cưa nòng, Bắn tỉa bán tự động (Q4: 6); hộp máu giữ với model CC0 "First Aid Kit" (Q3); điểm đặt súng 12 → 22 | Test cũ sửa / xóa vì đổi luật (xà beng, giáp): liệt kê trong `PROGRESS.md`. Súng CC0 còn thừa → `ideas_v4.md` |
+| 20 | `60392b9` / phase-20 | 154/154 | Nhảy 6.9 m/s (≈ 1.32 m); thùng `crate_small` 1.1–1.2 m / `crate_large`; bot có cạnh nhảy trong mạng đường đi | Test tìm ra 2 lỗi map: 2 thùng nhỏ nằm chồng trong thùng lớn (dời ra x = ±26); đứng trên thùng nhỏ với tới nóc thùng 2 m (nâng thùng lớn lên 2.6 m). Không cần tường vô hình |
+| 21 | `4841db6`, `ca50736` / phase-21 | 155/155 | Nghiệm thu máy thật; vòng sửa 1: **ngồi rồi nhảy** (luật mới ở mục 2); README thêm cách quay về `v2.0` | **Gốc:** vật lý chặn nhảy khi ngồi; NGỒI bật-tắt vẫn gửi "đang ngồi" sau khi nhảy. Người dùng xác nhận **"v3 hoàn tất"** |
+| 22 | — | — | Đang làm | Deploy bằng `az webapp deploy` (không có GitHub Actions) |
+
+**FPS cuối v3:** D 120 · P 120 · A 62,8 (CPU ×4) · T 120. Sảnh 488 KB · 216 ms; 31 model 3D (1,44 MB, tải sau sảnh).
