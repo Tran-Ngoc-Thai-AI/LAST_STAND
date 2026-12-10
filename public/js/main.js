@@ -35,7 +35,13 @@ const shotSeen = new Set(), otherSteps = new Map();
 const hud = createHud();
 
 const canvas = $('#view');
-const renderer = createRenderer(canvas, { low });
+let renderer;
+try { renderer = createRenderer(canvas, { low }); } catch (e) {
+  // three.js r187 cần WebGL 2 (iOS ≥ 15, Android Chrome ≥ 56); máy không có thì báo rõ thay vì kẹt ở "Đang tải…"
+  $('#splash p').textContent = 'Trình duyệt / máy này không hỗ trợ WebGL 2 nên không chạy được game. Hãy cập nhật iOS / trình duyệt.';
+  if (params.get('debug') === '1') fetch('/api/client-log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'error', error: `renderer: ${e?.message ?? e}`, env: { ua: navigator.userAgent, webgl2: false } }) }).catch(() => {});
+  throw e;
+}
 // Trợ ngắm cảm ứng: tâm ngắm nằm trong ~4° quanh một đối thủ còn sống.
 function enemyUnderCrosshair() {
   if (!body) return false;

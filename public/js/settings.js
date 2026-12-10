@@ -29,8 +29,17 @@ export function saveSettings(storage, s) {
   return c;
 }
 
-// Model 3D người chơi theo chất lượng: high = mọi người trong tầm nhìn, medium = trong MODEL_RANGE.medium m, low = hình khối.
-// Tự động: máy mạnh bắt đầu ở high, máy yếu ở medium; FPS thấp thì hạ dần high → medium → low (main.js).
+// Model 3D người chơi theo chất lượng (v3): mọi mức đều vẽ model 3D khi có file. MODEL_RANGE = tầm vẽ bản đầy đủ
+// (hoạt ảnh mỗi khung); xa hơn là bản nhẹ (hoạt ảnh mỗi LOD_ANIM_EVERY khung). high = đầy đủ cho mọi người,
+// medium = đầy đủ trong 30 m, low = bản nhẹ cho mọi người. Tự động: máy mạnh bắt đầu ở high, máy yếu ở medium;
+// FPS thấp thì hạ dần high → medium → low (main.js). Hình khối chỉ còn khi file model thiếu / lỗi.
 export const MODEL_RANGE = Object.freeze({ high: Infinity, medium: 30, low: -1 });
+export const LOD_ANIM_EVERY = 3;
+// 'full' | 'lod' | 'hidden' (ngoài khung nhìn: không vẽ, không tính xương; mức high vẫn tính) | 'box' (thiếu model)
+export function modelLevel(tier, hasModel, dist, inView) {
+  if (!hasModel) return 'box';
+  if (!inView && tier !== 'high') return 'hidden';
+  return dist < MODEL_RANGE[tier] ? 'full' : 'lod';
+}
 export const startTier = (quality, weak) => (quality === 'auto' ? (weak ? 'medium' : 'high') : quality);
 export const lowerTier = (tier) => ({ high: 'medium', medium: 'low' })[tier] ?? null;

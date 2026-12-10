@@ -30,6 +30,8 @@ function serveStatic(req, res, pathname) {
     const file = path.resolve(dir, rel);
     if (!file.startsWith(dir + path.sep)) break; // path traversal
     fs.readFile(file, (err, data) => {
+      // Windows / macOS không phân biệt hoa-thường còn Azure (Linux) thì có: sai chữ hoa → 404 cả ở máy dev để lộ lỗi sớm
+      if (!err) try { if (!fs.realpathSync.native(file).endsWith(path.normalize(rel))) err = true; } catch { err = true; }
       if (err) { res.writeHead(404); res.end('Not found'); return; }
       const ext = path.extname(file), headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding' };
       // model có mã phiên bản (?v=, lấy từ manifest) → cache 1 năm; manifest và file khác vẫn hỏi lại server mỗi lần

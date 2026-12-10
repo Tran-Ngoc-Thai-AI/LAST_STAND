@@ -18,7 +18,7 @@ export function startDebug({ renderer, fps, device }) {
     let gl = {};
     try { gl = renderer.glInfo; } catch (e) { gl = { error: String(e?.message ?? e) }; }
     const mem = performance.memory;
-    return { ua: navigator.userAgent, screen: `${screen.width}x${screen.height}`, view: `${innerWidth}x${innerHeight}`, dpr: devicePixelRatio, cores: navigator.hardwareConcurrency ?? null, device: device(), gl, quality: renderer.qualityInfo, fps: fps(), heapMB: mem ? Math.round(mem.usedJSHeapSize / 1e6) : null };
+    return { ua: navigator.userAgent, screen: `${screen.width}x${screen.height}`, view: `${innerWidth}x${innerHeight}`, dpr: devicePixelRatio, cores: navigator.hardwareConcurrency ?? null, device: device(), gl, quality: renderer.qualityInfo, boxes: renderer.avatarInfo.filter((a) => a.boxShown).length, fps: fps(), heapMB: mem ? Math.round(mem.usedJSHeapSize / 1e6) : null };
   };
   const error = (msg) => { const e = { at: Math.round(performance.now()), msg: String(msg).slice(0, 300) }; errors.push(e); if (errors.length > 5) errors.shift(); send('error', { error: e.msg, env: env() }); };
   addEventListener('error', (e) => error(`${e.message} @ ${e.filename?.split('/').pop()}:${e.lineno}`));
@@ -35,6 +35,7 @@ export function startDebug({ renderer, fps, device }) {
       `${v.device} · ${v.view} ×${v.dpr} · ${v.cores ?? '?'} nhân`,
       `model: ${counts.loaded} đã tải · ${counts.loading} đang tải · ${counts.error} lỗi`,
       ...[...models].filter(([, m]) => m.status === 'error').map(([id, m]) => `  ✖ ${id}: ${m.reason}`),
+      ...(v.boxes ? [`⚠ ${v.boxes} nhân vật đang vẽ hình khối (thiếu / lỗi model)`] : []),
       errors.length ? `lỗi JS gần nhất: ${errors.at(-1).msg}` : 'lỗi JS: không có',
     ].join('\n');
   };

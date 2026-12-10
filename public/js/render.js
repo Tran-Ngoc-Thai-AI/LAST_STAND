@@ -5,7 +5,7 @@ import { WEAPONS } from '/shared/weapons.js';
 import { makeCharacter, animate, oneShot } from './characters3d.js';
 import { weaponModel, WEAPON_LEN } from './weapons3d.js';
 import { createPool } from './fx-pool.js';
-import { MODEL_RANGE, startTier, lowerTier } from './settings.js';
+import { startTier, lowerTier, modelLevel, LOD_ANIM_EVERY } from './settings.js';
 
 const ITEM_LEN = { pistol: 0.2, revolver: 0.25, smg: 0.4, shotgun: 0.6, sniper: 0.8 };
 const METAL = new Set(['pillar', 'rail', 'stair']);
@@ -311,12 +311,6 @@ export function createRenderer(canvas, { low }) {
   function setPlayers(list) {
     const seen = new Set();
     frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); // khung nhìn của khung trước
-    // ai được vẽ model: Cao = tất cả; Trung bình = trong tầm và trong khung nhìn; Thấp = không ai
-    const range = MODEL_RANGE[modelTier];
-    const withModel = new Set(list
-      .filter((p) => models?.has(p.character))
-      .filter((p) => camera.position.distanceTo(bodySphere.center.set(p.x, p.y + 0.9, p.z)) < range && (modelTier === 'high' || frustum.intersectsSphere(bodySphere)))
-      .map((p) => p.id));
     for (const p of list) {
       seen.add(p.id);
       let a = avatars.get(p.id);
@@ -339,13 +333,20 @@ export function createRenderer(canvas, { low }) {
       u.box.scale.y = u.sy;
       a.position.set(p.x, p.y, p.z);
       a.rotation.y = p.yaw;
-      // xa, ngoài khung nhìn, vượt giới hạn máy yếu hoặc thiếu model → hình khối
-      const useModel = !!u.ch && withModel.has(p.id);
-      u.box.visible = !useModel;
+      // mọi mức chất lượng: có model thì vẽ model (gần = đầy đủ, xa / mức Thấp = bản nhẹ); hình khối chỉ khi thiếu model
+      const lvl = modelLevel(modelTier, !!u.ch, camera.position.distanceTo(bodySphere.center.set(p.x, p.y + 0.9, p.z)), frustum.intersectsSphere(bodySphere));
+      const useModel = lvl === 'full' || lvl === 'lod';
+      u.box.visible = lvl === 'box';
+      u.lvl = lvl;
       if (u.ch) {
         // gỡ khỏi cây cảnh (không chỉ ẩn): three vẫn tính ma trận ~80 xương của nút ẩn mỗi khung
         if (useModel !== !!u.ch.root.parent) { if (useModel) a.add(u.ch.root); else u.ch.root.removeFromParent(); }
-        if (useModel) animate(u.ch, { alive, speed: u.speed ?? 0, h: p.h, air: p.og === false, pitch: p.pitch ?? 0, melee: !!WEAPONS[p.weapon]?.melee }, dt, now);
+        u.animDt = (u.animDt ?? 0) + dt;
+        // bản nhẹ: cập nhật hoạt ảnh mỗi LOD_ANIM_EVERY khung (cộng dồn thời gian nên vẫn đúng nhịp)
+        if (useModel && (lvl === 'full' || (u.animN = (u.animN ?? 0) + 1) % LOD_ANIM_EVERY === 0)) {
+          animate(u.ch, { alive, speed: u.speed ?? 0, h: p.h, air: p.og === false, pitch: p.pitch ?? 0, melee: !!WEAPONS[p.weapon]?.melee }, u.animDt, now);
+          u.animDt = 0;
+        }
       }
       if (u.gunId !== p.weapon) setGun(u, p.weapon);
       u.label.visible = alive;
@@ -434,7 +435,7 @@ export function createRenderer(canvas, { low }) {
     scene, camera, setMap, setPlayers, setItems, shot,
     setModels(m) { models = m; buildView(); itemGroup.clear(); warmUp(); }, // Map từ loadAssets; nhân vật được dựng lại ở lần setPlayers sau
     hitReact(id) { const c = avatars.get(id)?.userData.ch; if (c) { c.hitAt = performance.now(); oneShot(c, 'hit'); } },
-    get avatarInfo() { return [...avatars].map(([id, a]) => ({ id, model: !!a.userData.ch, modelShown: !!a.userData.ch?.root.parent && a.visible, boxShown: a.userData.box.visible && a.visible, anim: a.userData.ch?.base ?? null })); },
+    get avatarInfo() { return [...avatars].map(([id, a]) => ({ id, model: !!a.userData.ch, modelShown: !!a.userData.ch?.root.parent && a.visible, boxShown: a.userData.box.visible && a.visible, anim: a.userData.ch?.base ?? null, lvl: a.userData.lvl ?? null })); },
     weapon(id) {
       if (id === weaponShown) return;
       for (const [k, g] of Object.entries(vm)) g.visible = k === id;

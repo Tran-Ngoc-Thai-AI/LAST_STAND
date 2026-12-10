@@ -104,6 +104,7 @@ Ghi chú Phase 15:
 | Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
 |---|---|---|---|---|---|
 | 16 | ✅ Xong | 2026-12-10 | 131/131 | Chrome DevTools MCP: D/P/A/T PASS (5 bước) | Mốc v3: D 61 (màn 60 Hz), P 120, A 62 (CPU ×4), T 120 |
+| 17 | ✅ Xong | 2026-12-10 | 134/134 | Chrome DevTools MCP: P/A/T/D PASS (5 bước) | P 120, A 33,4, T 120, D 120 |
 
 **Mốc v3 (Phase 16):** FPS phòng 10 nhân vật D 61 (cửa sổ trên màn 60 Hz), P 120, A 62, T 120. Tải tới sảnh 484 KB, sảnh 191 ms (local). Model lần đầu ~1,7 MB (Phase 14), sau đó lấy từ cache 1 năm.
 
@@ -115,6 +116,8 @@ Ghi chú Phase 16:
 - `public/js/debug.js`: màn hình chẩn đoán `?debug=1` + gửi `diag` (3 giây đầu rồi 30 giây/lần), `models_done`, `model_error`, `error`. Bộ nạp `assets.js` có `onItem(id, trạng thái, lý do)` để lỗi không bị nuốt im lặng. `render.glInfo` (WebGL, GPU, texture tối đa). Móc test `__game.debug`.
 - `docs/v3_asset_audit.md`: xà beng + áo giáp không có model 3D (xóa ở Phase 19); hộp máu đang là khối hộp, có model CC0 "First Aid Kit" (Quaternius) → giữ; 6 súng mới CC0; "9mm Pistol" là CC-BY nên loại.
 - Ghi sẵn cho Phase 17: three.js r187 (từ r163) **chỉ còn WebGL 2**, không chạy trên WebGL 1.
+
+Ghi chú Phase 17 — **nguyên nhân gốc "điện thoại / iPad không thấy 3D":** mức Tự động v2 trên máy cảm ứng bắt đầu ở `medium` (chỉ người trong 30 m và trong khung nhìn có model) và khi FPS thấp tự hạ xuống `low` = mọi nhân vật thành hình khối; điện thoại thật hạ xuống `low` sau vài giây (tái hiện P + CPU ×8: 9/9 hình khối). Đã loại trừ: bộ giải nén (không dùng), texture (không có ảnh trong model), đường dẫn hoa-thường (khớp), lỗi bị nuốt (giờ báo lên `?debug=1`). Sửa: mọi mức đều vẽ model (`full` gần, `lod` xa / mức Thấp với hoạt ảnh mỗi 3 khung), hình khối chỉ khi thiếu file. Thêm: server trả 404 khi sai hoa-thường (giống Azure); máy không có WebGL 2 (three r187 bỏ WebGL 1) giờ được báo rõ thay vì kẹt "Đang tải…" — chạy được trên WebGL 1 cần hạ three.js về r162, chưa làm vì cần hỏi người dùng.
 
 ## v1
 
