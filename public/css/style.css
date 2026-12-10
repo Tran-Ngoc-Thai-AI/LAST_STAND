@@ -150,3 +150,10 @@ dialog { background: linear-gradient(180deg, var(--metal2), var(--metal)); }
 #char-colors button[aria-checked=true] { border-color: var(--orange); box-shadow: 0 0 0 2px var(--orange); }
 @media (orientation: portrait) and (max-width: 600px), (max-height: 500px) { #char-view { width: 110px; height: 130px; } #char-colors button { width: 24px; height: 24px; } }
 @media (max-height: 500px) { #char-pick { flex-direction: row; flex-wrap: wrap; justify-content: center; } #char-view { width: 64px; height: 80px; } }
+
+/* v2 Phase 13: khung ống ngắm súng bắn tỉa (hiện khi zoom) */
+#scope { position: fixed; inset: 0; pointer-events: none; /* trước #hud trong DOM → nút bấm vẫn nằm trên */
+  background: radial-gradient(circle at 50% 50%, transparent 0 34vmin, #000 34.4vmin),
+    linear-gradient(#000, #000) 50% 50% / 1px 68vmin no-repeat,
+    linear-gradient(#000, #000) 50% 50% / 68vmin 1px no-repeat; }
+#scope[hidden] { display: none; }

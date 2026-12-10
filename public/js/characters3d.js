@@ -66,7 +66,7 @@ export function makeCharacter(models, id, color) {
     if (ONE_SHOT.includes(k) || k === 'death') { x.setLoop(THREE.LoopOnce); x.clampWhenFinished = k === 'death'; }
   }
   const bone = (n) => model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(n)); // GLTFLoader bỏ dấu chấm trong tên
-  const bones = { body: bone('Body'), feet: [bone('Foot.L'), bone('Foot.R')], thighs: [bone('UpperLeg.L'), bone('UpperLeg.R')], shins: [bone('LowerLeg.L'), bone('LowerLeg.R')], torso: bone('Torso'), chest: bone('Chest') };
+  const bones = { body: bone('Body'), feet: [bone('Foot.L'), bone('Foot.R')], thighs: [bone('UpperLeg.L'), bone('UpperLeg.R')], shins: [bone('LowerLeg.L'), bone('LowerLeg.R')], torso: bone('Torso'), chest: bone('Chest'), hand: bone('Wrist.R') };
   // các xương code chỉnh: giá trị trước khi chỉnh, khôi phục mỗi khung (hoạt ảnh không có track cho mọi xương → không thì cộng dồn)
   const rest = [bones.body, bones.torso, bones.chest, ...bones.feet, ...bones.thighs, ...bones.shins].filter(Boolean).map((b) => [b, b.position.clone(), b.quaternion.clone()]);
   return { root, model, mixer, act, bones, rest, base: null, hitAt: -1e9 };

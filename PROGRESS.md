@@ -26,6 +26,7 @@ Ghi chú môi trường:
 | 10 | ✅ Xong | 2026-12-09 | 104/104 | Chrome DevTools MCP: D/P/A/T PASS (5 bước) | D 120, P 120, A 116–120, T 120 |
 | 11 | ✅ Xong | 2026-12-09 | 110/110 | Chrome DevTools MCP: D/P/A/T PASS (3 bước) | P 120, A 111–120, T 120 |
 | 12 | ✅ Xong — người dùng chọn giới hạn model trên máy yếu (15 m, tối đa 2) | 2026-12-09 | 115/115 | Chrome DevTools MCP: D/P/A/T PASS (7 bước) | D 120, P 120, T 120, A ~103 (v1.0 đo cùng lúc ~106) |
+| 13 | ✅ Xong | 2026-12-10 | 119/119 | Chrome DevTools MCP: D/P/A/T PASS (6 bước) | D 120, P 120, T 120, A 119 (10 nhân vật cùng bắn) |
 
 **Mốc v1.0 (đo ở Phase 9, các phase sau so với số này):**
 - FPS phòng đủ 10 nhân vật: D 120, P 120, A 120 (CPU chậm 4 lần), T 120. Bị giới hạn bởi màn 120 Hz.
@@ -65,6 +66,20 @@ Ghi chú Phase 12:
 - **Đổi luật LOD (người dùng duyệt sau khi bước 12.5 dừng ở vòng sửa 5):** máy yếu (cảm ứng / ≤ 4 nhân, chất lượng Tự động) chỉ vẽ model trong 15 m, tối đa 2 model gần nhất trong khung nhìn. Máy khác: 30 m, không giới hạn số model. Chất lượng Thấp: luôn hình khối.
 - Đo FPS máy A: tab không ở phía trước bị trình duyệt hạ còn ~1 FPS, nên phải đưa tab đo lên trước. Nhiễu trên máy đo lớn (v1.0 chạy cùng lúc dao động 96–114), nên so với v1.0 đo cùng phiên: v2 ~103 so với v1.0 ~106.
 - Móc test mới: `__test.models(on)`, `__game.avatars`.
+
+Ghi chú Phase 13:
+- Người dùng duyệt: súng Quaternius (CC0, poly.pizza) gồm dao, súng lục, súng ổ quay, shotgun, "Submachine Gun", "Sniper Rifle". File gốc đã có sẵn glTF nên không cần bộ chuyển OBJ.
+- Xà beng và tay góc nhìn thứ nhất dựng bằng code (ống tay theo màu áo).
+- `scripts/prep-weapons.js`:
+  - Bản cầm tay (view) = file gốc bỏ UV.
+  - Bản nhỏ (world, ≤ 800 tam giác) giảm đa giác bằng cách gộp đỉnh theo lưới (`cluster`), tự viết, không thêm thư viện.
+  - Ghi `manifest.weapons`. Tổng ~600 KB.
+- `toGlb` chuyển từ prep-characters.js sang `scripts/glb-info.js` để hai script dùng chung.
+- Hiệu ứng (vỏ đạn, khói, tia lửa) dùng chung một bộ hạt (`public/js/fx-pool.js`):
+  - tối đa 200 hạt; đầy thì thay hạt cũ nhất;
+  - vẽ bằng 1 InstancedMesh.
+- Súng của người khác gắn vào xương `Wrist.R`. Model chỉ để nhìn, hộp trúng đạn không đổi.
+- Móc test mới: `__game.fx` = { shell, smoke, spark, total, max, thrown, viewModel }.
 
 ## v1
 

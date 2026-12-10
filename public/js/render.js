@@ -3,7 +3,11 @@ import * as THREE from '/vendor/three.module.js';
 import { C } from '/shared/constants.js';
 import { WEAPONS } from '/shared/weapons.js';
 import { makeCharacter, animate, oneShot } from './characters3d.js';
+import { weaponModel, WEAPON_LEN } from './weapons3d.js';
+import { createPool } from './fx-pool.js';
 
+const ITEM_LEN = { pistol: 0.2, revolver: 0.25, smg: 0.4, shotgun: 0.6, sniper: 0.8 };
+const METAL = new Set(['pillar', 'rail', 'stair']);
 const ITEM_COLORS = { health: 0xe8e8e8, armor: 0x3d7bd9, pistol: 0x9aa3ad, revolver: 0x7b7f86, smg: 0x5f6b75, shotgun: 0x8a5a2b, sniper: 0x4a5a3a };
 const COLORS = { wall: 0x8a9099, floor: 0x9aa0a8, crate: 0xb08850, pillar: 0x8a919c, rail: 0xd9822b, stair: 0xa0a7b0, ground: 0x7a7d80 };
 
@@ -167,25 +171,66 @@ export function createRenderer(canvas, { low }) {
     sniper: gun(0.07, 0.09, 0.85, 0.3, wood),
   };
   for (const g of Object.values(vm)) { g.visible = false; view.add(g); }
+  // Model thật thay hình khối (thiếu file thì giữ hình khối). Đuôi súng ở z ≈ 0.12, tay phải cầm ngay trước đuôi.
+  function buildView() {
+    for (const [id, g] of Object.entries(vm)) {
+      const m = weaponModel(models, id, 'view');
+      if (!m) continue;
+      const len = WEAPON_LEN[id];
+      g.clear(); g.rotation.set(0, 0, 0);
+      m.position.set(0, id === 'crowbar' ? 0 : -0.02, 0.12 - len / 2);
+      if (id === 'crowbar') m.rotation.x = 0.5;
+      if (id === 'knife') m.rotation.x = 0.3;
+      g.add(m);
+      g.userData.len = len;
+    }
+    weaponShown = null; // tính lại vị trí chớp lửa ở lần weapon() sau
+  }
+
+  // Tay cầm (dựng bằng code): bàn tay màu da + ống tay màu áo. Súng dài có thêm tay trái đỡ nòng.
+  const skin = new THREE.MeshLambertMaterial({ color: 0xc89068 }), sleeve = new THREE.MeshLambertMaterial({ color: 0x3d7bd9 });
+  const sleeveGeo = new THREE.CylinderGeometry(0.045, 0.055, 0.5, 8).rotateX(Math.PI / 2);
+  function arm(x, y, z, side) {
+    const g = new THREE.Group();
+    const h = new THREE.Mesh(boxGeo, skin); h.scale.set(0.04, 0.055, 0.07);
+    const s = new THREE.Mesh(sleeveGeo, sleeve);
+    if (side > 0) { s.position.set(0.04, -0.06, 0.28); s.rotation.set(0.25, 0.25, 0); } // tay phải: ra sau, xuống dưới
+    else { s.position.set(-0.1, -0.17, 0.16); s.rotation.set(1.0, -0.7, 0); } // tay trái: chéo xuống góc trái
+    g.add(h, s); g.position.set(x, y, z);
+    view.add(g);
+    return g;
+  }
+  const rightHand = arm(0.005, -0.06, 0.07, 1), leftHand = arm(-0.01, -0.05, -0.2, -1);
+  const TWO_HANDS = new Set(['smg', 'shotgun', 'sniper']);
   const flash = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
   flash.position.set(0, 0.02, -0.22);
   flash.visible = false;
   view.add(flash);
-  let flashUntil = 0, swingUntil = 0, recoilUntil = 0, recoilAmt = 1, weaponShown = null, bobPhase = 0, bobAmt = 0, lowAmt = 0;
+  let flashUntil = 0, swingUntil = 0, recoilUntil = 0, recoilAmt = 1, weaponShown = null, bobPhase = 0, bobAmt = 0, lowAmt = 0, drawAt = 0, stabUntil = 0, lastFx = 0;
+  buildView(); // xà beng dựng bằng code: có ngay cả khi chưa nạp model
   const thrown = [];
 
   // Đồ trên map, vết đạn, vệt đạn
   const itemGroup = new THREE.Group(), fx = new THREE.Group();
   scene.add(itemGroup, fx);
   const itemMats = {};
-  const WEAPON_LEN = { pistol: 0.2, revolver: 0.25, smg: 0.4, shotgun: 0.6, sniper: 0.8 };
+  const glowMat = new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,210,120,.35)'); r.addColorStop(1, 'rgba(255,210,120,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), blending: THREE.AdditiveBlending, depthWrite: false });
   const decalMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
   const decalGeo = new THREE.BoxGeometry(0.1, 0.1, 0.1);
   const decals = [], tracers = [];
+  // hạt hiệu ứng: 1 InstancedMesh cho cả bộ (1 lệnh vẽ dù bao nhiêu hạt)
+  const pool = createPool(), tmpV = new THREE.Vector3(), tmpR = new THREE.Vector3(), tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3();
+  const fxMesh = new THREE.InstancedMesh(boxGeo, new THREE.MeshBasicMaterial(), pool.max);
+  fxMesh.frustumCulled = false; fxMesh.count = 0;
+  scene.add(fxMesh);
+  const FX_LOOK = { shell: [0xd4a017, 0.012, 0.012, 0.03], smoke: [0x9a9a9a, 0.03, 0.03, 0.03], spark: [0xffd27a, 0.015, 0.015, 0.015] };
+  const fxColor = new THREE.Color();
+  let mapBoxes = [];
 
   function setMap(map) {
     if (level) { scene.remove(level); level.traverse((o) => o.geometry?.dispose()); }
-    fx.clear(); decals.length = 0; tracers.length = 0; itemGroup.clear();
+    fx.clear(); decals.length = 0; tracers.length = 0; itemGroup.clear(); pool.items.length = 0;
+    mapBoxes = map.boxes;
     level = new THREE.Group();
     const sx = map.bounds.maxX - map.bounds.minX + 2, sz = map.bounds.maxZ - map.bounds.minZ + 2;
     const groundGeo = new THREE.PlaneGeometry(sx, sz);
@@ -305,10 +350,29 @@ export function createRenderer(canvas, { low }) {
         if (useModel !== !!u.ch.root.parent) { if (useModel) a.add(u.ch.root); else u.ch.root.removeFromParent(); }
         if (useModel) animate(u.ch, { alive, speed: u.speed ?? 0, h: p.h, air: p.og === false, pitch: p.pitch ?? 0, melee: !!WEAPONS[p.weapon]?.melee }, dt, now);
       }
+      if (u.gunId !== p.weapon) setGun(u, p.weapon);
       u.label.visible = alive;
       a.visible = alive || useModel; // model nằm lại chỗ chết đến khi hồi sinh; hình khối thì ẩn như v1
     }
     for (const [id, a] of avatars) if (!seen.has(id)) { scene.remove(a); avatars.delete(id); }
+  }
+
+  // Súng trên tay người khác: bản nhỏ ở tay hình khối và ở xương cổ tay phải của model. Thiếu model → khối súng v1.
+  const GUN_IN_HAND = new THREE.Euler(0, Math.PI / 2, Math.PI / 2); // chỉnh hướng theo trục xương Wrist.R của gói nhân vật
+  function setGun(u, id) {
+    u.gunId = id;
+    u.boxGun?.removeFromParent(); u.chGun?.removeFromParent();
+    u.boxGun = weaponModel(models, id, 'world');
+    if (u.boxGun) { u.boxGun.position.set(0.3, 1.2, -0.05 - (WEAPON_LEN[id] ?? 0.4) / 2); u.box.add(u.boxGun); }
+    u.box.parent.userData.gun.visible = !u.boxGun;
+    const hand = u.ch?.bones.hand;
+    u.chGun = hand ? weaponModel(models, id, 'world') : null;
+    if (u.chGun) {
+      u.ch.root.updateMatrixWorld(true);
+      u.chGun.scale.setScalar(1 / hand.getWorldScale(tmpS).x); // xương nằm trong khung xương đã co theo chiều cao
+      u.chGun.rotation.copy(GUN_IN_HAND);
+      hand.add(u.chGun);
+    }
   }
 
   function setItems(list) {
@@ -318,9 +382,19 @@ export function createRenderer(canvas, { low }) {
     for (const it of list) {
       if (have.has(it.id)) continue;
       const pack = it.type === 'health' || it.type === 'armor';
+      const model = pack ? null : weaponModel(models, it.type, 'world');
+      if (model) { // súng trên đất: model nhỏ xoay chậm + quầng sáng nhẹ
+        const g = new THREE.Group(), glow = new THREE.Sprite(glowMat);
+        model.scale.setScalar(1.3); glow.scale.setScalar(0.7); glow.userData.glow = true;
+        g.add(model, glow);
+        g.position.set(it.x, it.y + 0.5, it.z);
+        g.userData = { id: it.id, type: it.type };
+        itemGroup.add(g);
+        continue;
+      }
       const m = new THREE.Mesh(boxGeo, itemMats[it.type] ||= new THREE.MeshLambertMaterial({ color: ITEM_COLORS[it.type] ?? 0x9aa3ad, emissive: it.type === 'health' ? 0x550000 : 0x332200 }));
       if (pack) m.scale.set(0.45, 0.35, 0.45);
-      else m.scale.set(0.15, 0.2, 0.3 + (WEAPON_LEN[it.type] ?? 0.2));
+      else m.scale.set(0.15, 0.2, 0.3 + (ITEM_LEN[it.type] ?? 0.2)); // hình khối v1 khi thiếu model
       m.position.set(it.x, it.y + 0.5, it.z);
       m.userData = { id: it.id, type: it.type };
       itemGroup.add(m);
@@ -334,12 +408,19 @@ export function createRenderer(canvas, { low }) {
       const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffd27a }));
       l.userData.until = performance.now() + 60;
       fx.add(l); tracers.push(l);
+      if (!WEAPONS[e.weapon]?.melee) { // khói + vỏ đạn ở người bắn
+        pool.spawn({ kind: 'smoke', x: e.from[0], y: e.from[1] - 0.2, z: e.from[2], vy: 0.2 });
+        pool.spawn({ kind: 'shell', x: e.from[0], y: e.from[1] - 0.25, z: e.from[2], vx: Math.random() - 0.5, vy: 1.5, vz: Math.random() - 0.5 });
+      }
     }
     if (!e.hit && !WEAPONS[e.weapon]?.melee) { // vết đạn trên tường
       const d = new THREE.Mesh(decalGeo, decalMat);
       d.position.set(...e.to);
       fx.add(d); decals.push(d);
       if (decals.length > 40) fx.remove(decals.shift());
+      // tia lửa: kim loại (cột, lan can, cầu thang thép) nhiều hơn
+      const [x, y, z] = e.to, metalHit = mapBoxes.some((b) => METAL.has(b.type) && Math.abs(x - b.x) <= b.w / 2 + 0.05 && y >= b.y - 0.05 && y <= b.y + b.h + 0.05 && Math.abs(z - b.z) <= b.d / 2 + 0.05);
+      for (let i = 0; i < (metalHit ? 6 : 2); i++) pool.spawn({ kind: 'spark', x, y, z, vx: (Math.random() - 0.5) * 4, vy: Math.random() * 3, vz: (Math.random() - 0.5) * 4 });
     }
   }
 
@@ -354,10 +435,18 @@ export function createRenderer(canvas, { low }) {
 
   return {
     scene, camera, setMap, setPlayers, setItems, shot,
-    setModels(m) { models = m; warmUp(); }, // Map từ loadAssets; nhân vật được dựng lại ở lần setPlayers sau
+    setModels(m) { models = m; buildView(); itemGroup.clear(); warmUp(); }, // Map từ loadAssets; nhân vật được dựng lại ở lần setPlayers sau
     hitReact(id) { const c = avatars.get(id)?.userData.ch; if (c) { c.hitAt = performance.now(); oneShot(c, 'hit'); } },
     get avatarInfo() { return [...avatars].map(([id, a]) => ({ id, model: !!a.userData.ch, modelShown: !!a.userData.ch?.root.parent && a.visible, boxShown: a.userData.box.visible && a.visible, anim: a.userData.ch?.base ?? null })); },
-    weapon(id) { if (id === weaponShown) return; for (const [k, g] of Object.entries(vm)) g.visible = k === id; weaponShown = id; flash.position.z = 0.12 - (vm[id]?.userData.len ?? 0.3); },
+    weapon(id) {
+      if (id === weaponShown) return;
+      for (const [k, g] of Object.entries(vm)) g.visible = k === id;
+      weaponShown = id; drawAt = performance.now(); // rút vũ khí
+      flash.position.z = 0.12 - (vm[id]?.userData.len ?? 0.3);
+      leftHand.visible = TWO_HANDS.has(id);
+      leftHand.position.z = 0.12 - (vm[id]?.userData.len ?? 0.3) * 0.55;
+    },
+    setHands(color) { sleeve.color.set(color); }, // ống tay theo màu áo đã chọn
     zoom(on) { const f = on ? 25 : baseFov; view.visible = !on; if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } },
     setFov(f) { baseFov = f; },
     // Chất lượng: low/medium/high đặt cố định độ phân giải và tầm nhìn; auto = tự hạ khi FPS thấp (main.js).
@@ -371,7 +460,17 @@ export function createRenderer(canvas, { low }) {
       level?.traverse((o) => { if (o.userData.decor) o.visible = q === 'high'; });
       resize();
     },
-    muzzle(melee, crouch = false) { if (melee) swingUntil = performance.now() + 200; else { flashUntil = performance.now() + 60; recoilUntil = performance.now() + 120; recoilAmt = crouch ? C.CROUCH_SPREAD : 1; } },
+    muzzle(melee, crouch = false) {
+      const now = performance.now();
+      if (melee) { if (weaponShown === 'knife') stabUntil = now + 200; else swingUntil = now + 200; return; }
+      flashUntil = now + 60; recoilUntil = now + 120; recoilAmt = crouch ? C.CROUCH_SPREAD : 1;
+      // vỏ đạn văng sang phải + khói ở nòng (toạ độ thế giới)
+      const port = camera.localToWorld(tmpV.set(view.position.x + 0.03, view.position.y + 0.03, view.position.z - 0.05));
+      const right = tmpR.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      pool.spawn({ kind: 'shell', x: port.x, y: port.y, z: port.z, vx: right.x * 2, vy: 1.5, vz: right.z * 2 });
+      const tip = flash.getWorldPosition(tmpV);
+      pool.spawn({ kind: 'smoke', x: tip.x, y: tip.y, z: tip.z, vy: 0.2 });
+    },
     // Hết đạn: súng văng khỏi tay (bay xuống dưới, xoay) rồi mất.
     throwWeapon(id) {
       const src = vm[id];
@@ -384,6 +483,8 @@ export function createRenderer(canvas, { low }) {
     // Lắc súng khi đi: amount 0..1 theo tốc độ chạy
     bob(amount, dt) { bobAmt += (amount - bobAmt) * Math.min(1, dt * 10); bobPhase += dt * 11 * bobAmt; },
     get flashing() { return flash.visible; },
+    // hạt hiệu ứng đang sống theo loại + model súng đang cầm (cho test)
+    get fxInfo() { const n = { shell: 0, smoke: 0, spark: 0 }; for (const o of pool.items) n[o.kind]++; return { ...n, total: pool.items.length, max: pool.max, thrown: thrown.length, viewModel: !!vm[weaponShown]?.children[0]?.children.length }; },
     get pixelRatio() { return pixelRatio; },
     lowerResolution() {
       if (pixelRatio <= 0.5) return false;
@@ -397,16 +498,31 @@ export function createRenderer(canvas, { low }) {
       flash.visible = now < flashUntil;
       const rk = now < recoilUntil ? ((recoilUntil - now) / 120) * recoilAmt : 0; // giật khi bắn (ngồi giật ít hơn)
       lowAmt += ((crouch ? 1 : 0) - lowAmt) * 0.2; // ngồi: hạ súng thấp
-      view.rotation.x = (now < swingUntil ? -0.8 * Math.sin(((swingUntil - now) / 200) * Math.PI) : 0) + rk * 0.12;
-      view.position.set(0.28 + Math.cos(bobPhase) * 0.012 * bobAmt, -0.26 - lowAmt * 0.05 + Math.abs(Math.sin(bobPhase)) * 0.018 * bobAmt, -0.5 + rk * 0.05);
+      const draw = Math.max(0, 1 - (now - drawAt) / 250) ** 2; // rút vũ khí: từ dưới đưa lên
+      const stab = now < stabUntil ? Math.sin(((stabUntil - now) / 200) * Math.PI) : 0; // đâm dao: đẩy thẳng ra trước
+      const breath = Math.sin(now / 900) * 0.004 * (1 - bobAmt); // thở nhẹ khi đứng yên
+      view.rotation.x = (now < swingUntil ? -0.8 * Math.sin(((swingUntil - now) / 200) * Math.PI) : 0) + rk * 0.12 - draw * 0.7;
+      view.position.set(0.28 + Math.cos(bobPhase) * 0.012 * bobAmt, -0.26 - lowAmt * 0.05 + Math.abs(Math.sin(bobPhase)) * 0.018 * bobAmt + breath - draw * 0.25, -0.5 + rk * 0.05 - stab * 0.18);
       for (let i = thrown.length - 1; i >= 0; i--) {
         const g = thrown[i], k = (now - g.userData.t0) / 500;
         if (k >= 1) { camera.remove(g); thrown.splice(i, 1); continue; }
         g.position.set(0.28 + k * 0.25, -0.26 - k * k * 0.9, -0.5 - k * 0.2);
         g.rotation.set(-k * 2.5, k * 1.2, -k * 2);
       }
+      // hạt hiệu ứng
+      pool.update(Math.min(0.05, (now - (lastFx || now)) / 1000)); lastFx = now;
+      pool.items.forEach((o, i) => {
+        const [col, sx, sy, sz] = FX_LOOK[o.kind], k = o.age / o.life, grow = o.kind === 'smoke' ? 1 + k * 1.5 : 1 - (o.kind === 'spark' ? k : 0);
+        tmpQ.setFromAxisAngle(tmpR.set(1, 1, 0).normalize(), o.age * 12);
+        fxMesh.setMatrixAt(i, tmpM.compose(tmpV.set(o.x, o.y, o.z), tmpQ, tmpS.set(sx * grow, sy * grow, sz * grow)));
+        fxMesh.setColorAt(i, fxColor.setHex(col).multiplyScalar(o.kind === 'smoke' ? 1 - k * 0.6 : 1));
+      });
+      fxMesh.count = pool.items.length;
+      fxMesh.instanceMatrix.needsUpdate = true;
+      if (fxMesh.instanceColor) fxMesh.instanceColor.needsUpdate = true;
       if (decorOn) for (const f of fans) f.rotation.z = now / 400;
-      for (const it of itemGroup.children) it.rotation.y = now / 600;
+      const pulse = 0.85 + Math.sin(now / 300) * 0.15;
+      for (const it of itemGroup.children) { it.rotation.y = now / 600; for (const c of it.children) if (c.userData.glow) c.scale.setScalar(pulse * 0.7); }
       for (let i = tracers.length - 1; i >= 0; i--) if (tracers[i].userData.until < now) { fx.remove(tracers[i]); tracers[i].geometry.dispose(); tracers.splice(i, 1); }
       camera.position.set(pos.x, pos.y + eyeHeight, pos.z);
       camera.rotation.set(pitch, yaw, 0);

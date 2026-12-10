@@ -113,6 +113,7 @@ const lobby = createLobby({
     return new Promise((resolve, reject) => {
       pendingEnter = { resolve, reject };
       net.join(r.id, name, password, device, lobby.choice);
+      renderer.setHands(lobby.choice.color);
     });
   },
 });
@@ -238,6 +239,7 @@ function frame(now) {
   if (!w.zoom) look.alt = false;
   hud.actions(canPick, w, zoomed, device);
   renderer.zoom(zoomed);
+  $("#scope").hidden = !zoomed; // khung ống ngắm (chỉ súng có zoom: bắn tỉa)
   if (snaps.length) renderer.setPlayers((lastOthers = others(now)));
   // Bước chân: của mình (bên tai) và người khác ở gần (âm thanh 3D); súng lắc theo tốc độ chạy.
   const moved = alive && prev ? Math.hypot(body.x - prev.x, body.z - prev.z) : 0;
@@ -301,6 +303,7 @@ if (TEST) {
     get pitch() { return look.pitch; },
     get onGround() { return body?.onGround ?? false; },
     get players() { return (lastState?.players ?? []).map((p) => ({ id: p.id, name: p.name, bot: p.bot, x: p.x, y: p.y, z: p.z, alive: p.alive, hp: p.hp, weapon: p.weapon, kills: p.kills, deaths: p.deaths, crouch: p.crouch, character: p.character, color: p.color })); },
+    get fx() { return renderer.fxInfo; },
     get avatars() { return renderer.avatarInfo; }, // người khác: có model không, đang vẽ model hay hình khối, hoạt ảnh nền
     get connected() { return net.connected; },
     get ping() { return net.ping; },
