@@ -9,10 +9,10 @@ const cache = new WeakMap();
 const supported = (map, x, y, z) => y === 0 || collides(map, x, y - 0.05, z);
 const yawTo = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
 
-// Đi bộ từ a tới b (chạy thẳng, không nhảy) có tới nơi không.
-function walkable(map, a, b) {
+// Đi bộ từ a tới b (chạy thẳng; jump: nhảy ở bước đầu, v3 để lên thùng nhỏ) có tới nơi không.
+function walkable(map, a, b, jump = false) {
   const dist = Math.hypot(b.x - a.x, b.z - a.z);
-  if (Math.abs(a.y - b.y) < 0.01) { // cùng độ cao: dò dọc đoạn thẳng, nhanh hơn mô phỏng
+  if (!jump && Math.abs(a.y - b.y) < 0.01) { // cùng độ cao: dò dọc đoạn thẳng, nhanh hơn mô phỏng
     let ok = true;
     for (let s = 0.2; s < dist && ok; s += 0.2) {
       const x = a.x + ((b.x - a.x) * s) / dist, z = a.z + ((b.z - a.z) * s) / dist;
@@ -23,7 +23,7 @@ function walkable(map, a, b) {
   const body = Object.assign(newBody(a), { onGround: true });
   const dt = 1 / C.TICK_RATE, max = Math.ceil((dist / C.RUN_SPEED) * C.TICK_RATE) * 2 + 20;
   for (let i = 0; i < max; i++) {
-    stepBody(map, body, { move: [0, 1], yaw: yawTo(body, b) }, dt);
+    stepBody(map, body, { move: [0, 1], yaw: yawTo(body, b), jump: jump && i === 0 }, dt);
     if (body.y < Math.min(a.y, b.y) - 0.6) return false; // rơi xuống thấp hơn đích
     if (body.onGround && Math.hypot(b.x - body.x, b.z - body.z) < 0.3 && Math.abs(body.y - b.y) < 0.35) return true;
   }
@@ -44,17 +44,18 @@ export function buildNav(map) {
       at.set(`${x},${z}`, list);
     }
   }
-  const edges = nodes.map(() => []);
+  const edges = nodes.map(() => []), jumps = new Set(); // jumps: "i,j" = cạnh phải nhảy mới lên được
   nodes.forEach((a, i) => {
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       for (const j of at.get(`${a.x + dx * GRID},${a.z + dz * GRID}`) ?? []) {
         const b = nodes[j];
         if (b.y - a.y > 1.5) continue; // 2m ngang không leo cao hơn thế (cầu thang dốc 0.5)
         if (walkable(map, a, b)) edges[i].push(j);
+        else if (b.y - a.y > C.STEP_HEIGHT && walkable(map, a, b, true)) { edges[i].push(j); jumps.add(`${i},${j}`); }
       }
     }
   });
-  nav = { nodes, edges };
+  nav = { nodes, edges, jumps };
   cache.set(map, nav);
   return nav;
 }

@@ -3,7 +3,9 @@ export const C = {
   TICK_RATE: 30,          // lần/giây
   RUN_SPEED: 7,           // m/s
   WALK_SPEED: 3,          // m/s
-  JUMP_SPEED: 5,          // m/s
+  JUMP_SPEED: 6.9,        // m/s → nhảy cao v²/2g ≈ 1.32 m (v3: ≥ 1.3 m để lên thùng nhỏ)
+  CRATE_SMALL_H: [1.0, 1.2], // v3: thùng nhỏ nhảy lên được
+  CRATE_LARGE_MIN_H: 1.6,    // v3: thùng lớn cao hơn mức này, không nhảy lên được
   GRAVITY: 18,            // m/s²
   PLAYER_RADIUS: 0.4,     // nửa bề ngang hộp va chạm của người chơi (m)
   PLAYER_HEIGHT: 1.8,     // m

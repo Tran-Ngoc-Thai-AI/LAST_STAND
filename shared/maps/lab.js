@@ -18,8 +18,10 @@ for (const s of [-1, 1]) {
   }
 }
 
-// v2: thùng / tường thấp cao 1.1m để ngồi nấp (kho giữa và hành lang bao)
-for (const [x, z, w, d] of [[-4, 1, 0.8, 2], [4, -1, 0.8, 2], [-20, 35, 2.5, 0.8], [20, -35, 2.5, 0.8], [35, -6, 3, 0.8], [-35, 6, 3, 0.8]]) add('crate', x, 0, z, w, 1.1, d);
+// v2: thùng / tường thấp cao 1.1m để ngồi nấp (kho giữa và hành lang bao). v3: là thùng nhỏ, nhảy lên được.
+// Loại thùng (v3): crate_small cao 1.0–1.2m (nhảy lên đứng được), crate_large cao > 1.6m (không nhảy lên được).
+// v3: 2 thùng ở (±20, ∓35) từng nằm chồng trong thùng lớn → dời ra x = ±26
+for (const [x, z, w, d] of [[-4, 1, 0.8, 2], [4, -1, 0.8, 2], [-26, 35, 2.5, 0.8], [26, -35, 2.5, 0.8], [35, -6, 3, 0.8], [-35, 6, 3, 0.8]]) add('crate_small', x, 0, z, w, 1.1, d);
 
 // Kho lớn ở giữa 20×20, mỗi cạnh có cửa rộng 4m
 for (const s of [-1, 1]) {
@@ -29,8 +31,10 @@ for (const s of [-1, 1]) {
     add('wall', s * 10, 0, mid, 0.6, 6, len);
   }
 }
-add('crate', -5, 0, -5, 2, 2, 2); add('crate', 5, 0, 5, 2, 2, 2); add('crate', 5, 2, 5, 1.5, 1.5, 1.5);
-add('crate', -6, 0, 6, 1.5, 1.5, 1.5); add('crate', 6, 0, -6, 1.5, 1.5, 1.5);
+// v3: thùng lớn cao 2.6m: đứng trên thùng nhỏ (1.2m) nhảy 1.32m cũng không với tới nóc
+add('crate_large', -5, 0, -5, 2, 2.6, 2); add('crate_large', 5, 0, 5, 2, 2.6, 2); add('crate_large', 5, 2.6, 5, 1.5, 1.7, 1.5);
+// v3: 2 thùng 1.5m (không thuộc loại nào, nhảy không tới) → thùng nhỏ 1.2m
+add('crate_small', -6, 0, 6, 1.5, 1.2, 1.5); add('crate_small', 6, 0, -6, 1.5, 1.2, 1.5);
 
 // Hai tòa 2 tầng (sàn tầng 2 cao 3m) có cầu thang; tòa thứ hai đối xứng qua tâm map.
 function building(s) {
@@ -50,8 +54,8 @@ building(1); building(-1);
 // Thùng hàng ngoài trời
 for (const [x, z, stack] of [[-14, 16, 1], [14, -16, 1], [16, 4, 0], [-16, -4, 0], [0, 22, 1], [0, -22, 0], [24, -24, 1], [-24, 24, 0],
   [35, 20, 0], [-35, -20, 0], [20, -35, 1], [-20, 35, 0]]) {
-  add('crate', x, 0, z, 2, 2, 2);
-  if (stack) add('crate', x, 2, z, 1.5, 1.5, 1.5);
+  add('crate_large', x, 0, z, 2, 2.6, 2);
+  if (stack) add('crate_large', x, 2.6, z, 1.5, 1.7, 1.5);
 }
 
 export default {

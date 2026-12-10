@@ -111,7 +111,12 @@ export class Bot {
     while (this.k < this.path.length) {
       const w = nodes[this.path[this.k]];
       if (Math.hypot(w.x - b.x, w.z - b.z) < 0.6 && Math.abs(w.y - b.y) < 1) this.k++;
-      else return yawTo(b, w);
+      else {
+        // cạnh nhảy (lên thùng nhỏ): đến sát mép thì nhảy
+        const from = this.path[this.k - 1];
+        this.jumpNow = from != null && this.nav.jumps?.has(`${from},${this.path[this.k]}`) && b.onGround && w.y - b.y > C.STEP_HEIGHT && Math.hypot(w.x - b.x, w.z - b.z) < 2.1; // cạnh dài 2m (lưới), bị mép thùng chặn ở ~1.6m
+        return yawTo(b, w);
+      }
     }
     if (Math.hypot(this.goal.x - b.x, this.goal.z - b.z) < 0.3) { this.goal = null; this.path = null; return null; }
     return yawTo(b, this.goal);
@@ -159,7 +164,7 @@ export class Bot {
       }
     } else {
       const yaw = this.steer(p);
-      if (yaw != null) { msg.yaw = yaw; msg.move = [0, 1]; }
+      if (yaw != null) { msg.yaw = yaw; msg.move = [0, 1]; msg.jump = !!this.jumpNow; this.jumpNow = false; }
     }
 
     if (now < this.backUntil) msg.move = [this.strafe, -1]; // vừa kẹt: lùi chéo ra khỏi góc tường

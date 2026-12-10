@@ -107,6 +107,7 @@ Ghi chú Phase 15:
 | 17 | ✅ Xong | 2026-12-10 | 134/134 | Chrome DevTools MCP: P/A/T/D PASS (5 bước) | P 120, A 33,4, T 120, D 120 |
 | 18 | ✅ Xong | 2026-12-10 | 141/141 | Chrome DevTools MCP: P/A/T/D PASS (5 bước, A sửa 1 vòng) | P 119,9, A 26,8, T 120, D 120 |
 | 19 | ✅ Xong | 2026-12-10 | 148/148 | Chrome DevTools MCP: D/P/A/T PASS (4 bước) | P 119,9, A 62,8, T 120 |
+| 20 | ✅ Xong | 2026-12-10 | 154/154 | Chrome DevTools MCP: D/P PASS (3 bước) | P 120 |
 
 **Mốc v3 (Phase 16):** FPS phòng 10 nhân vật D 61 (cửa sổ trên màn 60 Hz), P 120, A 62, T 120. Tải tới sảnh 484 KB, sảnh 191 ms (local). Model lần đầu ~1,7 MB (Phase 14), sau đó lấy từ cache 1 năm.
 
@@ -142,6 +143,8 @@ Ghi chú Phase 19 — bỏ xà beng + giáp, 6 súng mới (CC0 Quaternius), h�
 - `combat.test.js` 2 chỗ "vũ khí mặc định là xà beng hoặc dao" → **sửa**: luôn là dao. "Xà beng đánh trúng trong tầm…" → **sửa** thành cùng luật với dao (tầm 1,5 m).
 - `bots.test.js`, `phase7-limits.test.js`: tham số tên vũ khí `'crowbar'` → `'knife'` trong `damage()` (chỉ là nhãn).
 - `weapons-assets.test.js`: `CODE_BUILT = ['crowbar']` → `[]` (không còn vũ khí dựng bằng code).
+
+Ghi chú Phase 20 — nhảy 6.9 m/s (≈ 1,32 m); thùng `crate_small` (1,1–1,2 m, nhảy lên được) / `crate_large` (2,6 m, chồng 1,7 m); bot có cạnh nhảy trong mạng đường đi. **Nguyên nhân gốc 2 lỗi map do test phát hiện:** 2 thùng nấp ở (±20, ∓35) nằm chồng trong thùng lớn (dời ra x = ±26); cú nhảy mới từ nóc thùng nhỏ với tới nóc thùng 2 m (nâng thùng lớn lên 2,6 m). Không sửa / xóa test cũ.
 
 ## v1
 

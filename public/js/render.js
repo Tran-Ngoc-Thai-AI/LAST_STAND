@@ -138,7 +138,7 @@ export function createRenderer(canvas, { low }) {
   scene.add(sun);
   const texs = {};
   const mats = {};
-  const mat = (type) => (mats[type] ||= new THREE.MeshLambertMaterial({ color: COLORS[type] ?? 0x888888, map: (texs[TEX_OF[type] ?? 'concrete'] ||= TEX[TEX_OF[type] ?? 'concrete']()) }));
+  const mat = (t) => { const type = t.startsWith('crate') ? 'crate' : t; return (mats[type] ||= new THREE.MeshLambertMaterial({ color: COLORS[type] ?? 0x888888, map: (texs[TEX_OF[type] ?? 'concrete'] ||= TEX[TEX_OF[type] ?? 'concrete']()) })); }; // crate_small / crate_large dùng chung gỗ
   let level = null, models = null;
   const avatars = new Map();
   scene.add(camera);
