@@ -107,3 +107,36 @@ test('bot vừa ngồi vừa di chuyển, đi qua đúng game.input (trận gi�
   }
   assert.ok(crouchMoves > 0, 'có bot vừa ngồi vừa đi');
 });
+
+test('v3 bổ sung: đang ngồi bấm NHẢY → đứng dậy rồi nhảy (lên được thùng nhỏ); có trần thấp thì không nhảy', async () => {
+  const { stepBody: step, newBody: nb, collides: col } = await import('../../shared/physics.js');
+  const { MAPS: M } = await import('../../shared/maps/index.js');
+  const dt = 1 / C.TICK_RATE;
+  const run = (map, body, input, n) => { for (let i = 0; i < n; i++) step(map, body, i === 0 ? input : { ...input, jump: false }, dt); return body; };
+  // chỗ thoáng: ngồi hẳn rồi nhảy → đứng dậy ngay, cao tối đa ≈ 1.32 m
+  const open = { id: 'o', boxes: [], bounds: { minX: -9, maxX: 9, minZ: -9, maxZ: 9 }, spawns: [], items: [] };
+  const b = run(open, nb({ x: 0, y: 0, z: 0 }), { move: [0, 0], yaw: 0, crouch: true }, 30);
+  assert.ok(b.crouch);
+  step(open, b, { move: [0, 0], yaw: 0, crouch: false, jump: true }, dt); // client chế độ bật-tắt đã tắt NGỒI khi nhảy
+  assert.ok(!b.crouch && b.h === C.PLAYER_HEIGHT && b.vy > 0);
+  let top = 0; for (let i = 0; i < 60; i++) { step(open, b, { move: [0, 0], yaw: 0, crouch: false }, dt); top = Math.max(top, b.y); }
+  const st = nb({ x: 0, y: 0, z: 0 }); st.onGround = true; step(open, st, { move: [0, 0], yaw: 0, jump: true }, dt);
+  let top2 = 0; for (let i = 0; i < 60; i++) { step(open, st, { move: [0, 0], yaw: 0 }, dt); top2 = Math.max(top2, st.y); }
+  assert.ok(Math.abs(top - top2) < 1e-9, `ngồi-nhảy cao ${top}, đứng-nhảy ${top2}`); // cao bằng nhảy lúc đứng
+  // chỗ thoáng + vẫn giữ crouch trong input lúc bấm nhảy (bấm cùng lúc) → vẫn nhảy
+  const b2 = run(open, nb({ x: 0, y: 0, z: 0 }), { move: [0, 0], yaw: 0, crouch: true }, 30);
+  step(open, b2, { move: [0, 0], yaw: 0, crouch: true, jump: true }, dt);
+  assert.ok(b2.vy > 0);
+  // trần thấp 1.3 m ở mọi chỗ lối chui map lab: ngồi bấm nhảy → không nhảy, không kẹt vào trần
+  for (const s of [1, -1]) {
+    const c = run(M.lab, nb({ x: s * 4, y: 0, z: s * 31 }), { move: [0, 0], yaw: 0, crouch: true }, 30);
+    for (let i = 0; i < 20; i++) step(M.lab, c, { move: [0, 0], yaw: 0, crouch: true, jump: true }, dt);
+    assert.ok(c.y === 0 && c.crouch && !col(M.lab, c.x, c.y, c.z, c.h), `s=${s} y=${c.y}`);
+  }
+  // ngồi cạnh thùng nhỏ, bấm NHẢY + chạy tới → đứng được trên thùng
+  const box = M.lab.boxes.find((x) => x.type === 'crate_small' && x.x === -6);
+  const d = run(M.lab, nb({ x: -4.4, y: 0, z: 6 }), { move: [0, 0], yaw: Math.PI / 2, crouch: true }, 30);
+  let on = false;
+  for (let i = 0; i < 1.5 * C.TICK_RATE && !on; i++) { step(M.lab, d, { move: [0, 1], yaw: Math.PI / 2, crouch: false, jump: i === 0 }, dt); on = d.onGround && Math.abs(d.y - (box.y + box.h)) < 1e-6; }
+  assert.ok(on, 'đứng được trên thùng nhỏ');
+});

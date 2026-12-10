@@ -83,7 +83,10 @@ function stepPosture(map, body, wantCrouch, dt) {
 export function stepBody(map, body, input, dt) {
   stepPosture(map, body, input.crouch, dt);
   const [vx, vz] = wishVelocity(input.move || [0, 0], Number(input.yaw) || 0, body.crouch ? C.CROUCH_SPEED : C.RUN_SPEED);
-  if (input.jump && body.onGround && !body.crouch) { body.vy = C.JUMP_SPEED; body.onGround = false; }
+  // v3: đang ngồi mà nhảy → đứng dậy ngay rồi nhảy, trừ khi trên đầu có trần thấp (đứng thẳng sẽ đụng)
+  if (input.jump && body.onGround && (!body.crouch || !collides(map, body.x, body.y, body.z, H))) {
+    body.crouch = false; body.h = H; body.vy = C.JUMP_SPEED; body.onGround = false;
+  }
   body.vy = Math.max(body.vy - C.GRAVITY * dt, -40);
   const n = Math.max(1, Math.ceil((Math.max(Math.abs(vx), Math.abs(vz)) * dt) / 0.2));
   for (let i = 0; i < n; i++) {

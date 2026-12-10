@@ -237,6 +237,7 @@ function frame(now) {
     const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, crouch: look.crouch, fire: firing, alt: zoomed, pick: look.pickQueued, view: viewTick };
     look.jumpQueued = false; look.pickQueued = false; look.fireTap = false;
     stepBody(map, body, inp, DT);
+    if (inp.jump && inp.crouch && !body.crouch && settings.crouchMode === 'toggle') look.crouch = false; // nhảy từ tư thế ngồi: tắt NGỒI để không ngồi lại giữa không
     pending.push(inp);
     if (pending.length > 90) pending.shift();
     net.send({ t: 'input', ...inp });

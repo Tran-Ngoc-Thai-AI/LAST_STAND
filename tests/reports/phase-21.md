@@ -19,3 +19,16 @@
 
 ## Nghiệm thu tay
 Link: `http://192.168.1.2:3000/?debug=1` (cùng Wi-Fi). Kết quả: _chờ người dùng_.
+
+## Lỗi sửa trong nghiệm thu (vòng 1)
+**Yêu cầu:** đang ngồi mà bấm NHẢY → tự đứng dậy rồi nhảy luôn nếu phía trên không có trần thấp; có trần thì không nhảy.
+**Nguyên nhân gốc:** (1) `shared/physics.js` chặn nhảy bằng `!body.crouch` (luật v2 "ngồi thì không nhảy"); (2) NGỒI chế độ bật-tắt vẫn gửi `crouch: true` sau khi nhảy, nên dù có cho nhảy thì tick sau lại ngồi xuống giữa không.
+**Sửa:** nhảy khi đang ngồi → nếu đứng thẳng không đụng trần (`collides` với chiều cao đứng) thì đứng dậy ngay (cao 1,8 m) và nhảy; client chế độ bật-tắt tự tắt NGỒI khi cú nhảy đó xảy ra. Chế độ Giữ (PC giữ Ctrl/C): vẫn giữ phím thì lúc đang bay sẽ ngồi lại (nhảy co chân), thả ra là đứng.
+
+| # | Thiết bị | Kết quả |
+|---|---|---|
+| 21.1 | D, P | **PASS.** Ngồi → NHẢY: cao 1,21 m, sau đó đứng, NGỒI tắt |
+| 21.2 | D, P | **PASS.** Lên thùng nhỏ y = 1,2 (ảnh `img/phase-21-D-crouchjump.jpeg`, `img/phase-21-P-crouchjump.jpeg`) |
+| 21.3 | D, P | **PASS.** Dưới trần 1,3 m: y = 0, vẫn ngồi |
+
+`npm test`: 155/155. (Lần chạy đầu trượt load test 60 giây vì trang game 10 nhân vật vẫn chạy trong Chrome làm client giả thiếu CPU — 1.355 trạng thái < 1.500, server vẫn đủ tick, tick lâu nhất 5,9 ms; đóng trang, chạy lại xanh.)

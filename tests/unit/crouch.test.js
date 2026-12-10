@@ -53,7 +53,7 @@ test('ngồi sau thùng cao 1.1m → bắn từ phía bên kia không trúng; đ
   assert.ok(shoot(1.6), 'đứng dậy: trúng đầu');
 });
 
-test('thả nút dưới trần thấp → vẫn ngồi; đi ra khỏi chỗ thấp → tự đứng; ngồi thì không nhảy', () => {
+test('thả nút dưới trần thấp → vẫn ngồi; đi ra khỏi chỗ thấp → tự đứng; ngồi dưới trần thì không nhảy, chỗ thoáng thì đứng dậy nhảy (v3)', () => {
   const map = arena([{ type: 'wall', x: 0, y: 1.3, z: 0, w: 4, h: 1, d: 4 }]); // trần thấp 1.3m phủ x,z ∈ [-2, 2]
   const body = newBody({ x: 0, y: 0, z: 0 });
   settle(map, body, { move: [0, 0], yaw: 0, crouch: true });
@@ -66,8 +66,11 @@ test('thả nút dưới trần thấp → vẫn ngồi; đi ra khỏi chỗ th�
   assert.equal(body.crouch, false, 'ra chỗ thoáng: tự đứng');
   assert.ok(Math.abs(body.h - C.PLAYER_HEIGHT) < 1e-9);
   const b2 = settle(arena(), newBody({ x: 0, y: 0, z: 0 }), { move: [0, 0], yaw: 0, crouch: true });
+  const under = settle(map, newBody({ x: 0, y: 0, z: 0 }), { move: [0, 0], yaw: 0, crouch: true }); // v3: dưới trần thấp → không nhảy
+  stepBody(map, under, { move: [0, 0], yaw: 0, crouch: true, jump: true }, DT);
+  assert.ok(under.vy <= 0 && under.crouch, 'dưới trần: ngồi không nhảy được');
   stepBody(arena(), b2, { move: [0, 0], yaw: 0, crouch: true, jump: true }, DT);
-  assert.equal(b2.vy <= 0, true, 'ngồi không nhảy được');
+  assert.ok(b2.vy > 0 && !b2.crouch, 'v3: chỗ thoáng: đứng dậy và nhảy');
 });
 
 test('lối chui thấp ở map lab: đứng không qua được, ngồi qua được', () => {

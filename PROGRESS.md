@@ -147,6 +147,8 @@ Ghi chú Phase 19 — bỏ xà beng + giáp, 6 súng mới (CC0 Quaternius), h�
 
 Ghi chú Phase 20 — nhảy 6.9 m/s (≈ 1,32 m); thùng `crate_small` (1,1–1,2 m, nhảy lên được) / `crate_large` (2,6 m, chồng 1,7 m); bot có cạnh nhảy trong mạng đường đi. **Nguyên nhân gốc 2 lỗi map do test phát hiện:** 2 thùng nấp ở (±20, ∓35) nằm chồng trong thùng lớn (dời ra x = ±26); cú nhảy mới từ nóc thùng nhỏ với tới nóc thùng 2 m (nâng thùng lớn lên 2,6 m). Không sửa / xóa test cũ.
 
+Ghi chú Phase 21 (vòng nghiệm thu 1) — bổ sung: đang ngồi bấm NHẢY → đứng dậy rồi nhảy nếu không có trần thấp; có trần thì không nhảy. **Nguyên nhân gốc:** `stepBody` chặn nhảy bằng `!body.crouch`; NGỒI bật-tắt vẫn gửi `crouch: true` sau khi nhảy. **Test cũ cập nhật vì v3 đổi luật:** `crouch.test.js` "thả nút dưới trần thấp… ngồi thì không nhảy" → câu cuối "ngồi không nhảy được" ở chỗ thoáng đổi thành "đứng dậy và nhảy", thêm kiểm dưới trần thấp vẫn không nhảy. Test mới trong `phase18-touch.test.js`.
+
 ## v1
 
 Ghi chú Phase 3: test trình duyệt lần đầu FAIL bước 3.3 (thời gian chết 5.82 giây > 5.6). Nguyên nhân: server đếm giờ trận theo số tick, mà `setInterval(33.3ms)` trên Windows chạy ~37–39ms một lần, nên giờ trận chậm hơn giờ thật ~15% (hồi sinh, bất tử, hồi vật phẩm đều chậm; server cũng xử lý di chuyển chậm hơn client dự đoán). Đã sửa `server/index.js`: vòng tick chạy bù theo đồng hồ thật; thêm `tests/integration/tick-rate.test.js` (không có bản sửa thì test báo 54 tick thay vì 60 trong 2 giây). Chạy lại: 5.00 giây.
