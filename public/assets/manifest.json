@@ -7,6 +7,7 @@
       "tint": "Swat",
       "triangles": 8794,
       "bytes": 800100,
+      "v": "a03a627ea8",
       "source": "https://quaternius.com/packs/ultimatemodularcharacters.html (Ultimate Modular Men Pack, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -17,6 +18,7 @@
       "tint": "SciFi_Main",
       "triangles": 10558,
       "bytes": 1006464,
+      "v": "319fbefea9",
       "source": "https://quaternius.com/packs/ultimatemodularcharacters.html (Ultimate Modular Men Pack, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -27,6 +29,7 @@
       "tint": "Suit",
       "triangles": 7674,
       "bytes": 766232,
+      "v": "bcc3921184",
       "source": "https://quaternius.com/packs/ultimatemodularcharacters.html (Ultimate Modular Men Pack, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -37,6 +40,7 @@
       "tint": "Worker_Vest",
       "triangles": 5240,
       "bytes": 527856,
+      "v": "64344e2cd5",
       "source": "https://quaternius.com/packs/ultimatemodularcharacters.html (Ultimate Modular Men Pack, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -47,6 +51,7 @@
       "tint": "LightBrown",
       "triangles": 5776,
       "bytes": 589888,
+      "v": "7d3208bbfc",
       "source": "https://quaternius.com/packs/ultimatemodularcharacters.html (Ultimate Modular Men Pack, Quaternius)",
       "license": "CC0 1.0"
     }
@@ -59,6 +64,7 @@
       "file": "weapons/knife-view.glb",
       "triangles": 450,
       "bytes": 28056,
+      "v": "c6e1ad155b",
       "source": "https://poly.pizza/m/N9bfPFP1hr (Knife, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -69,6 +75,7 @@
       "file": "weapons/knife-world.glb",
       "triangles": 450,
       "bytes": 28056,
+      "v": "c6e1ad155b",
       "source": "https://poly.pizza/m/N9bfPFP1hr (Knife, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -79,6 +86,7 @@
       "file": "weapons/pistol-view.glb",
       "triangles": 1878,
       "bytes": 95480,
+      "v": "41f878c2b7",
       "source": "https://poly.pizza/m/52kQzphmeF (Pistol, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -89,6 +97,7 @@
       "file": "weapons/pistol-world.glb",
       "triangles": 672,
       "bytes": 42852,
+      "v": "79a8b84eb3",
       "source": "https://poly.pizza/m/52kQzphmeF (Pistol, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -99,6 +108,7 @@
       "file": "weapons/revolver-view.glb",
       "triangles": 1046,
       "bytes": 57688,
+      "v": "c7e4827fe5",
       "source": "https://poly.pizza/m/E7IaG9TptR (Revolver, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -109,6 +119,7 @@
       "file": "weapons/revolver-world.glb",
       "triangles": 762,
       "bytes": 34656,
+      "v": "802797420d",
       "source": "https://poly.pizza/m/E7IaG9TptR (Revolver, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -119,6 +130,7 @@
       "file": "weapons/shotgun-view.glb",
       "triangles": 978,
       "bytes": 54708,
+      "v": "3d0994a923",
       "source": "https://poly.pizza/m/ZmPTnh7njL (Shotgun, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -129,6 +141,7 @@
       "file": "weapons/shotgun-world.glb",
       "triangles": 660,
       "bytes": 33580,
+      "v": "60ad612801",
       "source": "https://poly.pizza/m/ZmPTnh7njL (Shotgun, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -139,6 +152,7 @@
       "file": "weapons/smg-view.glb",
       "triangles": 1374,
       "bytes": 70336,
+      "v": "83423417bb",
       "source": "https://poly.pizza/m/7ehatxr7FY (Submachine Gun, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -149,6 +163,7 @@
       "file": "weapons/smg-world.glb",
       "triangles": 691,
       "bytes": 38580,
+      "v": "95be097ebc",
       "source": "https://poly.pizza/m/7ehatxr7FY (Submachine Gun, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -159,6 +174,7 @@
       "file": "weapons/sniper-view.glb",
       "triangles": 1382,
       "bytes": 75884,
+      "v": "813addffcd",
       "source": "https://poly.pizza/m/ASOMZIErq3 (Sniper Rifle, Quaternius)",
       "license": "CC0 1.0"
     },
@@ -169,6 +185,7 @@
       "file": "weapons/sniper-world.glb",
       "triangles": 622,
       "bytes": 38572,
+      "v": "9e2ad7f181",
       "source": "https://poly.pizza/m/ASOMZIErq3 (Sniper Rifle, Quaternius)",
       "license": "CC0 1.0"
     }
@@ -188,6 +205,7 @@
         "death": "Death"
       },
       "bytes": 320232,
+      "v": "dff110da74",
       "source": "https://quaternius.com/packs/ultimatemodularcharacters.html (Ultimate Modular Men Pack, Quaternius)",
       "license": "CC0 1.0"
     }

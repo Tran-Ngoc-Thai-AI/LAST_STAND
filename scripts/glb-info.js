@@ -1,6 +1,7 @@
 // Đọc file .glb / .gltf (không thư viện ngoài): số tam giác, đỉnh, texture, vật liệu, hoạt ảnh, dung lượng.
 // Dùng: node scripts/glb-info.js <file...>   (in JSON). Test dùng lại hàm gltfInfo.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -123,3 +124,6 @@ export function toGlb(json, buffers) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   for (const f of process.argv.slice(2)) console.log(JSON.stringify(gltfInfo(f)));
 }
+
+// Mã phiên bản theo nội dung file: bộ nạp gắn ?v=<mã> nên server cho cache dài hạn mà sửa file vẫn không dính bản cũ.
+export const fileVersion = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 10);

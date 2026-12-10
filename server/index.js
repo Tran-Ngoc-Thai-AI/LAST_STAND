@@ -31,6 +31,8 @@ function serveStatic(req, res, pathname) {
     fs.readFile(file, (err, data) => {
       if (err) { res.writeHead(404); res.end('Not found'); return; }
       const ext = path.extname(file), headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding' };
+      // model có mã phiên bản (?v=, lấy từ manifest) → cache 1 năm; manifest và file khác vẫn hỏi lại server mỗi lần
+      if (prefix === '/' && rel.startsWith('assets/') && /[?&]v=/.test(req.url)) headers['Cache-Control'] = 'public, max-age=31536000, immutable';
       // Nén gzip (three.js 2.1MB → ~0.5MB) để sảnh hiện nhanh trên 4G. Cache theo nội dung nên sửa file vẫn đúng.
       if (GZIP.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
         let c = gzCache.get(file);

@@ -155,7 +155,23 @@ az group delete --name last-stand-rg --yes
 
 Lệnh này xóa resource group cùng plan và web app bên trong, không lấy lại được. Muốn chơi lại thì làm lại từ mục 1.
 
+### 8. Quay về v1.0 (nếu v2 lỗi nặng trên Azure)
+
+Lịch sử git và tag `v1.0` giữ nguyên, nên chỉ cần deploy lại đúng bản đó:
+
+```bash
+git checkout v1.0
+npm run zip        # zip của v1.0
+az webapp deploy --resource-group last-stand-rg --name last-stand-7k3q \
+  --src-path last-stand.zip --type zip
+git checkout main  # quay lại nhánh đang làm
+```
+
+Kiểm tra `/health` trả `ok`. Mọi phòng bị xóa như mỗi lần deploy. Sửa xong v2 thì deploy lại từ `main` (mục 3).
+
 ### Lưu ý
 
 - **Mỗi lần deploy hoặc Azure khởi động lại server thì mọi phòng bị xóa** (game không có database, phòng chỉ nằm trong RAM). Người đang chơi tự kết nối lại vào Phòng chung hoặc về sảnh. Đây là đúng thiết kế.
+- Nên báo người chơi trước khi deploy (từ v1.0 lên v2 cũng vậy): đang chơi sẽ bị đưa về Phòng chung / sảnh.
+- Model 3D (`public/assets/*.glb`) được tải kèm `?v=<mã nội dung>` lấy từ `manifest.json` và được trình duyệt cache 1 năm. Sửa model thì chạy lại `scripts/prep-*.js` để mã đổi; `manifest.json` luôn được hỏi lại server.
 - Chỉ chạy 1 instance (8 phòng × 10 người). Muốn nhiều server hơn phải đổi kiến trúc.

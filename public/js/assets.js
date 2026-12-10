@@ -37,7 +37,7 @@ export async function loadAssets({ fetchJson = (u) => fetch(u).then((r) => r.jso
   let done = 0;
   onProgress(0, list.length);
   await Promise.all(list.map(async (a) => {
-    try { out.set(a.id, await load(`/assets/${a.file}`)); } catch (e) { out.set(a.id, null); console.warn(`Không nạp được ${a.file}, dùng hình khối:`, e?.message ?? e); }
+    try { out.set(a.id, await load(`/assets/${a.file}` + (a.v ? `?v=${a.v}` : ''))); } catch (e) { out.set(a.id, null); console.warn(`Không nạp được ${a.file}, dùng hình khối:`, e?.message ?? e); }
     onProgress(++done, list.length);
   }));
   return out;

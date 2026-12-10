@@ -5,7 +5,7 @@
 // - Ghi lại phần characters + animations trong public/assets/manifest.json (giữ nguyên weapons).
 import fs from 'node:fs';
 import path from 'node:path';
-import { readGltf, gltfInfo, toGlb } from './glb-info.js';
+import { readGltf, gltfInfo, toGlb, fileVersion } from './glb-info.js';
 
 const SRC = { source: 'https://quaternius.com/packs/ultimatemodularcharacters.html (Ultimate Modular Men Pack, Quaternius)', license: 'CC0 1.0' };
 // id → file gốc, vật liệu áo (tô màu theo lựa chọn)
@@ -32,7 +32,7 @@ function main(srcDir) {
     const file = `characters/${id}.glb`;
     fs.writeFileSync(path.join('public/assets', file), toGlb(json, buffers));
     const info = gltfInfo(path.join('public/assets', file));
-    chars.push({ id, file, model, tint, triangles: info.triangles, bytes: info.fileBytes, ...SRC });
+    chars.push({ id, file, model, tint, triangles: info.triangles, bytes: info.fileBytes, v: fileVersion(path.join('public/assets', file)), ...SRC });
   }
   // file hoạt ảnh: khung xương của 1 mẫu, bỏ lưới / vật liệu, chỉ giữ hoạt ảnh cần dùng
   const { json, buffers } = readGltf(path.join(srcDir, ANIM_FROM + '.gltf'));
@@ -41,7 +41,7 @@ function main(srcDir) {
   for (const n of json.nodes) { delete n.mesh; delete n.skin; }
   json.meshes = []; json.skins = []; json.materials = [];
   fs.writeFileSync('public/assets/characters/anims.glb', toGlb(json, buffers));
-  const anims = { id: 'anims', file: 'characters/anims.glb', clips: CLIPS, bytes: fs.statSync('public/assets/characters/anims.glb').size, ...SRC };
+  const anims = { id: 'anims', file: 'characters/anims.glb', clips: CLIPS, bytes: fs.statSync('public/assets/characters/anims.glb').size, v: fileVersion('public/assets/characters/anims.glb'), ...SRC };
   const mf = 'public/assets/manifest.json', m = JSON.parse(fs.readFileSync(mf, 'utf8'));
   m.characters = chars; m.animations = [anims];
   fs.writeFileSync(mf, JSON.stringify(m, null, 2) + '\n');

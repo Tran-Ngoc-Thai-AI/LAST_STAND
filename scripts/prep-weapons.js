@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readGltf, gltfInfo, toGlb } from './glb-info.js';
+import { readGltf, gltfInfo, toGlb, fileVersion } from './glb-info.js';
 
 const MAX_WORLD = 800;
 const poly = (id, name) => `https://poly.pizza/m/${id} (${name}, Quaternius)`;
@@ -107,7 +107,7 @@ function main(srcDir) {
       const file = `weapons/${weapon}-${kind}.glb`;
       fs.writeFileSync(path.join('public/assets', file), toGlb(json, buffers));
       const info = gltfInfo(path.join('public/assets', file));
-      list.push({ id: `${weapon}-${kind}`, weapon, kind, file, triangles: info.triangles, bytes: info.fileBytes, source, license: 'CC0 1.0' });
+      list.push({ id: `${weapon}-${kind}`, weapon, kind, file, triangles: info.triangles, bytes: info.fileBytes, v: fileVersion(path.join('public/assets', file)), source, license: 'CC0 1.0' });
     }
   }
   const mf = 'public/assets/manifest.json', m = JSON.parse(fs.readFileSync(mf, 'utf8'));
