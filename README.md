@@ -169,6 +169,20 @@ git checkout main  # quay lại nhánh đang làm
 
 Kiểm tra `/health` trả `ok`. Mọi phòng bị xóa như mỗi lần deploy. Sửa xong v2 thì deploy lại từ `main` (mục 3).
 
+### 9. Quay về v2.0 (nếu v3 lỗi nặng trên Azure)
+
+Tag `v2.0` giữ nguyên. Deploy lại đúng bản đó:
+
+```bash
+git checkout v2.0
+npm run zip        # zip của v2.0
+az webapp deploy --resource-group last-stand-rg --name last-stand-7k3q \
+  --src-path last-stand.zip --type zip
+git checkout main  # quay lại nhánh đang làm
+```
+
+Kiểm tra `/health` trả `ok`. Mọi phòng bị xóa như mỗi lần deploy; cài đặt người chơi lưu ở trình duyệt (`ls.settings`) vẫn dùng được với v2 (khóa thừa bị bỏ qua). Sửa xong v3 thì deploy lại từ `main` (mục 3).
+
 ### Lưu ý
 
 - **Mỗi lần deploy hoặc Azure khởi động lại server thì mọi phòng bị xóa** (game không có database, phòng chỉ nằm trong RAM). Người đang chơi tự kết nối lại vào Phòng chung hoặc về sảnh. Đây là đúng thiết kế.

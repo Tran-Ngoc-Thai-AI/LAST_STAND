@@ -18,7 +18,7 @@
 54 dòng: 32 diag, 11 models_done, 2 error, 9 model_error. Cả 11 lỗi do chính các bước test tạo ra: lỗi "thu-loi" cố ý (16.4), chặn WebGL 2 (17), "Failed to fetch" khi khởi động lại server lúc trang đang tải. Không có lỗi thật.
 
 ## Nghiệm thu tay
-Link: `http://192.168.1.2:3000/?debug=1` (cùng Wi-Fi). Kết quả: _chờ người dùng_.
+Link: `http://192.168.1.2:3000/?debug=1` (cùng Wi-Fi). Kết quả: người dùng xác nhận **"v3 hoàn tất"** sau vòng sửa 1.
 
 ## Lỗi sửa trong nghiệm thu (vòng 1)
 **Yêu cầu:** đang ngồi mà bấm NHẢY → tự đứng dậy rồi nhảy luôn nếu phía trên không có trần thấp; có trần thì không nhảy.
