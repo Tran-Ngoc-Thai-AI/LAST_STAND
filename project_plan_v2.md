@@ -2,16 +2,17 @@
 
 > Tài liệu cho Claude Code thực hiện bản **v2**. Đi kèm với `project_plan.md` (v1), **không thay thế** file đó.
 > Đánh số phase tiếp theo v1: **Phase 9 → Phase 15**.
+> **Trạng thái (10/12/2026):** Phase 9–14 xong, người dùng đã nghiệm thu "v2 hoàn tất". Còn Phase 15 (deploy). Những gì đã làm và chỗ khác plan: xem **mục 6**.
 > **Cổng qua phase (giống v1):** `npm test` xanh 100% (gồm **toàn bộ test v1**) **và** báo cáo Chrome DevTools MCP đạt hết → mới sang phase kế tiếp.
 
 ---
 
 ## 0. Điều kiện bắt đầu
 
-- [ ] v1 đã xong Phase 0–8, đã deploy lên Azure, có tag git `v1.0`.
-- [ ] `project_plan.md` (v1) **giữ nguyên, không sửa**. Mọi luật của v1 (luật vũ khí, luật phòng / bot, bản quyền, Azure) **vẫn áp dụng**, trừ những chỗ v2 ghi rõ là thay đổi.
-- [ ] Làm trên nhánh git riêng `v2` (tách từ `v1.0`). Chỉ gộp vào `main` khi v2 đã nghiệm thu (Phase 14) và bạn đồng ý deploy (Phase 15).
-- [ ] Chrome DevTools MCP đã kết nối trong phiên Claude Code (`/mcp` thấy `chrome-devtools` connected).
+- [x] v1 đã xong Phase 0–8, đã deploy lên Azure, có tag git `v1.0`.
+- [x] `project_plan.md` (v1) **giữ nguyên, không sửa**. Mọi luật của v1 (luật vũ khí, luật phòng / bot, bản quyền, Azure) **vẫn áp dụng**, trừ những chỗ v2 ghi rõ là thay đổi.
+- [x] Làm trên nhánh git riêng `v2` (tách từ `v1.0`). Chỉ gộp vào `main` khi v2 đã nghiệm thu (Phase 14) và bạn đồng ý deploy (Phase 15).
+- [x] Chrome DevTools MCP đã kết nối trong phiên Claude Code (`/mcp` thấy `chrome-devtools` connected).
 
 ---
 
@@ -99,7 +100,7 @@ public/vendor/GLTFLoader.js (+ phụ thuộc)   # lấy từ chính bộ three.j
 | 11 | Vũ khí mặc định ngẫu nhiên xà beng / dao |
 | 12 | Model nhân vật + hoạt ảnh + chọn nhân vật ở sảnh |
 | 13 | Model vũ khí + hoạt ảnh góc nhìn 1 + hiệu ứng bắn |
-| 14 | Tối ưu hiệu năng + **nghiệm thu v2** |
+| 14 | Tối ưu hiệu năng + **nghiệm thu v2** ✅ |
 | 15 | Deploy v2 lên Azure |
 
 ---
@@ -121,13 +122,13 @@ public/vendor/GLTFLoader.js (+ phụ thuộc)   # lấy từ chính bộ three.j
   - Thiếu hoạt ảnh nào thì ghi rõ cách bù: dùng bộ hoạt ảnh CC0 chung cho khung xương chuẩn, hoặc dựng bằng Blender.
 
 **`npm test`:**
-- [ ] Toàn bộ test v1 xanh trên nhánh `v2`.
-- [ ] `manifest.json` đúng cấu trúc; mọi mục đều có `license` và `source`.
-- [ ] Bộ nạp tài nguyên: file thiếu hoặc hỏng → trả về hình khối dự phòng, không ném lỗi.
+- [x] Toàn bộ test v1 xanh trên nhánh `v2`.
+- [x] `manifest.json` đúng cấu trúc; mọi mục đều có `license` và `source`.
+- [x] Bộ nạp tài nguyên: file thiếu hoặc hỏng → trả về hình khối dự phòng, không ném lỗi.
 
 **DevTools MCP:**
-- [ ] D/P/A/T: game chạy y như v1.0, không lỗi console; số đo mốc đã ghi.
-- [ ] Giả lập mạng chậm 4G: sảnh hiện trong ≤ 3 giây (tài nguyên nặng tải sau).
+- [x] D/P/A/T: game chạy y như v1.0, không lỗi console; số đo mốc đã ghi.
+- [x] Giả lập mạng chậm 4G: sảnh hiện trong ≤ 3 giây (tài nguyên nặng tải sau).
 
 **⛔ ĐIỂM DỪNG:** gửi tôi `docs/assets_proposal.md` và **chờ tôi duyệt** bộ nhân vật / vũ khí trước khi tải bất kỳ tài nguyên nào. Tôi có thể đổi mẫu hoặc yêu cầu đề xuất lại.
 
@@ -149,20 +150,20 @@ public/vendor/GLTFLoader.js (+ phụ thuộc)   # lấy từ chính bộ three.j
 - Bot: ngồi sau vật cản thấp khi đang đấu súng ở gần đó, hoặc khi máu thấp.
 
 **`npm test`:**
-- [ ] Ngồi → hộp trúng đạn thấp lại; tia bắn ngang đầu người đứng thì **trượt** người đang ngồi.
-- [ ] Ngồi sau thùng cao 1.1m → tia bắn từ phía bên kia không trúng; đứng dậy → trúng.
-- [ ] Thả nút dưới trần thấp → vẫn ngồi; đi ra khỏi chỗ thấp → tự đứng.
-- [ ] Không chui được lối thấp khi đứng; chui được khi ngồi.
-- [ ] Tốc độ khi ngồi ≤ 3 m/s; client gửi tốc độ cao hơn → server chặn.
-- [ ] Bù độ trễ đúng với tư thế 200ms trước (đang ngồi rồi đứng lên vẫn tính đúng).
-- [ ] Bot ngồi đi qua đúng đường xử lý input; bot có ngồi nấp trong trận giả lập 3 phút.
-- [ ] Toàn bộ test v1 vẫn xanh.
+- [x] Ngồi → hộp trúng đạn thấp lại; tia bắn ngang đầu người đứng thì **trượt** người đang ngồi.
+- [x] Ngồi sau thùng cao 1.1m → tia bắn từ phía bên kia không trúng; đứng dậy → trúng.
+- [x] Thả nút dưới trần thấp → vẫn ngồi; đi ra khỏi chỗ thấp → tự đứng.
+- [x] Không chui được lối thấp khi đứng; chui được khi ngồi.
+- [x] Tốc độ khi ngồi ≤ 3 m/s; client gửi tốc độ cao hơn → server chặn.
+- [x] Bù độ trễ đúng với tư thế 200ms trước (đang ngồi rồi đứng lên vẫn tính đúng).
+- [x] Bot ngồi đi qua đúng đường xử lý input; bot có ngồi nấp trong trận giả lập 3 phút.
+- [x] Toàn bộ test v1 vẫn xanh.
 
 **DevTools MCP:**
-- [ ] D: giữ Ctrl → `__game.me.crouch=true`, tầm mắt thấp; thả → đứng.
-- [ ] P/T: giữ nút NGỒI và vuốt ngắm cùng lúc được; thả → đứng. Ảnh chụp vị trí nút (không đè, không bị tai thỏ che).
-- [ ] Tab D ngồi sau thùng thấp, tab P bắn từ phía bên kia → không mất máu.
-- [ ] Đổi cài đặt sang "Bấm bật-tắt" → bấm 1 lần ngồi, bấm lần nữa đứng.
+- [x] D: giữ Ctrl → `__game.me.crouch=true`, tầm mắt thấp; thả → đứng.
+- [x] P/T: giữ nút NGỒI và vuốt ngắm cùng lúc được; thả → đứng. Ảnh chụp vị trí nút (không đè, không bị tai thỏ che).
+- [x] Tab D ngồi sau thùng thấp, tab P bắn từ phía bên kia → không mất máu.
+- [x] Đổi cài đặt sang "Bấm bật-tắt" → bấm 1 lần ngồi, bấm lần nữa đứng.
 
 ---
 
@@ -175,17 +176,17 @@ public/vendor/GLTFLoader.js (+ phụ thuộc)   # lấy từ chính bộ three.j
 - **Cân bằng:** chỉnh thông số đến khi bot cầm xà beng đấu bot cầm dao có tỉ lệ thắng **45–55%**.
 
 **`npm test`:**
-- [ ] 1000 lần hồi sinh (seed cố định) → tỉ lệ xà beng / dao trong khoảng 45–55%.
-- [ ] Hết đạn súng → quay về đúng món của lượt này (thử cả 2 trường hợp).
-- [ ] Xà beng / dao không xuất hiện trên map, không rơi khi chết, không nhặt được.
-- [ ] Dao đâm sau lưng x2; đâm trước mặt sát thương thường.
-- [ ] 500 trận 1-đấu-1 giả lập (bot xà beng vs bot dao, seed cố định) → tỉ lệ thắng 45–55%.
-- [ ] Không bao giờ cầm 2 vũ khí (1000 thao tác ngẫu nhiên, gồm cả hồi sinh).
-- [ ] Test v1 "hồi sinh luôn cầm xà beng" **được cập nhật** thành "hồi sinh cầm xà beng hoặc dao" (ghi lý do vào PROGRESS.md).
+- [x] 1000 lần hồi sinh (seed cố định) → tỉ lệ xà beng / dao trong khoảng 45–55%.
+- [x] Hết đạn súng → quay về đúng món của lượt này (thử cả 2 trường hợp).
+- [x] Xà beng / dao không xuất hiện trên map, không rơi khi chết, không nhặt được.
+- [x] Dao đâm sau lưng x2; đâm trước mặt sát thương thường.
+- [x] 500 trận 1-đấu-1 giả lập (bot xà beng vs bot dao, seed cố định) → tỉ lệ thắng 45–55%.
+- [x] Không bao giờ cầm 2 vũ khí (1000 thao tác ngẫu nhiên, gồm cả hồi sinh).
+- [x] Test v1 "hồi sinh luôn cầm xà beng" **được cập nhật** thành "hồi sinh cầm xà beng hoặc dao" (ghi lý do vào PROGRESS.md).
 
 **DevTools MCP:**
-- [ ] D: chết rồi hồi sinh 10 lần → `__game.me.weapon` lúc ra xà beng, lúc ra dao; HUD hiện đúng.
-- [ ] Nhặt súng, bắn hết đạn → về đúng món cận chiến của lượt đó.
+- [x] D: chết rồi hồi sinh 10 lần → `__game.me.weapon` lúc ra xà beng, lúc ra dao; HUD hiện đúng.
+- [x] Nhặt súng, bắn hết đạn → về đúng món cận chiến của lượt đó.
 
 ---
 
@@ -213,20 +214,20 @@ public/vendor/GLTFLoader.js (+ phụ thuộc)   # lấy từ chính bộ three.j
 - Hộp trúng đạn **không đổi theo model**, vẫn dùng hộp chuẩn của vật lý. Model chỉ để nhìn, không ảnh hưởng ai trúng ai.
 
 **`npm test`:**
-- [ ] `join` với `character` / `color` hợp lệ → `state` trả đúng; không hợp lệ hoặc thiếu → dùng mặc định, không lỗi.
-- [ ] Mọi mẫu trong `manifest.json` có đủ hoạt ảnh bắt buộc (đọc file .glb, kiểm tra tên hoạt ảnh).
-- [ ] Mọi file model dưới giới hạn đa giác / dung lượng / texture.
-- [ ] `CREDITS.md` có đủ nguồn + giấy phép cho mọi file trong `public/assets/`.
-- [ ] Hộp trúng đạn không đổi khi đổi mẫu nhân vật (bắn cùng một tia vào 2 mẫu khác nhau → cùng kết quả).
-- [ ] Toàn bộ test v1 + Phase 9–11 vẫn xanh.
+- [x] `join` với `character` / `color` hợp lệ → `state` trả đúng; không hợp lệ hoặc thiếu → dùng mặc định, không lỗi.
+- [x] Mọi mẫu trong `manifest.json` có đủ hoạt ảnh bắt buộc (đọc file .glb, kiểm tra tên hoạt ảnh).
+- [x] Mọi file model dưới giới hạn đa giác / dung lượng / texture.
+- [x] `CREDITS.md` có đủ nguồn + giấy phép cho mọi file trong `public/assets/`.
+- [x] Hộp trúng đạn không đổi khi đổi mẫu nhân vật (bắn cùng một tia vào 2 mẫu khác nhau → cùng kết quả).
+- [x] Toàn bộ test v1 + Phase 9–11 vẫn xanh.
 
 **DevTools MCP:**
-- [ ] Sảnh trên D, P (dọc + ngang), T: khu chọn nhân vật hiện đúng, đổi mẫu / màu được, ảnh chụp.
-- [ ] Tab D chọn mẫu "nhà khoa học" màu xanh → tab P thấy đúng mẫu và màu đó.
-- [ ] Ảnh chụp trong trận: nhân vật đang chạy, đang ngồi, đang chết.
-- [ ] FPS trong phòng đủ 10 nhân vật: D ≥ 55, P/T ≥ 30, A ≥ 25. Không thấp hơn mốc v1 quá 15%.
-- [ ] Tổng dung lượng tải < 15MB; giả lập 4G: sảnh hiện trong ≤ 3 giây.
-- [ ] Xóa thử 1 file model (giả lập lỗi) → nhân vật đó hiện hình khối dự phòng, game không hỏng.
+- [x] Sảnh trên D, P (dọc + ngang), T: khu chọn nhân vật hiện đúng, đổi mẫu / màu được, ảnh chụp.
+- [x] Tab D chọn mẫu "nhà khoa học" màu xanh → tab P thấy đúng mẫu và màu đó.
+- [x] Ảnh chụp trong trận: nhân vật đang chạy, đang ngồi, đang chết.
+- [x] FPS trong phòng đủ 10 nhân vật: D ≥ 55, P/T ≥ 30, A ≥ 25. Không thấp hơn mốc v1 quá 15%.
+- [x] Tổng dung lượng tải < 15MB; giả lập 4G: sảnh hiện trong ≤ 3 giây.
+- [x] Xóa thử 1 file model (giả lập lỗi) → nhân vật đó hiện hình khối dự phòng, game không hỏng.
 
 ---
 
@@ -246,16 +247,16 @@ public/vendor/GLTFLoader.js (+ phụ thuộc)   # lấy từ chính bộ three.j
 - Ống ngắm súng bắn tỉa: khung ống ngắm khi zoom.
 
 **`npm test`:**
-- [ ] Mọi vũ khí trong `shared/weapons.js` (trừ món chưa làm) có đủ 2 bản model trong `manifest.json`.
-- [ ] Mọi model vũ khí dưới giới hạn đa giác / dung lượng; có trong `CREDITS.md`.
-- [ ] Bộ hạt hiệu ứng không vượt giới hạn số lượng khi giả lập 10 người bắn liên tục 30 giây.
-- [ ] Toàn bộ test v1 + Phase 9–12 vẫn xanh.
+- [x] Mọi vũ khí trong `shared/weapons.js` (trừ món chưa làm) có đủ 2 bản model trong `manifest.json`.
+- [x] Mọi model vũ khí dưới giới hạn đa giác / dung lượng; có trong `CREDITS.md`.
+- [x] Bộ hạt hiệu ứng không vượt giới hạn số lượng khi giả lập 10 người bắn liên tục 30 giây.
+- [x] Toàn bộ test v1 + Phase 9–12 vẫn xanh.
 
 **DevTools MCP:**
-- [ ] D: `__test.teleport` tới từng loại súng → ảnh chụp góc nhìn 1 của từng món; bắn → có chớp lửa + vỏ đạn; bắn hết đạn → có hoạt ảnh vứt súng rồi về đúng món cận chiến.
-- [ ] Tab khác nhìn thấy đúng súng trên tay người chơi D.
-- [ ] Bắn tỉa: chuột phải / nút ZOOM → hiện khung ống ngắm.
-- [ ] FPS khi 10 nhân vật cùng bắn: D ≥ 55, P/T ≥ 30, A ≥ 25.
+- [x] D: `__test.teleport` tới từng loại súng → ảnh chụp góc nhìn 1 của từng món; bắn → có chớp lửa + vỏ đạn; bắn hết đạn → có hoạt ảnh vứt súng rồi về đúng món cận chiến.
+- [x] Tab khác nhìn thấy đúng súng trên tay người chơi D.
+- [x] Bắn tỉa: chuột phải / nút ZOOM → hiện khung ống ngắm.
+- [x] FPS khi 10 nhân vật cùng bắn: D ≥ 55, P/T ≥ 30, A ≥ 25.
 
 ---
 
@@ -268,20 +269,20 @@ public/vendor/GLTFLoader.js (+ phụ thuộc)   # lấy từ chính bộ three.j
 - Cập nhật `README.md` (tính năng v2, nguồn tài nguyên) và `CREDITS.md`.
 
 **`npm test`:**
-- [ ] Load test 8 phòng × 10 nhân vật: mỗi tick < 15ms (như v1).
-- [ ] Toàn bộ test v1 + v2 xanh.
+- [x] Load test 8 phòng × 10 nhân vật: mỗi tick < 15ms (như v1).
+- [x] Toàn bộ test v1 + v2 xanh.
 
 **DevTools MCP:**
-- [ ] Bảng so sánh v1.0 ↔ v2 (FPS D/P/A/T, dung lượng tải, thời gian vào sảnh) ghi vào `tests/reports/phase-14.md`.
-- [ ] Chơi tự động 5 phút trên P và A → không lỗi console, RAM tab không tăng liên tục.
+- [x] Bảng so sánh v1.0 ↔ v2 (FPS D/P/A/T, dung lượng tải, thời gian vào sảnh) ghi vào `tests/reports/phase-14.md`.
+- [x] Chơi tự động 5 phút trên P và A → không lỗi console, RAM tab không tăng liên tục.
 
 **Kiểm tra tay — NGHIỆM THU v2:** máy tính chạy server, 3–5 người vào `http://IP-máy-tính:3000` cùng Wi-Fi (PC, iPhone, Android, iPad), chơi 15 phút. Danh sách cần soi:
-- [ ] **Ngồi trên điện thoại:** giữ nút NGỒI có thoải mái không? Nếu khó thì quyết: giữ mặc định "Giữ" hay đổi mặc định sang "Bấm bật-tắt" trên mobile.
-- [ ] Ngồi nấp sau thùng thấp có tác dụng thật khi đấu súng.
-- [ ] Xà beng và dao: có ai thấy món nào yếu hẳn không.
-- [ ] Nhân vật, vũ khí trông đẹp hơn rõ rệt; hoạt ảnh không bị khựng, giật hay trượt chân.
-- [ ] Chọn nhân vật ở sảnh dễ dùng trên điện thoại.
-- [ ] iPhone/iPad (Safari): game không tự tải lại trang sau 15 phút (model nặng hơn nên dễ hết bộ nhớ hơn v1), FPS chấp nhận được.
+- [x] **Ngồi trên điện thoại:** giữ nút NGỒI có thoải mái không? Nếu khó thì quyết: giữ mặc định "Giữ" hay đổi mặc định sang "Bấm bật-tắt" trên mobile.
+- [x] Ngồi nấp sau thùng thấp có tác dụng thật khi đấu súng.
+- [x] Xà beng và dao: có ai thấy món nào yếu hẳn không.
+- [x] Nhân vật, vũ khí trông đẹp hơn rõ rệt; hoạt ảnh không bị khựng, giật hay trượt chân.
+- [x] Chọn nhân vật ở sảnh dễ dùng trên điện thoại.
+- [x] iPhone/iPad (Safari): game không tự tải lại trang sau 15 phút (model nặng hơn nên dễ hết bộ nhớ hơn v1), FPS chấp nhận được.
 
 Lỗi tìm được thì sửa trong Phase 14, chạy lại test, rồi nghiệm thu lại.
 Bạn xác nhận "**v2 hoàn tất**" thì mới sang Phase 15.
@@ -357,3 +358,38 @@ LUẬT BẮT BUỘC:
 CUỐI MỖI PHASE, BÁO NGẮN: file đã tạo/sửa, kết quả npm test, tóm tắt báo cáo DevTools MCP
 (kèm FPS so với mốc v1), và các bước "Kiểm tra tay" (chỉ Phase 14 và 15 có).
 ```
+
+---
+
+## 6. Kết quả thực hiện (cập nhật 10/12/2026)
+
+Nhánh `v2` tách từ tag `v1.0` (= `main` HEAD `79a044c`). Mỗi phase có commit + tag `phase-N`; báo cáo ở `tests/reports/phase-N.md`, nhật ký chi tiết ở `PROGRESS.md`.
+
+| Phase | Trạng thái | Commit | npm test | FPS (mốc v1 = 120) |
+|---|---|---|---|---|
+| 9 | ✅ | `7581f61` | 97/97 | D/P/A/T 120 |
+| 10 | ✅ | `9bdbba1` | 104/104 | D 120, P 120, A 116–120, T 120 |
+| 11 | ✅ | `8b43554` | 110/110 | P 120, A 111–120, T 120 |
+| 12 | ✅ | `e385f9c` | 115/115 | D/P/T 120, A ~103 (v1.0 cùng phiên ~106) |
+| 13 | ✅ | `36fa19a`, `44d02bd` | 120/120 | D/P/T 120, A 119 (10 người cùng bắn) |
+| 14 | ✅ nghiệm thu "v2 hoàn tất" | `24d4c40`, `84b0b18` | 120/120 | D/P/T 120, A ~114–118 (v1.0 cùng phiên ~117) |
+| 15 | ⏳ chưa làm | — | — | — |
+
+**Đã làm theo từng phase:**
+- **Phase 9:** GLTFLoader r187 (+ `BufferGeometryUtils`, `SkeletonUtils`) ở `public/vendor/addons/`; `public/assets/manifest.json`, `CREDITS.md`; bộ nạp `public/js/assets.js` (nạp sau khi sảnh hiện, lỗi → hình khối v1). Thêm nén gzip file tĩnh ở server vì sảnh v1.0 trên 4G mất 3,5 giây. Đề xuất tài nguyên `docs/assets_proposal.md`, người dùng duyệt phương án A.
+- **Phase 10:** ngồi bằng **Ctrl hoặc C** (khóa bàn phím khi toàn màn hình vì Ctrl+W đóng tab), nút NGỒI trên mobile, cài đặt Giữ / Bấm bật-tắt (mặc định Giữ). Hộp trúng đạn và bù độ trễ theo tư thế; tốc độ ngồi 3 m/s; không nhảy khi ngồi. Map lab thêm 6 thùng / tường thấp 1,1 m và 2 lối chui cao 1,3 m. Bot ngồi nấp khi đấu súng gần vật cản thấp hoặc máu < 35. Tầm mắt đứng 1,6 → 1,65 m.
+- **Phase 11:** dao (16 sát thương, tầm 1,5 m, 320 ms/nhát, đâm sau lưng ×2 khi góc > 120°); server chia 50/50 xà beng / dao mỗi lượt; giả lập 500 trận: dao thắng 50,2%. HUD có biểu tượng 🔧 / 🔪. Sửa bot bị kẹt. Test v1 "hồi sinh cầm xà beng" cập nhật theo luật mới.
+- **Phase 12:** 5 mẫu nhân vật CC0 của Quaternius (Lính, Nhà khoa học, Bảo vệ, Công nhân, Thường dân), hoạt ảnh dùng chung `characters/anims.glb`: đứng, đi, chạy, ngồi, bắn, chém, trúng đạn, chết. Màu áo tô theo vật liệu (8 màu). Sảnh có khu xem trước xoay 3D, ◀ ▶, bảng màu, `?char=<id>`. Script `scripts/prep-characters.js`.
+- **Phase 13:** model súng CC0 (Quaternius, poly.pizza) cho dao, súng lục, súng ổ quay, tiểu liên, shotgun, súng bắn tỉa; xà beng và tay góc nhìn 1 dựng bằng code, ống tay theo màu áo. Bản nhỏ ≤ 800 tam giác (giảm đa giác bằng `cluster` tự viết). Hoạt ảnh rút súng, thở, lắc khi đi, giật, vứt súng, chém, đâm, hạ súng khi ngồi; khung ống ngắm. Hiệu ứng vỏ đạn / khói / tia lửa dùng chung 1 bộ hạt tối đa 200. Script `scripts/prep-weapons.js`.
+- **Phase 14:** so v1.0 ↔ v2 cùng phiên: FPS và CPU mỗi khung ngang nhau; tải tới sảnh 480 KB (v1.0: 2.255 KB); sảnh trên Fast 4G 1,7 s (v1.0: 3,5 s); tổng tài nguyên 1,7 MB; server chậm hơn 7,9% (giới hạn 10%). Chơi tự động 5 phút trên P và A: 0 lỗi console, RAM không tăng liên tục. Thêm `scripts/bench-server.js`, móc test `__game.quality`, README phần v2.
+
+**Chỗ khác plan gốc (đều được người dùng duyệt):**
+- Giới hạn đa giác nhân vật **11.000 tam giác** (plan: 5.000), vì gói nhân vật đã duyệt nặng hơn.
+- Ngồi trên PC: Ctrl **hoặc C**.
+- Model 3D theo chất lượng (thay cho LOD trong Phase 12): **Cao** = mọi nhân vật là 3D; **Trung bình** = trong 30 m và trong khung nhìn; **Thấp** = hình khối; **Tự động** = máy mạnh bắt đầu ở Cao, máy yếu (cảm ứng / ≤ 4 nhân) ở Trung bình, FPS thấp thì hạ model một bậc trước rồi mới hạ độ phân giải.
+- Nén gzip làm ở server ngay từ Phase 9, nên Phase 15 chỉ còn cần cache dài hạn cho `public/assets/`.
+- Sửa thêm lỗi có từ v1.0: chế độ Tự động không còn hạ độ phân giải khi tab bị trình duyệt hạ tốc (giây có khung dừng > 600 ms không tính).
+
+**Lưu ý môi trường:** load test server (8 phòng × 10) trên máy dev cần Windows ở chế độ nguồn High performance; ở Balanced, đồng hồ hẹn giờ không đều nên test hay trượt (cả ở commit cũ).
+
+**Nghiệm thu tay:** người dùng xác nhận "v2 hoàn tất" ngày 10/12/2026. Nút NGỒI trên mobile giữ mặc định "Giữ".
