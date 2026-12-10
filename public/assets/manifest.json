@@ -51,7 +51,128 @@
       "license": "CC0 1.0"
     }
   ],
-  "weapons": [],
+  "weapons": [
+    {
+      "id": "knife-view",
+      "weapon": "knife",
+      "kind": "view",
+      "file": "weapons/knife-view.glb",
+      "triangles": 450,
+      "bytes": 28056,
+      "source": "https://poly.pizza/m/N9bfPFP1hr (Knife, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "knife-world",
+      "weapon": "knife",
+      "kind": "world",
+      "file": "weapons/knife-world.glb",
+      "triangles": 450,
+      "bytes": 28056,
+      "source": "https://poly.pizza/m/N9bfPFP1hr (Knife, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "pistol-view",
+      "weapon": "pistol",
+      "kind": "view",
+      "file": "weapons/pistol-view.glb",
+      "triangles": 1878,
+      "bytes": 95480,
+      "source": "https://poly.pizza/m/52kQzphmeF (Pistol, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "pistol-world",
+      "weapon": "pistol",
+      "kind": "world",
+      "file": "weapons/pistol-world.glb",
+      "triangles": 672,
+      "bytes": 42852,
+      "source": "https://poly.pizza/m/52kQzphmeF (Pistol, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "revolver-view",
+      "weapon": "revolver",
+      "kind": "view",
+      "file": "weapons/revolver-view.glb",
+      "triangles": 1046,
+      "bytes": 57688,
+      "source": "https://poly.pizza/m/E7IaG9TptR (Revolver, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "revolver-world",
+      "weapon": "revolver",
+      "kind": "world",
+      "file": "weapons/revolver-world.glb",
+      "triangles": 762,
+      "bytes": 34656,
+      "source": "https://poly.pizza/m/E7IaG9TptR (Revolver, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "shotgun-view",
+      "weapon": "shotgun",
+      "kind": "view",
+      "file": "weapons/shotgun-view.glb",
+      "triangles": 978,
+      "bytes": 54708,
+      "source": "https://poly.pizza/m/ZmPTnh7njL (Shotgun, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "shotgun-world",
+      "weapon": "shotgun",
+      "kind": "world",
+      "file": "weapons/shotgun-world.glb",
+      "triangles": 660,
+      "bytes": 33580,
+      "source": "https://poly.pizza/m/ZmPTnh7njL (Shotgun, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "smg-view",
+      "weapon": "smg",
+      "kind": "view",
+      "file": "weapons/smg-view.glb",
+      "triangles": 1374,
+      "bytes": 70336,
+      "source": "https://poly.pizza/m/7ehatxr7FY (Submachine Gun, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "smg-world",
+      "weapon": "smg",
+      "kind": "world",
+      "file": "weapons/smg-world.glb",
+      "triangles": 691,
+      "bytes": 38580,
+      "source": "https://poly.pizza/m/7ehatxr7FY (Submachine Gun, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "sniper-view",
+      "weapon": "sniper",
+      "kind": "view",
+      "file": "weapons/sniper-view.glb",
+      "triangles": 1382,
+      "bytes": 75884,
+      "source": "https://poly.pizza/m/ASOMZIErq3 (Sniper Rifle, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "sniper-world",
+      "weapon": "sniper",
+      "kind": "world",
+      "file": "weapons/sniper-world.glb",
+      "triangles": 622,
+      "bytes": 38572,
+      "source": "https://poly.pizza/m/ASOMZIErq3 (Sniper Rifle, Quaternius)",
+      "license": "CC0 1.0"
+    }
+  ],
   "animations": [
     {
       "id": "anims",
