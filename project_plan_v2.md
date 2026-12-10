@@ -2,7 +2,7 @@
 
 > Tài liệu cho Claude Code thực hiện bản **v2**. Đi kèm với `project_plan.md` (v1), **không thay thế** file đó.
 > Đánh số phase tiếp theo v1: **Phase 9 → Phase 15**.
-> **Trạng thái (10/12/2026):** Phase 9–14 xong, người dùng đã nghiệm thu "v2 hoàn tất". Còn Phase 15 (deploy). Những gì đã làm và chỗ khác plan: xem **mục 6**.
+> **Trạng thái (10/12/2026):** Phase 9–14 xong, người dùng đã nghiệm thu "v2 hoàn tất". Phase 15: v2 đã deploy lên Azure (tag `v2.0`), chờ kiểm tra tay. Những gì đã làm và chỗ khác plan: xem **mục 6**.
 > **Cổng qua phase (giống v1):** `npm test` xanh 100% (gồm **toàn bộ test v1**) **và** báo cáo Chrome DevTools MCP đạt hết → mới sang phase kế tiếp.
 
 ---
@@ -101,7 +101,7 @@ public/vendor/GLTFLoader.js (+ phụ thuộc)   # lấy từ chính bộ three.j
 | 12 | Model nhân vật + hoạt ảnh + chọn nhân vật ở sảnh |
 | 13 | Model vũ khí + hoạt ảnh góc nhìn 1 + hiệu ứng bắn |
 | 14 | Tối ưu hiệu năng + **nghiệm thu v2** ✅ |
-| 15 | Deploy v2 lên Azure |
+| 15 | Deploy v2 lên Azure ✅ |
 
 ---
 
@@ -299,10 +299,10 @@ Bạn xác nhận "**v2 hoàn tất**" thì mới sang Phase 15.
 - Kiểm tra Azure: dung lượng tải lớn hơn → bật nén (gzip / brotli) cho file `.glb` và `.js`, thêm cache dài hạn cho `public/assets/` (tên file có mã phiên bản để không dính cache cũ).
 
 **Kiểm tra sau deploy:**
-- [ ] `GET /health` = 200; `GET /assets/manifest.json` = 200, có nén.
-- [ ] DevTools MCP trên link Azure: D và P vào sảnh, chọn nhân vật, vào phòng, thấy nhau đúng mẫu, ngồi, bắn, hồi sinh với xà beng / dao.
-- [ ] Giả lập 4G trên link Azure: sảnh hiện ≤ 3 giây.
-- [ ] 3 phòng × (3 client giả + 7 bot) chạy 5 phút → mượt, CPU App Service < 70%.
+- [x] `GET /health` = 200; `GET /assets/manifest.json` = 200, có nén.
+- [x] DevTools MCP trên link Azure: D và P vào sảnh, chọn nhân vật, vào phòng, thấy nhau đúng mẫu, ngồi, bắn, hồi sinh với xà beng / dao.
+- [x] Giả lập 4G trên link Azure: sảnh hiện ≤ 3 giây.
+- [x] 3 phòng × (3 client giả + 7 bot) chạy 5 phút → mượt, CPU App Service < 70%.
 
 **Kiểm tra tay:** gửi link cho 3–5 người (iPhone, Android, iPad, PC) chơi 10 phút.
 
@@ -373,7 +373,7 @@ Nhánh `v2` tách từ tag `v1.0` (= `main` HEAD `79a044c`). Mỗi phase có com
 | 12 | ✅ | `e385f9c` | 115/115 | D/P/T 120, A ~103 (v1.0 cùng phiên ~106) |
 | 13 | ✅ | `36fa19a`, `44d02bd` | 120/120 | D/P/T 120, A 119 (10 người cùng bắn) |
 | 14 | ✅ nghiệm thu "v2 hoàn tất" | `24d4c40`, `84b0b18` | 120/120 | D/P/T 120, A ~114–118 (v1.0 cùng phiên ~117) |
-| 15 | ⏳ chưa làm | — | — | — |
+| 15 | ✅ đã deploy, chờ kiểm tra tay | `75ff58e` (tag `v2.0`) | 123/123 | D 104–120 trên Azure; CPU App Service ≤ 64% |
 
 **Đã làm theo từng phase:**
 - **Phase 9:** GLTFLoader r187 (+ `BufferGeometryUtils`, `SkeletonUtils`) ở `public/vendor/addons/`; `public/assets/manifest.json`, `CREDITS.md`; bộ nạp `public/js/assets.js` (nạp sau khi sảnh hiện, lỗi → hình khối v1). Thêm nén gzip file tĩnh ở server vì sảnh v1.0 trên 4G mất 3,5 giây. Đề xuất tài nguyên `docs/assets_proposal.md`, người dùng duyệt phương án A.
@@ -393,3 +393,5 @@ Nhánh `v2` tách từ tag `v1.0` (= `main` HEAD `79a044c`). Mỗi phase có com
 **Lưu ý môi trường:** load test server (8 phòng × 10) trên máy dev cần Windows ở chế độ nguồn High performance; ở Balanced, đồng hồ hẹn giờ không đều nên test hay trượt (cả ở commit cũ).
 
 **Nghiệm thu tay:** người dùng xác nhận "v2 hoàn tất" ngày 10/12/2026. Nút NGỒI trên mobile giữ mặc định "Giữ".
+
+**Phase 15:** cache dài hạn cho model (`?v=<mã nội dung>` trong manifest, server cache 1 năm); README mục 8 "Quay về v1.0"; `main` fast-forward lên v2, tag `v2.0`; deploy bằng `az webapp deploy` (repo không có git remote nên GitHub Actions không chạy). Sau deploy: health, nén, cache, 2 tab thấy đúng mẫu/màu, ngồi, hồi sinh xà beng/dao, sảnh 1,86 s trên Fast 4G, 3 phòng × 10 trong 5 phút CPU ≤ 64%.

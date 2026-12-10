@@ -28,6 +28,7 @@ Ghi chú môi trường:
 | 12 | ✅ Xong — người dùng chọn giới hạn model trên máy yếu (15 m, tối đa 2) | 2026-12-09 | 115/115 | Chrome DevTools MCP: D/P/A/T PASS (7 bước) | D 120, P 120, T 120, A ~103 (v1.0 đo cùng lúc ~106) |
 | 13 | ✅ Xong | 2026-12-10 | 120/120 | Chrome DevTools MCP: D/P/A/T PASS (7 bước) | D 120, P 120, T 120, A 119 (10 nhân vật cùng bắn) |
 | 14 | ✅ Xong — người dùng nghiệm thu **"v2 hoàn tất"** (2026-12-10) | 2026-12-10 | 120/120 | Chrome DevTools MCP: D/P/A/T PASS (7 bước), so cùng phiên với v1.0 | D 120, P 120, T 120, A ~114–118 (v1.0 cùng phiên ~117); server +7,9% so với v1.0 |
+| 15 | ✅ Đã deploy v2 lên Azure — chờ kiểm tra tay | 2026-12-10 | 123/123 | Chrome DevTools MCP trên https://last-stand-7k3q.azurewebsites.net: D + P PASS (6 bước) | D 104–120 trên Azure; CPU App Service ≤ 64% với 3 phòng × 10 |
 
 **Mốc v1.0 (đo ở Phase 9, các phase sau so với số này):**
 - FPS phòng đủ 10 nhân vật: D 120, P 120, A 120 (CPU chậm 4 lần), T 120. Bị giới hạn bởi màn 120 Hz.
@@ -90,7 +91,13 @@ Ghi chú Phase 14:
 - Cửa sổ Chrome bị che thì trình duyệt hạ tab còn ~1 FPS dù trang vẫn báo `visible`. Phải nhờ người dùng đưa cửa sổ lên trên cùng.
 - **Sửa lỗi có từ v1.0:** chế độ Tự động hạ độ phân giải khi tab bị trình duyệt hạ tốc. Giờ giây nào có khung dừng quá 600 ms thì không tính là máy chậm (`public/js/main.js`).
 - Mới: `scripts/bench-server.js <repo> [giây]`; móc test `__game.quality`; README có phần tính năng v2.
-- Nghiệm thu tay: người dùng xác nhận "v2 hoàn tất" (2026-12-10). Nút NGỒI trên mobile giữ mặc định "Giữ". Tiếp theo: Phase 15, chờ người dùng đồng ý các bước merge / tag / deploy.
+- Nghiệm thu tay: người dùng xác nhận "v2 hoàn tất" (2026-12-10). Nút NGỒI trên mobile giữ mặc định "Giữ".
+
+Ghi chú Phase 15:
+- Người dùng đồng ý các bước. `main` fast-forward lên v2, tag `v2.0` (`75ff58e`); tag `v1.0` (`79a044c`) giữ nguyên. Repo không có git remote nên deploy bằng `npm run zip` + `az webapp deploy` (người dùng tự `az login`).
+- Cache dài hạn: manifest có `v` (10 ký tự đầu sha256 của file), bộ nạp tải `?v=<mã>`, server trả `public, max-age=31536000, immutable` cho `/assets/*?v=`. `scripts/prep-*.js` tự ghi `v`; test `phase15-cache` báo khi mã lệch file.
+- README mục 8: cách quay về v1.0.
+- Kiểm tra tay sau deploy: chờ người dùng.
 
 ## v1
 
