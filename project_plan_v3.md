@@ -4,7 +4,7 @@
 > Đánh số phase tiếp theo v2: **Phase 16 → Phase 22**.
 > **Cổng qua phase (giống v1, v2):** `npm test` xanh 100% (gồm test v1 + v2, trừ test bị v3 cố ý đổi luật) **và** báo cáo Chrome DevTools MCP đạt hết → mới sang phase kế tiếp.
 > **Chạy tự động** từ Phase 16 đến Phase 20. Chỉ dừng chờ tôi ở các điểm ghi ⛔.
-> **Trạng thái (10/12/2026):** Phase 16 → 21 ✅ xong (người dùng xác nhận "v3 hoàn tất"); Phase 22 đang làm. Kết quả thực tế và chỗ làm khác plan: **mục 8**.
+> **Trạng thái (10/12/2026):** Phase 16 → 22 ✅ xong; v3 đã deploy lên Azure (tag `v3.0`). Kết quả thực tế và chỗ làm khác plan: **mục 8**.
 
 ---
 
@@ -315,7 +315,7 @@ Tôi xác nhận "**v3 hoàn tất**" thì mới sang Phase 22.
 
 ---
 
-### Phase 22 — ⛔ Deploy v3 lên Azure
+### Phase 22 — ⛔ Deploy v3 lên Azure — ✅ Xong (xem mục 8)
 Giống Phase 15 của v2:
 - Dùng App Service đã có. Gộp `v3` vào `main`, tag `v3.0`, GitHub Actions chạy `npm test` rồi deploy.
   - *(Thực tế)* Repo không có git remote nên GitHub Actions không chạy được → chạy `npm test` ở máy rồi deploy bằng `npm run zip` + `az webapp deploy` (giống cách deploy v2).
@@ -407,6 +407,6 @@ Chi tiết từng phase: `PROGRESS.md`, `tests/reports/phase-16.md` … `phase-2
 | 19 | `748926d` / phase-19 | 148/148 | Chỉ còn dao; bỏ giáp; 6 súng mới CC0 Quaternius (poly.pizza): Súng trường, AK, Bullpup, Tiểu liên gọn, Shotgun cưa nòng, Bắn tỉa bán tự động (Q4: 6); hộp máu giữ với model CC0 "First Aid Kit" (Q3); điểm đặt súng 12 → 22 | Test cũ sửa / xóa vì đổi luật (xà beng, giáp): liệt kê trong `PROGRESS.md`. Súng CC0 còn thừa → `ideas_v4.md` |
 | 20 | `60392b9` / phase-20 | 154/154 | Nhảy 6.9 m/s (≈ 1.32 m); thùng `crate_small` 1.1–1.2 m / `crate_large`; bot có cạnh nhảy trong mạng đường đi | Test tìm ra 2 lỗi map: 2 thùng nhỏ nằm chồng trong thùng lớn (dời ra x = ±26); đứng trên thùng nhỏ với tới nóc thùng 2 m (nâng thùng lớn lên 2.6 m). Không cần tường vô hình |
 | 21 | `4841db6`, `ca50736` / phase-21 | 155/155 | Nghiệm thu máy thật; vòng sửa 1: **ngồi rồi nhảy** (luật mới ở mục 2); README thêm cách quay về `v2.0` | **Gốc:** vật lý chặn nhảy khi ngồi; NGỒI bật-tắt vẫn gửi "đang ngồi" sau khi nhảy. Người dùng xác nhận **"v3 hoàn tất"** |
-| 22 | — | — | Đang làm | Deploy bằng `az webapp deploy` (không có GitHub Actions) |
+| 22 | tag `v3.0` / phase-22 | 155/155 | Deploy Azure; `/health` 200, `/api/client-log` 404; DevTools D/P trên link Azure: 3D đủ, chạm bắn, ngồi đi, nhảy lên thùng | Deploy bằng `az webapp deploy` (không có GitHub Actions) |
 
 **FPS cuối v3:** D 120 · P 120 · A 62,8 (CPU ×4) · T 120. Sảnh 488 KB · 216 ms; 31 model 3D (1,44 MB, tải sau sảnh).

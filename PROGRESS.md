@@ -109,6 +109,7 @@ Ghi chú Phase 15:
 | 19 | ✅ Xong | 2026-12-10 | 148/148 | Chrome DevTools MCP: D/P/A/T PASS (4 bước) | P 119,9, A 62,8, T 120 |
 | 20 | ✅ Xong | 2026-12-10 | 154/154 | Chrome DevTools MCP: D/P PASS (3 bước) | P 120 |
 | 21 | ✅ Xong | 2026-12-10 | 155/155 | Người dùng nghiệm thu máy thật: "v3 hoàn tất" (vòng 1 bổ sung ngồi → nhảy) | P 120, A 62,8, T 120, D 120 |
+| 22 | ✅ Xong | 2026-12-10 | 155/155 | Deploy Azure (tag v3.0); DevTools MCP trên link Azure: D/P PASS (5 bước) | D 120, P 120 |
 
 **Mốc v3 (Phase 16):** FPS phòng 10 nhân vật D 61 (cửa sổ trên màn 60 Hz), P 120, A 62, T 120. Tải tới sảnh 484 KB, sảnh 191 ms (local). Model lần đầu ~1,7 MB (Phase 14), sau đó lấy từ cache 1 năm.
 
