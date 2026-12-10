@@ -96,10 +96,6 @@ body.touch #btn-menu { display: block; }
 #score td, #score th { padding: 3px 8px; text-align: left; }
 #score td + td, #score th + th { text-align: right; }
 #score tr.me { color: var(--orange); }
-.tbtn.big { width: calc(92px * var(--btn, 1)); height: calc(92px * var(--btn, 1)); font-size: 16px; }
-#btn-fire { right: calc(24px + var(--sar)); bottom: calc(24px + 86px * var(--btn, 1) + var(--sab)); }
-#btn-jump { right: calc(24px + 106px * var(--btn, 1) + var(--sar)); bottom: calc(24px + var(--sab)); }
-#btn-crouch { right: calc(24px + 8px * var(--btn, 1) + var(--sar)); bottom: calc(24px + var(--sab)); } /* ngay dưới BẮN: ngón cái phải giữ NGỒI rồi vuốt ngắm */
 #btn-score { right: calc(108px + var(--sar)); top: calc(10px + var(--sat)); }
 body.touch #hud-ammo { right: auto; left: 50%; transform: translateX(-50%); }
 
@@ -109,8 +105,6 @@ body.touch #hud-ammo { right: auto; left: 50%; transform: translateX(-50%); }
 #wmelee { font-size: 12px; opacity: .75; }
 @keyframes lowammo { 50% { color: #ff3b30; text-shadow: 0 0 8px rgba(255,59,48,.8); } }
 #pick-hint { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); background: rgba(0,0,0,.6); color: var(--orange); padding: 4px 10px; border-radius: 4px; font: 600 15px system-ui; }
-#btn-pick { right: calc(24px + 106px * var(--btn, 1) + var(--sar)); bottom: calc(24px + 94px * var(--btn, 1) + var(--sab)); }
-#btn-zoom { right: calc(24px + 212px * var(--btn, 1) + var(--sar)); bottom: calc(24px + 94px * var(--btn, 1) + var(--sab)); } /* trên hàng đáy để không đè ô đạn giữa màn hình */
 #btn-pick[hidden], #btn-zoom[hidden] { display: none; }
 body.zoomed #crosshair { transform: scale(1.6); }
 /* Kill feed không đè lên 3 nút 🏆 ☰ ⛶ ở góc trên phải trên cảm ứng */
@@ -157,3 +151,7 @@ dialog { background: linear-gradient(180deg, var(--metal2), var(--metal)); }
     linear-gradient(#000, #000) 50% 50% / 1px 68vmin no-repeat,
     linear-gradient(#000, #000) 50% 50% / 68vmin 1px no-repeat; }
 #scope[hidden] { display: none; }
+
+/* v3 Phase 18: cụm nút phải do touch-layout.js đặt theo visualViewport + safe-area; hiệu ứng chạm để bắn */
+.tap-fx { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 2px solid var(--orange); pointer-events: none; animation: tapfx .3s ease-out forwards; }
+@keyframes tapfx { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }

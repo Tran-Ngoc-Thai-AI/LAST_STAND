@@ -13,6 +13,9 @@ export const C = {
   CROUCH_SPEED: 3,        // m/s
   CROUCH_SPREAD: 0.6,     // hệ số tản đạn / giật khi ngồi
   CROUCH_MS: 150,         // thời gian chuyển tư thế
+  // Cảm ứng (v3): chạm nhanh < TAP_MS và lệch < TAP_PX = bắn 1 phát; lệch ≥ TAP_PX = kéo ngắm; giữ yên ≥ TAP_MS = bắn liên tục
+  TAP_MS: 200,
+  TAP_PX: 12,
   STEP_HEIGHT: 0.4,       // bậc cao nhất leo được (m)
   MAX_PITCH: 1.5,         // rad
   MAX_HP: 100,

@@ -1,8 +1,15 @@
-// Cảm ứng: joystick ảo nửa trái (chạm đâu hiện ở đó), vuốt nửa phải để nhìn, nút NHẢY.
+// Cảm ứng: joystick ảo nửa trái (chạm đâu hiện ở đó); nửa phải: kéo = ngắm, chạm nhanh = bắn 1 phát, giữ yên = bắn liên tục
+// (v3: bỏ nút BẮN). Ngón thứ 2 ở nửa phải khi ngón 1 đang ngắm: chỉ bắn. Chạm trúng nút thì không bắn.
+import { C } from '/shared/constants.js';
+import { startTouch, moveTouch, checkHold, endTouch } from './gesture.js';
+import { layoutButtons, BUTTON_IDS } from './touch-layout.js';
 export function createTouchInput(root, look, opts) {
   const joy = root.querySelector('#joy'), knob = root.querySelector('#joy-knob');
   const RADIUS = 55;
   let moveId = null, lookId = null, ox = 0, oy = 0, lx = 0, ly = 0, vec = [0, 0];
+  const gestures = new Map(); // identifier → cử chỉ của ngón ở nửa phải
+  const holding = () => [...gestures.values()].some((g) => g.holding);
+  const tapFx = (x, y) => { const d = document.createElement('div'); d.className = 'tap-fx'; d.style.left = x + 'px'; d.style.top = y + 'px'; root.append(d); setTimeout(() => d.remove(), 300); };
 
   root.addEventListener('touchstart', (e) => {
     e.preventDefault();
@@ -12,8 +19,11 @@ export function createTouchInput(root, look, opts) {
       if (t.clientX < innerWidth / 2 && moveId === null) {
         moveId = t.identifier; ox = t.clientX; oy = t.clientY;
         joy.style.left = ox + 'px'; joy.style.top = oy + 'px'; joy.classList.add('on');
-      } else if (t.clientX >= innerWidth / 2 && lookId === null) {
-        lookId = t.identifier; lx = t.clientX; ly = t.clientY;
+      } else if (t.clientX >= innerWidth / 2) {
+        if (lookId === null) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; }
+        const g = startTouch(t.clientX, t.clientY, performance.now());
+        gestures.set(t.identifier, g);
+        setTimeout(() => { if (gestures.get(t.identifier) === g && checkHold(g, performance.now())) { g.fired = true; look.fire = true; look.fireTap = true; tapFx(g.x0, g.y0); } }, C.TAP_MS); // fireTap: nhả ngay sau khi thành "giữ" (máy chậm, hẹn giờ trễ) vẫn bắn ít nhất 1 phát
       }
     }
   }, { passive: false });
@@ -21,6 +31,8 @@ export function createTouchInput(root, look, opts) {
   root.addEventListener('touchmove', (e) => {
     e.preventDefault();
     for (const t of e.changedTouches) {
+      const g = gestures.get(t.identifier);
+      if (g) moveTouch(g, t.clientX, t.clientY);
       if (t.identifier === moveId) {
         let dx = t.clientX - ox, dy = t.clientY - oy;
         const len = Math.hypot(dx, dy);
@@ -40,6 +52,12 @@ export function createTouchInput(root, look, opts) {
     for (const t of e.changedTouches) {
       if (t.identifier === moveId) { moveId = null; vec = [0, 0]; joy.classList.remove('on'); knob.style.transform = ''; }
       if (t.identifier === lookId) lookId = null;
+      const g = gestures.get(t.identifier);
+      if (!g) continue;
+      gestures.delete(t.identifier);
+      const kind = endTouch(g, performance.now());
+      if (e.type === 'touchend' && kind !== 'drag' && !g.fired) { look.fireTap = true; tapFx(t.clientX, t.clientY); } // chạm nhanh, hoặc hẹn giờ "giữ" chưa kịp chạy
+      look.fire = holding();
     }
   };
   root.addEventListener('touchend', end);
@@ -57,7 +75,7 @@ export function createTouchInput(root, look, opts) {
   button('#btn-score', () => { look.score = !look.score; });
   button('#btn-pick', () => { look.pickQueued = true; });
   button('#btn-zoom', () => { look.alt = !look.alt; });
-  // Nút BẮN / NGỒI: giữ nút, đồng thời ngón đó vuốt được để ngắm.
+  // Nút NGỒI: giữ nút, đồng thời ngón đó vuốt được để ngắm.
   const holdLook = (id, set) => {
     const el = root.querySelector(id);
     el.addEventListener('touchstart', (e) => {
@@ -69,7 +87,6 @@ export function createTouchInput(root, look, opts) {
     const up = (e) => { e.preventDefault(); el.classList.remove('active'); set(false); for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null; };
     el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
   };
-  holdLook('#btn-fire', (on) => { look.fire = on; });
   holdLook('#btn-crouch', (on) => opts.crouch?.(on));
   const hint = root.querySelector('#fs-hint');
   button('#btn-fs', () => {
@@ -79,5 +96,19 @@ export function createTouchInput(root, look, opts) {
     else hint.hidden = !hint.hidden; // iPhone Safari không có Fullscreen API
   });
 
-  return { move: () => vec, active: () => moveId !== null };
+  // Đặt cụm nút phải theo visualViewport (thanh địa chỉ Safari co giãn) + safe-area (tai thỏ / thanh home)
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  root.append(probe);
+  const layout = () => {
+    const v = visualViewport ?? { width: innerWidth, height: innerHeight, offsetTop: 0, offsetLeft: 0 }, cs = getComputedStyle(probe);
+    const safe = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+    const pos = layoutButtons({ width: v.width, height: v.height, top: v.offsetTop, left: v.offsetLeft, safe, scale: opts.btnScale?.() ?? 1 });
+    for (const id of BUTTON_IDS) { const el = root.querySelector('#' + id), p = pos[id]; Object.assign(el.style, { left: p.left + 'px', top: p.top + 'px', width: p.size + 'px', height: p.size + 'px', right: 'auto', bottom: 'auto' }); }
+  };
+  visualViewport?.addEventListener('resize', layout); visualViewport?.addEventListener('scroll', layout);
+  addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 300));
+  layout();
+
+  return { move: () => vec, active: () => moveId !== null, layout };
 }

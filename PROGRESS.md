@@ -105,6 +105,7 @@ Ghi chú Phase 15:
 |---|---|---|---|---|---|
 | 16 | ✅ Xong | 2026-12-10 | 131/131 | Chrome DevTools MCP: D/P/A/T PASS (5 bước) | Mốc v3: D 61 (màn 60 Hz), P 120, A 62 (CPU ×4), T 120 |
 | 17 | ✅ Xong | 2026-12-10 | 134/134 | Chrome DevTools MCP: P/A/T/D PASS (5 bước) | P 120, A 33,4, T 120, D 120 |
+| 18 | ✅ Xong | 2026-12-10 | 141/141 | Chrome DevTools MCP: P/A/T/D PASS (5 bước, A sửa 1 vòng) | P 119,9, A 26,8, T 120, D 120 |
 
 **Mốc v3 (Phase 16):** FPS phòng 10 nhân vật D 61 (cửa sổ trên màn 60 Hz), P 120, A 62, T 120. Tải tới sảnh 484 KB, sảnh 191 ms (local). Model lần đầu ~1,7 MB (Phase 14), sau đó lấy từ cache 1 năm.
 
@@ -118,6 +119,13 @@ Ghi chú Phase 16:
 - Ghi sẵn cho Phase 17: three.js r187 (từ r163) **chỉ còn WebGL 2**, không chạy trên WebGL 1.
 
 Ghi chú Phase 17 — **nguyên nhân gốc "điện thoại / iPad không thấy 3D":** mức Tự động v2 trên máy cảm ứng bắt đầu ở `medium` (chỉ người trong 30 m và trong khung nhìn có model) và khi FPS thấp tự hạ xuống `low` = mọi nhân vật thành hình khối; điện thoại thật hạ xuống `low` sau vài giây (tái hiện P + CPU ×8: 9/9 hình khối). Đã loại trừ: bộ giải nén (không dùng), texture (không có ảnh trong model), đường dẫn hoa-thường (khớp), lỗi bị nuốt (giờ báo lên `?debug=1`). Sửa: mọi mức đều vẽ model (`full` gần, `lod` xa / mức Thấp với hoạt ảnh mỗi 3 khung), hình khối chỉ khi thiếu file. Thêm: server trả 404 khi sai hoa-thường (giống Azure); máy không có WebGL 2 (three r187 bỏ WebGL 1) giờ được báo rõ thay vì kẹt "Đang tải…" — chạy được trên WebGL 1 cần hạ three.js về r162, chưa làm vì cần hỏi người dùng.
+
+Ghi chú Phase 18 — **nguyên nhân gốc:**
+- *Không ngồi-đi được trên PC:* vật lý và server đúng (ngồi + di chuyển = 3 m/s). Giữ Ctrl rồi bấm W/S/D là phím tắt trình duyệt: Ctrl+W đóng tab, Ctrl+S / Ctrl+D mở hộp thoại → mất focus → thả hết phím, đứng dậy. Sửa: chặn mặc định Ctrl+phím khi khóa chuột; Ctrl+W chỉ chặn được khi toàn màn hình nên phím C là cách chính (ghi trong cài đặt); Ctrl / C luôn là giữ.
+- *Nút NGỒI lệch / không ngồi-đi được trên điện thoại:* cụm nút đặt cứng `bottom: 24px` theo layout viewport; thanh địa chỉ co giãn làm vùng nhìn thật (`visualViewport`) thấp hơn → nút NGỒI thấp nhất bị thanh trình duyệt / thanh home che, ngón cái bấm trượt; NGỒI còn lệch để canh dưới nút BẮN to hơn. Sửa: bỏ nút BẮN; `public/js/touch-layout.js` đặt nút theo `visualViewport` + safe-area thật.
+- *Chạm nhanh không bắn trên máy chậm (A, phát hiện khi test):* hẹn giờ "giữ" chạy trễ, nhả ngay trước khi có khung gửi input → 0 phát. Sửa: "giữ" luôn bắn ít nhất 1 phát.
+- Q2 mặc định: nút NGỒI cảm ứng mặc định "Bấm bật-tắt" (`DEFAULTS.crouchMode = 'toggle'`); người đã lưu cài đặt v2 giữ lựa chọn cũ.
+- Test cũ: không sửa / xóa test nào (test v2 về nút BẮN không có).
 
 ## v1
 

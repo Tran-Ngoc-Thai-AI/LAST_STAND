@@ -55,17 +55,20 @@ function enemyUnderCrosshair() {
 let settings = loadSettings(globalThis.localStorage);
 const opts = { sensitivity: () => settings.sens, touchSensitivity: () => settings.touchSens, maxPitch: C.MAX_PITCH, onUse: (d) => d !== device && setDevice(d), slowAim: () => settings.aimAssist && enemyUnderCrosshair(),
   // Ctrl / C / nút NGỒI: chế độ Giữ thì theo nút, Bấm bật-tắt thì mỗi lần nhấn đổi tư thế.
-  crouch: (down) => { if (settings.crouchMode !== 'toggle') look.crouch = down; else if (down) look.crouch = !look.crouch; } };
+  crouch: (down, key) => { if (key || settings.crouchMode !== 'toggle') look.crouch = down; else if (down) look.crouch = !look.crouch; } };
 const audio = createAudio();
+let touchLayout = null; // có sau khi tạo input cảm ứng
 function applySettings() {
   document.documentElement.style.setProperty('--btn', settings.btn);
+  touchLayout?.();
   audio.setVolume(settings.volume);
   renderer.setFov(settings.fov);
   renderer.setQuality(settings.quality);
 }
 applySettings();
 const desktop = createDesktopInput(canvas, look, opts);
-const touch = createTouchInput($('#touch'), look, opts);
+const touch = createTouchInput($('#touch'), look, { ...opts, btnScale: () => settings.btn });
+touchLayout = touch.layout;
 addEventListener('mousedown', (e) => { if (!e.sourceCapabilities?.firesTouchEvents) opts.onUse('desktop'); });
 
 let pendingEnter = null;
@@ -223,7 +226,7 @@ function frame(now) {
   if (screen !== 'game' || !body) { acc = 0; return; }
   acc += dt;
   const alive = meState?.alive !== false && !body.dead;
-  const firing = look.fire || now < testFireUntil;
+  const firing = look.fire || look.fireTap || now < testFireUntil;
   if (alive && firing && now >= localNextFire && meState) { // chớp lửa nòng hiện ngay, không chờ server
     const w = WEAPONS[meState.weapon];
     if (w.melee || meState.ammo > 0) { renderer.muzzle(w.melee, body.crouch); audio.play('shot', null, meState.weapon); localNextFire = now + w.fireMs; flashCount++; }
@@ -232,7 +235,7 @@ function frame(now) {
     if (!alive) { acc -= DT; continue; }
     prev = { x: body.x, y: body.y, z: body.z, h: body.h };
     const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, crouch: look.crouch, fire: firing, alt: zoomed, pick: look.pickQueued, view: viewTick };
-    look.jumpQueued = false; look.pickQueued = false;
+    look.jumpQueued = false; look.pickQueued = false; look.fireTap = false;
     stepBody(map, body, inp, DT);
     pending.push(inp);
     if (pending.length > 90) pending.shift();
