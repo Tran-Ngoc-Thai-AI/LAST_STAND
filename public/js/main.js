@@ -207,9 +207,10 @@ function others(now) {
   return out;
 }
 
-let fps = 0, frames = 0, fpsT = performance.now(), slow = 0, acc = 0, last = performance.now();
+let fps = 0, frames = 0, fpsT = performance.now(), slow = 0, acc = 0, last = performance.now(), maxGap = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  maxGap = Math.max(maxGap, now - last);
   const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
   if (screen !== 'game' || !body) { acc = 0; return; }
@@ -260,7 +261,9 @@ function frame(now) {
   if (now - fpsT >= 1000) {
     fps = Math.round((frames * 1000) / (now - fpsT));
     frames = 0; fpsT = now;
-    slow = fps < (device === 'desktop' ? 50 : 30) ? slow + 1 : 0;
+    // giây có khung dừng > 600ms (tab bị hạ tốc ~1 FPS / bị che, đang nạp map) không tính là máy chậm
+    if (maxGap <= 600) slow = fps < (device === 'desktop' ? 50 : 30) ? slow + 1 : 0;
+    maxGap = 0;
     if (slow >= 2 && settings.quality === 'auto' && renderer.lowerResolution()) slow = 0;
     { const ps = lastState?.players ?? [], bots = ps.filter((p) => p.bot).length; $('#hud-players').textContent = `👤 ${ps.length - bots || 1}` + (bots ? ` 🤖 ${bots}` : ''); }
     $('#hud-ping').textContent = `Ping ${net.ping}ms`;
@@ -304,6 +307,7 @@ if (TEST) {
     get onGround() { return body?.onGround ?? false; },
     get players() { return (lastState?.players ?? []).map((p) => ({ id: p.id, name: p.name, bot: p.bot, x: p.x, y: p.y, z: p.z, alive: p.alive, hp: p.hp, weapon: p.weapon, kills: p.kills, deaths: p.deaths, crouch: p.crouch, character: p.character, color: p.color })); },
     get fx() { return renderer.fxInfo; },
+    get quality() { return renderer.qualityInfo; },
     get avatars() { return renderer.avatarInfo; }, // người khác: có model không, đang vẽ model hay hình khối, hoạt ảnh nền
     get connected() { return net.connected; },
     get ping() { return net.ping; },

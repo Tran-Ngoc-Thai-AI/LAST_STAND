@@ -1,6 +1,6 @@
 # LAST STAND
 
-FPS deathmatch chạy trên trình duyệt (PC, điện thoại, iPad), lấy cảm hứng từ các game deathmatch thời xưa. Mọi đồ họa và âm thanh đều tự tạo bằng code.
+FPS deathmatch chạy trên trình duyệt (PC, điện thoại, iPad), lấy cảm hứng từ các game deathmatch thời xưa. Âm thanh, texture map, xà beng và tay góc nhìn thứ nhất tự tạo bằng code; nhân vật và súng là model CC0 của Quaternius (xem `CREDITS.md`).
 
 ## Chạy trên máy
 
@@ -13,7 +13,30 @@ npm test           # test logic + test mạng (~2 phút, có load test 60 giây)
 TEST_MODE=1 npm start   # bật móc test (window.__test.teleport) cho test trình duyệt
 ```
 
-Tiến độ: xem `PROGRESS.md`. Kế hoạch: `project_plan.md`.
+Tiến độ: xem `PROGRESS.md`. Kế hoạch: `project_plan.md` (v1), `project_plan_v2.md` (v2).
+
+## Tính năng v2
+
+- **Ngồi** (Ctrl hoặc C, nút NGỒI trên điện thoại): hộp trúng đạn thấp hơn, súng ít giật hơn; nấp sau thùng thấp, chui qua lối thấp. Cài đặt NGỒI: Giữ / Bấm bật-tắt.
+- **Cận chiến ngẫu nhiên** mỗi lượt: xà beng hoặc dao (dao đâm sau lưng ×2). Hết đạn thì súng văng ra, về món cận chiến của lượt.
+- **Nhân vật 3D có hoạt ảnh** (đứng, đi, chạy, ngồi, bắn, chém, trúng đạn, chết): 5 mẫu, chọn mẫu và màu áo ở sảnh. Xa hơn 30 m (máy yếu: 15 m, tối đa 2 model) thì vẽ hình khối.
+- **Model súng**: bản cầm tay góc nhìn thứ nhất (tay theo màu áo, súng dài có tay trái đỡ nòng), bản nhỏ trên tay người khác và trên đất (xoay, có quầng sáng); khung ống ngắm khi zoom súng bắn tỉa.
+- **Hiệu ứng bắn**: chớp lửa, vỏ đạn, khói, tia lửa chỗ đạn trúng (tường kim loại tóe nhiều hơn). Dùng chung một bộ hạt tối đa 200 hạt.
+- **Chất lượng** Tự động / Thấp / Vừa / Cao. Tự động: máy cảm ứng hoặc ≤ 4 nhân dùng độ phân giải ×1, tầm nhìn 55 m; FPS thấp thì tự hạ độ phân giải.
+- Thiếu hoặc hỏng model thì game vẫn chạy bằng hình khối như v1. Model chỉ để nhìn: hộp trúng đạn và vật lý vẫn do `shared/physics.js` quyết định.
+
+### Tài nguyên
+
+Mọi file trong `public/assets/` là CC0, ghi nguồn trong `CREDITS.md` và `public/assets/manifest.json`. Chuẩn bị lại từ file gốc:
+
+```bash
+node scripts/prep-characters.js <thư mục glTF của Ultimate Modular Men Pack>
+node scripts/prep-weapons.js <thư mục chứa các file .glb tải từ poly.pizza>
+node scripts/glb-info.js public/assets/weapons/pistol-view.glb   # xem số tam giác, texture, dung lượng
+```
+
+So tốc độ server giữa hai bản (8 phòng × 10 nhân vật): `node scripts/bench-server.js <thư mục repo> [giây]`.
+
 
 ## Deploy lên Azure App Service
 

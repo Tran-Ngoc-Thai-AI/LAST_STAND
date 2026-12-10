@@ -486,6 +486,8 @@ export function createRenderer(canvas, { low }) {
     // hạt hiệu ứng đang sống theo loại + model súng đang cầm (cho test)
     get fxInfo() { const n = { shell: 0, smoke: 0, spark: 0 }; for (const o of pool.items) n[o.kind]++; return { ...n, total: pool.items.length, max: pool.max, thrown: thrown.length, viewModel: !!vm[weaponShown]?.children[0]?.children.length }; },
     get pixelRatio() { return pixelRatio; },
+    // chế độ chất lượng đang áp dụng (cho test): máy yếu + Tự động → tầm nhìn 55 m, model trong 15 m, tối đa 2
+    get qualityInfo() { const weak = low && quality === 'auto'; return { quality, low, weak, pixelRatio, far: scene.fog.far, lod: quality === 'low' ? 0 : weak ? LOD_WEAK : LOD_DIST, maxModels: weak ? MAX_WEAK : null }; },
     lowerResolution() {
       if (pixelRatio <= 0.5) return false;
       pixelRatio = Math.max(0.5, pixelRatio - 0.25);
