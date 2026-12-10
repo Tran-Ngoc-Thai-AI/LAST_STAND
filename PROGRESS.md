@@ -106,6 +106,7 @@ Ghi chú Phase 15:
 | 16 | ✅ Xong | 2026-12-10 | 131/131 | Chrome DevTools MCP: D/P/A/T PASS (5 bước) | Mốc v3: D 61 (màn 60 Hz), P 120, A 62 (CPU ×4), T 120 |
 | 17 | ✅ Xong | 2026-12-10 | 134/134 | Chrome DevTools MCP: P/A/T/D PASS (5 bước) | P 120, A 33,4, T 120, D 120 |
 | 18 | ✅ Xong | 2026-12-10 | 141/141 | Chrome DevTools MCP: P/A/T/D PASS (5 bước, A sửa 1 vòng) | P 119,9, A 26,8, T 120, D 120 |
+| 19 | ✅ Xong | 2026-12-10 | 148/148 | Chrome DevTools MCP: D/P/A/T PASS (4 bước) | P 119,9, A 62,8, T 120 |
 
 **Mốc v3 (Phase 16):** FPS phòng 10 nhân vật D 61 (cửa sổ trên màn 60 Hz), P 120, A 62, T 120. Tải tới sảnh 484 KB, sảnh 191 ms (local). Model lần đầu ~1,7 MB (Phase 14), sau đó lấy từ cache 1 năm.
 
@@ -126,6 +127,21 @@ Ghi chú Phase 18 — **nguyên nhân gốc:**
 - *Chạm nhanh không bắn trên máy chậm (A, phát hiện khi test):* hẹn giờ "giữ" chạy trễ, nhả ngay trước khi có khung gửi input → 0 phát. Sửa: "giữ" luôn bắn ít nhất 1 phát.
 - Q2 mặc định: nút NGỒI cảm ứng mặc định "Bấm bật-tắt" (`DEFAULTS.crouchMode = 'toggle'`); người đã lưu cài đặt v2 giữ lựa chọn cũ.
 - Test cũ: không sửa / xóa test nào (test v2 về nút BẮN không có).
+
+Ghi chú Phase 19 — bỏ xà beng + giáp, 6 súng mới (CC0 Quaternius), hộp máu có model 3D (giữ, Q3), điểm đặt súng 12 → 22 (sniper 1 + marksman 1 chỗ). Súng thừa → `ideas_v4.md`.
+**Test cũ cập nhật / xóa vì v3 cố ý đổi luật (xà beng, giáp):**
+- `melee.test.js` "1000 lần hồi sinh → xà beng / dao mỗi món 45–55%" → **sửa** thành "luôn cầm dao" (không còn xà beng để chia tỉ lệ).
+- `melee.test.js` "hết đạn → về đúng món cận chiến (cả xà beng và dao)" → **sửa**: chỉ còn dao.
+- `melee.test.js` "xà beng / dao không có trên map…" → **sửa**: bỏ vật phẩm `crowbar` giả lập, chỉ kiểm dao.
+- `melee.test.js` "dao đâm sau lưng x2… xà beng không có x2" → **sửa**: bỏ 2 dòng so với xà beng.
+- `melee.test.js` "500 trận bot xà beng vs bot dao 45–55%" → **xóa**: không còn xà beng để so cân bằng.
+- `weapons.test.js` "1000 thao tác ngẫu nhiên" → **sửa**: bỏ vật phẩm giáp, thêm 6 súng mới, kiểm không có trường `armor`.
+- `weapons.test.js` "đồ xuất hiện lại đúng thời gian" → **sửa**: bỏ giáp, thêm súng mới.
+- `weapons.test.js` "hộp máu…; giáp +15 và đỡ 2/3" → **sửa**: bỏ phần giáp, kiểm sát thương trừ thẳng vào máu.
+- `weapons.test.js` "mọi điểm đặt đồ… đủ súng, máu, giáp" → **sửa**: bỏ yêu cầu có giáp.
+- `combat.test.js` 2 chỗ "vũ khí mặc định là xà beng hoặc dao" → **sửa**: luôn là dao. "Xà beng đánh trúng trong tầm…" → **sửa** thành cùng luật với dao (tầm 1,5 m).
+- `bots.test.js`, `phase7-limits.test.js`: tham số tên vũ khí `'crowbar'` → `'knife'` trong `damage()` (chỉ là nhãn).
+- `weapons-assets.test.js`: `CODE_BUILT = ['crowbar']` → `[]` (không còn vũ khí dựng bằng code).
 
 ## v1
 

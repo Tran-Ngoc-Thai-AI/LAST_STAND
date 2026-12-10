@@ -45,7 +45,7 @@ test('bớt bot thì bot đang chết bị xóa trước', async () => {
   const bots = [...g.players.values()].filter((p) => p.bot);
   const dead = bots[4];
   dead.protectUntil = 0;
-  g.damage(dead, 500, null, 'crowbar');
+  g.damage(dead, 500, null, 'knife'); // v3: bỏ xà beng
   assert.equal(dead.alive, false);
   await join(rooms, PUBLIC_ROOM_ID);
   assert.ok(!g.players.has(dead.id), 'bot đang chết phải bị xóa');

@@ -54,7 +54,7 @@ test('B hết máu → alive=false → sau đúng 5000ms thì alive=true, HP=100
   s.b.hp = 10;
   s.act(s.a, { fire: true, yaw: aimYaw(s.a, 0, 5), pitch: -0.05 }); s.tick();
   assert.equal(s.b.alive, false);
-  assert.ok(['crowbar', 'knife'].includes(s.b.weapon));
+  assert.equal(s.b.weapon, 'knife'); // v3: chỉ còn dao
   const diedAt = s.g.time;
   for (;;) {
     s.tick();
@@ -64,7 +64,7 @@ test('B hết máu → alive=false → sau đúng 5000ms thì alive=true, HP=100
   assert.equal(s.g.time - diedAt, 5000);
   assert.equal(s.b.alive, true);
   assert.equal(s.b.hp, 100);
-  assert.ok(['crowbar', 'knife'].includes(s.b.weapon));
+  assert.equal(s.b.weapon, 'knife'); // v3: chỉ còn dao
   assert.equal(s.b.weapon, s.b.melee);
   assert.ok(s.g.map.spawns.some((sp) => sp.x === s.b.body.x && sp.z === s.b.body.z));
   assert.ok(!collides(s.g.map, s.b.body.x, s.b.body.y, s.b.body.z));
@@ -101,20 +101,22 @@ test('spam lệnh bắn không bắn nhanh hơn tốc độ cho phép', () => {
   assert.ok(shots >= 3);
 });
 
-test('xà beng đánh trúng trong tầm gần; ngoài tầm hoặc cách tường thì không trúng', () => {
+// v3: bỏ xà beng → test cùng luật với dao (tầm 1.5m)
+test('dao đánh trúng trong tầm gần; ngoài tầm hoặc cách tường thì không trúng', () => {
   const s = setup();
-  give(s.a, 'crowbar'); // v2 Phase 11: món mặc định ngẫu nhiên, test này chỉ định xà beng
-  s.place(s.a, 0, 0); s.place(s.b, 0, 1.5);
-  s.act(s.a, { fire: true, yaw: aimYaw(s.a, 0, 1.5), pitch: -0.3 }); s.tick();
-  assert.equal(s.b.hp, 100 - WEAPONS.crowbar.damage);
+  give(s.a, 'knife');
+  s.place(s.a, 0, 0); s.place(s.b, 0, 1.2);
+  s.act(s.a, { fire: true, yaw: aimYaw(s.a, 0, 1.2), pitch: -0.3 }); s.tick();
+  const once = 100 - s.b.hp;
+  assert.ok(once === WEAPONS.knife.damage || once === WEAPONS.knife.damage * WEAPONS.knife.backstab, `trúng ${once}`);
   s.tick(15);
   s.place(s.b, 0, 3);
   s.act(s.a, { fire: true, yaw: aimYaw(s.a, 0, 3), pitch: -0.2 }); s.tick();
-  assert.equal(s.b.hp, 100 - WEAPONS.crowbar.damage, 'ngoài tầm');
+  assert.equal(s.b.hp, 100 - once, 'ngoài tầm');
   s.tick(15);
-  s.place(s.a, 9.0, 0); s.place(s.b, 11.0, 0); // tường dày 1m ở giữa
-  s.act(s.a, { fire: true, yaw: aimYaw(s.a, 11, 0), pitch: -0.3 }); s.tick();
-  assert.equal(s.b.hp, 100 - WEAPONS.crowbar.damage, 'cách tường');
+  s.place(s.a, 9.3, 0); s.place(s.b, 10.7, 0); // tường dày 1m ở giữa (x 9.5–10.5)
+  s.act(s.a, { fire: true, yaw: aimYaw(s.a, 10.7, 0), pitch: -0.3 }); s.tick();
+  assert.equal(s.b.hp, 100 - once, 'cách tường');
 });
 
 // v2 Phase 11: hết đạn về món cận chiến của lượt này (xà beng hoặc dao)

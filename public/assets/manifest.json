@@ -188,6 +188,149 @@
       "v": "9e2ad7f181",
       "source": "https://poly.pizza/m/ASOMZIErq3 (Sniper Rifle, Quaternius)",
       "license": "CC0 1.0"
+    },
+    {
+      "id": "rifle-view",
+      "weapon": "rifle",
+      "kind": "view",
+      "file": "weapons/rifle-view.glb",
+      "triangles": 1930,
+      "bytes": 103396,
+      "v": "6e44cca238",
+      "source": "https://poly.pizza/m/Bgvuu4CUMV (Assault Rifle, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "rifle-world",
+      "weapon": "rifle",
+      "kind": "world",
+      "file": "weapons/rifle-world.glb",
+      "triangles": 664,
+      "bytes": 39240,
+      "v": "0afe94f807",
+      "source": "https://poly.pizza/m/Bgvuu4CUMV (Assault Rifle, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "ak47-view",
+      "weapon": "ak47",
+      "kind": "view",
+      "file": "weapons/ak47-view.glb",
+      "triangles": 1122,
+      "bytes": 59220,
+      "v": "32167a24ec",
+      "source": "https://poly.pizza/m/em1Hi9GuCv (Ak47, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "ak47-world",
+      "weapon": "ak47",
+      "kind": "world",
+      "file": "weapons/ak47-world.glb",
+      "triangles": 769,
+      "bytes": 36324,
+      "v": "5e5f9f3d44",
+      "source": "https://poly.pizza/m/em1Hi9GuCv (Ak47, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "bullpup-view",
+      "weapon": "bullpup",
+      "kind": "view",
+      "file": "weapons/bullpup-view.glb",
+      "triangles": 2778,
+      "bytes": 140732,
+      "v": "be8e86bfb7",
+      "source": "https://poly.pizza/m/iKAlIbHUFD (Bullpup, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "bullpup-world",
+      "weapon": "bullpup",
+      "kind": "world",
+      "file": "weapons/bullpup-world.glb",
+      "triangles": 723,
+      "bytes": 52256,
+      "v": "f6f65205e9",
+      "source": "https://poly.pizza/m/iKAlIbHUFD (Bullpup, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "smg2-view",
+      "weapon": "smg2",
+      "kind": "view",
+      "file": "weapons/smg2-view.glb",
+      "triangles": 1006,
+      "bytes": 59280,
+      "v": "eea745647d",
+      "source": "https://poly.pizza/m/HIlxGx1pPH (Smg, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "smg2-world",
+      "weapon": "smg2",
+      "kind": "world",
+      "file": "weapons/smg2-world.glb",
+      "triangles": 774,
+      "bytes": 33900,
+      "v": "bcd38a47c9",
+      "source": "https://poly.pizza/m/HIlxGx1pPH (Smg, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "sawedoff-view",
+      "weapon": "sawedoff",
+      "kind": "view",
+      "file": "weapons/sawedoff-view.glb",
+      "triangles": 956,
+      "bytes": 55096,
+      "v": "36e45eff1a",
+      "source": "https://poly.pizza/m/29FXKu7G91 (Shotgun Sawed Off, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "sawedoff-world",
+      "weapon": "sawedoff",
+      "kind": "world",
+      "file": "weapons/sawedoff-world.glb",
+      "triangles": 726,
+      "bytes": 34596,
+      "v": "da1b786447",
+      "source": "https://poly.pizza/m/29FXKu7G91 (Shotgun Sawed Off, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "marksman-view",
+      "weapon": "marksman",
+      "kind": "view",
+      "file": "weapons/marksman-view.glb",
+      "triangles": 1344,
+      "bytes": 73928,
+      "v": "813072a1a6",
+      "source": "https://poly.pizza/m/XCIC2Ae4Rb (Sniper Rifle, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "marksman-world",
+      "weapon": "marksman",
+      "kind": "world",
+      "file": "weapons/marksman-world.glb",
+      "triangles": 750,
+      "bytes": 42120,
+      "v": "eebe7d4210",
+      "source": "https://poly.pizza/m/XCIC2Ae4Rb (Sniper Rifle, Quaternius)",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "health-world",
+      "weapon": "health",
+      "kind": "world",
+      "file": "weapons/health-world.glb",
+      "triangles": 268,
+      "bytes": 17932,
+      "v": "af8479ca19",
+      "source": "https://poly.pizza/m/Hp80p6148W (First Aid Kit, Quaternius)",
+      "license": "CC0 1.0"
     }
   ],
   "animations": [

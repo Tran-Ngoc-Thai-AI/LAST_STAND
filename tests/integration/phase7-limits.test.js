@@ -83,7 +83,7 @@ test('treo máy mà bị giết rồi hồi sinh (hướng nhìn tự đổi) v�
   const c = await connect(ws);
   await c.join('public', { name: 'Ngu' });
   const game = server.rooms.rooms.get('public').game;
-  game.damage(game.players.get(c.id), 1000, null, 'crowbar');
+  game.damage(game.players.get(c.id), 1000, null, 'knife'); // v3: bỏ xà beng
   const t0 = Date.now();
   while (Date.now() - t0 < C.RESPAWN_MS + 3000 && c.ws.readyState === 1) {
     const me = c.me();

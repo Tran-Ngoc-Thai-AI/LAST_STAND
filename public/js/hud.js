@@ -2,7 +2,7 @@
 import { WEAPONS } from '/shared/weapons.js';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const ICON = { crowbar: '🔧', knife: '🔪' }; // biểu tượng món cận chiến
+const ICON = { knife: '🔪' }; // biểu tượng món cận chiến
 const tag = (name, bot) => (bot ? '🤖 ' : '') + esc(name ?? '?');
 
 export function createHud() {
@@ -12,14 +12,13 @@ export function createHud() {
     update(me) {
       if (!me) return;
       $('#hp').textContent = me.hp;
-      const w = WEAPONS[me.weapon] ?? WEAPONS.crowbar;
+      const w = WEAPONS[me.weapon] ?? WEAPONS.knife;
       $('#wname').textContent = (ICON[w.id] ? ICON[w.id] + ' ' : '') + w.name;
       // đang cầm súng: nhắc hết đạn sẽ về món cận chiến nào
       $('#wmelee').hidden = w.melee || !WEAPONS[me.melee];
       if (!w.melee && WEAPONS[me.melee]) $('#wmelee').textContent = ICON[me.melee] + ' ' + WEAPONS[me.melee].name;
       $('#ammo').textContent = w.melee ? '—' : me.ammo;
       $('#ammo').classList.toggle('low', !w.melee && me.ammo <= w.ammo * 0.2); // ≤ 20%: sắp văng súng
-      $('#armor').textContent = me.armor ?? 0;
       if (me.hp < lastHp && me.alive) pulse($('#dmgflash'));
       lastHp = me.hp;
       $('#death').hidden = me.alive;

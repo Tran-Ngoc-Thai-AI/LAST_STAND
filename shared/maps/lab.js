@@ -60,15 +60,20 @@ export default {
   thumb: '/img/maps/lab.jpg',
   bounds: { minX: -39, maxX: 39, minZ: -39, maxZ: 39 },
   boxes,
-  // Điểm đặt đồ (y = mặt sàn chỗ đặt). Súng bắn tỉa chỉ 2 chỗ, trên sàn tầng 2 của 2 tòa nhà.
+  // Điểm đặt đồ (y = mặt sàn chỗ đặt). v3: 22 chỗ đặt súng (v2: 12), mỗi khu có cả súng mạnh lẫn yếu.
+  // Súng bắn tỉa vẫn hiếm: mỗi loại 1 chỗ, trên sàn tầng 2 của 2 tòa nhà.
   items: [
     { type: 'pistol', x: 0, y: 0, z: 8 }, { type: 'pistol', x: -35, y: 0, z: 10 }, { type: 'pistol', x: 35, y: 0, z: -10 }, { type: 'pistol', x: 10, y: 0, z: 25 },
-    { type: 'sniper', x: -20, y: 3, z: -21 }, { type: 'sniper', x: 20, y: 3, z: 21 },
+    { type: 'sniper', x: 20, y: 3, z: 21 }, { type: 'marksman', x: -20, y: 3, z: -21 },
+    { type: 'rifle', x: 0, y: 0, z: -3 }, { type: 'rifle', x: -28, y: 0, z: 28 },
+    { type: 'ak47', x: 28, y: 0, z: -28 }, { type: 'ak47', x: -12, y: 0, z: -25 },
+    { type: 'bullpup', x: 12, y: 0, z: 20 }, { type: 'bullpup', x: -22, y: 3, z: -18 },
+    { type: 'smg2', x: 18, y: 0, z: -5 }, { type: 'smg2', x: 18, y: 3, z: 18 },
+    { type: 'sawedoff', x: -30, y: 0, z: -30 }, { type: 'sawedoff', x: 30, y: 0, z: 30 },
     { type: 'shotgun', x: 0, y: 0, z: -8 }, { type: 'shotgun', x: -10, y: 0, z: 25 },
     { type: 'smg', x: 3, y: 0, z: -8 }, { type: 'smg', x: 25, y: 0, z: 10 }, { type: 'smg', x: -25, y: 0, z: -10 },
     { type: 'revolver', x: 0, y: 0, z: -27 },
     { type: 'health', x: -8, y: 0, z: 0 }, { type: 'health', x: 8, y: 0, z: 0 }, { type: 'health', x: -35, y: 0, z: -25 }, { type: 'health', x: 35, y: 0, z: 25 },
-    { type: 'armor', x: 0, y: 0, z: -3 }, { type: 'armor', x: -28, y: 0, z: 28 }, { type: 'armor', x: 28, y: 0, z: -28 },
   ],
   spawns: [
     { x: -35, y: 0, z: -35 }, { x: 35, y: 0, z: -35 }, { x: -35, y: 0, z: 35 }, { x: 35, y: 0, z: 35 },

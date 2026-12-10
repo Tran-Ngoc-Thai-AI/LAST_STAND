@@ -18,16 +18,15 @@ function setup(items = [], seed = 7) {
   return { g, a, b, act };
 }
 
-test('1000 lần hồi sinh (seed cố định) → xà beng / dao mỗi món 45–55%', () => {
+// v3: bỏ xà beng → món mặc định luôn là dao (thay test "xà beng / dao mỗi món 45–55%")
+test('1000 lần hồi sinh (seed cố định) → luôn cầm dao', () => {
   const { g, a } = setup();
-  const n = { crowbar: 0, knife: 0 };
-  for (let i = 0; i < 1000; i++) { g.spawn(a); n[a.weapon]++; assert.equal(a.weapon, a.melee); }
-  assert.deepEqual(Object.keys(n).sort(), [...MELEE].sort());
-  for (const k of MELEE) assert.ok(n[k] >= 450 && n[k] <= 550, JSON.stringify(n));
+  for (let i = 0; i < 1000; i++) { g.spawn(a); assert.equal(a.weapon, 'knife'); assert.equal(a.melee, 'knife'); }
+  assert.equal(MELEE, 'knife');
 });
 
-test('hết đạn súng → quay về đúng món cận chiến của lượt này (cả xà beng và dao)', () => {
-  for (const melee of MELEE) {
+test('hết đạn súng → quay về dao (v3: chỉ còn dao)', () => {
+  for (const melee of [MELEE]) {
     const { g, a, act } = setup();
     Object.assign(a, { melee, weapon: 'pistol', ammo: 3 });
     for (let i = 0; i < 40 && a.weapon === 'pistol'; i++) { act(a, { fire: true, yaw: Math.PI }); g.step(DT); }
@@ -36,18 +35,18 @@ test('hết đạn súng → quay về đúng món cận chiến của lượt n
   }
 });
 
-test('xà beng / dao không có trên map, không rơi khi chết, không nhặt được', () => {
-  for (const type of MELEE) assert.ok(!MAPS.lab.items.some((it) => it.type === type), `${type} trên map`);
+test('dao không có trên map, không rơi khi chết, không nhặt được (v3: bỏ xà beng)', () => {
+  for (const type of [MELEE]) assert.ok(!MAPS.lab.items.some((it) => it.type === type), `${type} trên map`);
   // món cận chiến nằm dưới đất (giả sử có) cũng không nhặt được
-  const { g, a, b, act } = setup([{ type: 'knife', x: 0, y: 0, z: 0 }, { type: 'crowbar', x: 0, y: 0, z: 0 }]);
-  Object.assign(a, { melee: 'crowbar', weapon: 'crowbar' });
+  const { g, a, b, act } = setup([{ type: 'knife', x: 0, y: 0, z: 0 }]);
+  Object.assign(a, { melee: 'knife', weapon: 'knife' });
   Object.assign(a.body, { x: 0, z: 0.3 });
   for (let i = 0; i < 5; i++) { act(a, { pick: true }); g.step(DT); }
-  assert.equal(a.weapon, 'crowbar');
-  assert.equal(g.items.filter((it) => it.active).length, 2);
+  assert.equal(a.weapon, 'knife');
+  assert.equal(g.items.filter((it) => it.active).length, 1);
   // chết khi cầm đồ cận chiến: không rơi gì
   g.items.length = 0;
-  for (const melee of MELEE) {
+  for (const melee of [MELEE]) {
     Object.assign(b, { melee, weapon: melee, alive: true, hp: 10, protectUntil: 0 });
     g.damage(b, 50, a, 'pistol');
     assert.equal(b.alive, false);
@@ -56,7 +55,7 @@ test('xà beng / dao không có trên map, không rơi khi chết, không nhặt
   }
 });
 
-test('dao đâm sau lưng x2; đâm trước mặt sát thương thường; xà beng không có x2', () => {
+test('dao đâm sau lưng x2; đâm trước mặt sát thương thường', () => { // v3: bỏ phần so với xà beng
   // A ở (0,0,0) nhìn về +z (yaw π), B ở (0,0,1.2). B nhìn về −z (yaw 0) là quay mặt vào A, nhìn về +z (yaw π) là quay lưng.
   const hit = (weapon, victimYaw) => {
     const { g, a, b, act } = setup();
@@ -69,30 +68,6 @@ test('dao đâm sau lưng x2; đâm trước mặt sát thương thường; xà 
   assert.equal(hit('knife', Math.PI), WEAPONS.knife.damage * 2, 'sau lưng');
   assert.equal(hit('knife', (100 * Math.PI) / 180), WEAPONS.knife.damage, 'lệch 100° (chưa tới 120°): thường');
   assert.equal(hit('knife', (-130 * Math.PI) / 180), WEAPONS.knife.damage * 2, 'lệch 130°: sau lưng');
-  assert.equal(hit('crowbar', Math.PI), WEAPONS.crowbar.damage, 'xà beng không có đâm sau lưng');
-  const k = WEAPONS.knife, c = WEAPONS.crowbar;
-  assert.ok(k.fireMs < c.fireMs && k.damage < c.damage && k.range < c.range, 'dao: nhanh hơn, yếu hơn, ngắn hơn');
-});
-
-test('500 trận 1-đấu-1 giả lập (bot xà beng vs bot dao) → tỉ lệ thắng 45–55%', () => {
-  const wins = { crowbar: 0, knife: 0 };
-  for (let i = 0; i < 500; i++) {
-    const rng = seeded(i + 1), g = new Game({ map: arena(), rng });
-    const a = g.addPlayer({ id: 1, name: 'X', bot: true }), b = g.addPlayer({ id: 2, name: 'D', bot: true });
-    const ang = rng() * 2 * Math.PI, d = 3 + rng() * 3; // đứng cách 3–6m, hướng ngẫu nhiên
-    Object.assign(a, { melee: 'crowbar', weapon: 'crowbar', protectUntil: 0, yaw: rng() * 2 * Math.PI });
-    Object.assign(b, { melee: 'knife', weapon: 'knife', protectUntil: 0, yaw: rng() * 2 * Math.PI });
-    Object.assign(a.body, { x: 0, z: 0 }); Object.assign(b.body, { x: Math.sin(ang) * d, z: Math.cos(ang) * d });
-    const bots = [new Bot(g, 1), new Bot(g, 2)];
-    for (let t = 0; t < 60 * C.TICK_RATE && a.alive && b.alive; t++) {
-      for (const bot of bots) { const m = bot.think(); if (m) g.input(bot.id, m); }
-      g.step(DT); g.flushEvents();
-    }
-    assert.ok(!a.alive || !b.alive, `trận ${i} không phân thắng thua`);
-    wins[a.alive ? 'crowbar' : 'knife']++;
-  }
-  const rate = wins.knife / 500;
-  assert.ok(rate >= 0.45 && rate <= 0.55, JSON.stringify(wins));
 });
 
 test('1000 thao tác ngẫu nhiên (gồm chết / hồi sinh / nhặt / bắn hết đạn) → luôn đúng 1 vũ khí hợp lệ', () => {

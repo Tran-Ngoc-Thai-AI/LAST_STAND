@@ -99,7 +99,7 @@ body.touch #btn-menu { display: block; }
 #btn-score { right: calc(108px + var(--sar)); top: calc(10px + var(--sat)); }
 body.touch #hud-ammo { right: auto; left: 50%; transform: translateX(-50%); }
 
-/* Phase 4: giáp, đạn sắp hết, Nhặt / Zoom */
+/* Phase 4: đạn sắp hết, Nhặt / Zoom */
 #hud-hp b + .lbl { margin-left: 10px; }
 #ammo.low { animation: lowammo .5s steps(2) infinite; }
 #wmelee { font-size: 12px; opacity: .75; }

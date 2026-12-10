@@ -9,7 +9,7 @@ import { startTier, lowerTier, modelLevel, LOD_ANIM_EVERY } from './settings.js'
 
 const ITEM_LEN = { pistol: 0.2, revolver: 0.25, smg: 0.4, shotgun: 0.6, sniper: 0.8 };
 const METAL = new Set(['pillar', 'rail', 'stair']);
-const ITEM_COLORS = { health: 0xe8e8e8, armor: 0x3d7bd9, pistol: 0x9aa3ad, revolver: 0x7b7f86, smg: 0x5f6b75, shotgun: 0x8a5a2b, sniper: 0x4a5a3a };
+const ITEM_COLORS = { health: 0xe8e8e8, pistol: 0x9aa3ad, revolver: 0x7b7f86, smg: 0x5f6b75, shotgun: 0x8a5a2b, sniper: 0x4a5a3a };
 const COLORS = { wall: 0x8a9099, floor: 0x9aa0a8, crate: 0xb08850, pillar: 0x8a919c, rail: 0xd9822b, stair: 0xa0a7b0, ground: 0x7a7d80 };
 
 // Texture tự vẽ bằng canvas (không dùng ảnh ngoài): bê tông, sàn lưới thép, thép chống trượt, gỗ thùng, thép đinh tán.
@@ -159,7 +159,6 @@ export function createRenderer(canvas, { low }) {
     return g;
   }
   const vm = {
-    crowbar: (() => { const g = new THREE.Group(); const m = new THREE.Mesh(boxGeo, orange); m.scale.set(0.04, 0.04, 0.6); m.rotation.x = 0.5; g.add(m); return g; })(),
     // shortcut: dao tạm bằng hình khối (lưỡi + cán), model thật ở Phase 13
     knife: (() => { const g = new THREE.Group(); const b = new THREE.Mesh(boxGeo, metal); b.scale.set(0.015, 0.05, 0.24); b.position.z = -0.17; const h = new THREE.Mesh(boxGeo, orange); h.scale.set(0.03, 0.04, 0.11); g.add(b, h); g.rotation.x = 0.3; return g; })(),
     pistol: gun(0.07, 0.09, 0.3),
@@ -167,6 +166,8 @@ export function createRenderer(canvas, { low }) {
     smg: gun(0.08, 0.12, 0.45, 0.12),
     shotgun: gun(0.09, 0.1, 0.7, 0.3, wood),
     sniper: gun(0.07, 0.09, 0.85, 0.3, wood),
+    rifle: gun(0.07, 0.11, 0.7, 0.25), ak47: gun(0.07, 0.11, 0.65, 0.25, wood), bullpup: gun(0.08, 0.12, 0.6),
+    smg2: gun(0.07, 0.1, 0.32), sawedoff: gun(0.09, 0.1, 0.45, 0.15, wood), marksman: gun(0.07, 0.09, 0.8, 0.3),
   };
   for (const g of Object.values(vm)) { g.visible = false; view.add(g); }
   // Model thật thay hình khối (thiếu file thì giữ hình khối). Đuôi súng ở z ≈ 0.12, tay phải cầm ngay trước đuôi.
@@ -176,8 +177,7 @@ export function createRenderer(canvas, { low }) {
       if (!m) continue;
       const len = WEAPON_LEN[id];
       g.clear(); g.rotation.set(0, 0, 0);
-      m.position.set(0, id === 'crowbar' ? 0 : -0.02, 0.12 - len / 2);
-      if (id === 'crowbar') m.rotation.x = 0.5;
+      m.position.set(0, -0.02, 0.12 - len / 2);
       if (id === 'knife') m.rotation.x = 0.3;
       g.add(m);
       g.userData.len = len;
@@ -199,13 +199,13 @@ export function createRenderer(canvas, { low }) {
     return g;
   }
   const rightHand = arm(0.005, -0.06, 0.07, 1), leftHand = arm(-0.01, -0.05, -0.2, -1);
-  const TWO_HANDS = new Set(['smg', 'shotgun', 'sniper']);
+  const TWO_HANDS = new Set(['smg', 'shotgun', 'sniper', 'rifle', 'ak47', 'bullpup', 'sawedoff', 'marksman']);
   const flash = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
   flash.position.set(0, 0.02, -0.22);
   flash.visible = false;
   view.add(flash);
   let flashUntil = 0, swingUntil = 0, recoilUntil = 0, recoilAmt = 1, weaponShown = null, bobPhase = 0, bobAmt = 0, lowAmt = 0, drawAt = 0, stabUntil = 0, lastFx = 0;
-  buildView(); // xà beng dựng bằng code: có ngay cả khi chưa nạp model
+  buildView();
   const thrown = [];
 
   // Đồ trên map, vết đạn, vệt đạn
@@ -379,11 +379,11 @@ export function createRenderer(canvas, { low }) {
     const have = new Set(itemGroup.children.map((m) => m.userData.id));
     for (const it of list) {
       if (have.has(it.id)) continue;
-      const pack = it.type === 'health' || it.type === 'armor';
-      const model = pack ? null : weaponModel(models, it.type, 'world');
-      if (model) { // súng trên đất: model nhỏ xoay chậm + quầng sáng nhẹ
+      const pack = it.type === 'health';
+      const model = weaponModel(models, it.type, 'world');
+      if (model) { // súng / hộp máu trên đất: model nhỏ xoay chậm + quầng sáng nhẹ
         const g = new THREE.Group(), glow = new THREE.Sprite(glowMat);
-        model.scale.setScalar(1.3); glow.scale.setScalar(0.7); glow.userData.glow = true;
+        model.scale.setScalar(pack ? 1 : 1.3); glow.scale.setScalar(0.7); glow.userData.glow = true;
         g.add(model, glow);
         g.position.set(it.x, it.y + 0.5, it.z);
         g.userData = { id: it.id, type: it.type };

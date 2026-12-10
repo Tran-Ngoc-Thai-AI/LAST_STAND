@@ -81,7 +81,7 @@ test('bắn hết đạn mọi loại súng → vũ khí = xà beng, súng khôn
 });
 
 test('1000 thao tác ngẫu nhiên → người chơi không bao giờ giữ 2 vũ khí, đạn luôn hợp lệ', () => {
-  const types = ['pistol', 'revolver', 'smg', 'shotgun', 'sniper', 'health', 'armor'];
+  const types = ['pistol', 'revolver', 'smg', 'shotgun', 'sniper', 'rifle', 'ak47', 'bullpup', 'smg2', 'sawedoff', 'marksman', 'health']; // v3: bỏ giáp, thêm 6 súng
   const list = [];
   for (let i = 0; i < 20; i++) list.push({ type: types[i % types.length], x: -12 + (i % 5) * 4, y: 0, z: -12 + Math.floor(i / 5) * 4 });
   const s = setup(list, 99);
@@ -99,14 +99,14 @@ test('1000 thao tác ngẫu nhiên → người chơi không bao giờ giữ 2 v
       assert.ok(WEAPONS[p.weapon], p.weapon);
       if (WEAPONS[p.weapon].melee) assert.equal(p.ammo, 0);
       else assert.ok(p.ammo > 0 && p.ammo <= maxAmmo(p.weapon), `${p.weapon} ${p.ammo}`);
-      assert.ok(p.hp <= C.MAX_HP && p.armor >= 0 && p.armor <= C.MAX_ARMOR);
+      assert.ok(p.hp <= C.MAX_HP && !('armor' in p));
     }
   }
 });
 
 test('đồ trên map xuất hiện lại đúng thời gian (thường 20 giây, súng mạnh 30 giây); súng rơi mất sau 30 giây', () => {
-  for (const [type, ms] of [['pistol', C.ITEM_RESPAWN_MS], ['smg', C.ITEM_RESPAWN_MS], ['health', C.ITEM_RESPAWN_MS], ['armor', C.ITEM_RESPAWN_MS],
-    ['shotgun', C.ITEM_RESPAWN_STRONG_MS], ['revolver', C.ITEM_RESPAWN_STRONG_MS], ['sniper', C.ITEM_RESPAWN_STRONG_MS]]) {
+  for (const [type, ms] of [['pistol', C.ITEM_RESPAWN_MS], ['smg', C.ITEM_RESPAWN_MS], ['health', C.ITEM_RESPAWN_MS], ['bullpup', C.ITEM_RESPAWN_MS], ['smg2', C.ITEM_RESPAWN_MS], ['sawedoff', C.ITEM_RESPAWN_MS],
+    ['shotgun', C.ITEM_RESPAWN_STRONG_MS], ['revolver', C.ITEM_RESPAWN_STRONG_MS], ['sniper', C.ITEM_RESPAWN_STRONG_MS], ['rifle', C.ITEM_RESPAWN_STRONG_MS], ['ak47', C.ITEM_RESPAWN_STRONG_MS], ['marksman', C.ITEM_RESPAWN_STRONG_MS]]) {
     const s = setup([{ type, x: 0, y: 0, z: 0 }]);
     s.a.hp = 50;
     s.place(s.a, 0, 0.5); s.act(s.a); s.tick();
@@ -130,26 +130,17 @@ test('đồ trên map xuất hiện lại đúng thời gian (thường 20 giây
   assert.equal(items(s.g).filter((i) => i.drop).length, 0, 'súng rơi mất sau 30 giây');
 });
 
-test('đầy máu thì không nhặt hộp máu; máu +25 không quá 100; giáp +15 tối đa 100 và đỡ đúng 2/3 sát thương', () => {
-  const s = setup([{ type: 'health', x: 0, y: 0, z: 0 }, { type: 'armor', x: 0, y: 0, z: -5 }]);
+// v3: bỏ giáp → bỏ phần giáp +15 / đỡ 2/3; sát thương trừ thẳng vào máu
+test('đầy máu thì không nhặt hộp máu; máu +25 không quá 100; sát thương trừ thẳng vào máu (không còn giáp)', () => {
+  const s = setup([{ type: 'health', x: 0, y: 0, z: 0 }]);
   s.place(s.a, 0, 0.5); s.act(s.a); s.tick(3);
-  assert.equal(items(s.g).length, 2, 'đầy máu: hộp máu còn nguyên');
+  assert.equal(items(s.g).length, 1, 'đầy máu: hộp máu còn nguyên');
   s.a.hp = 90; s.tick();
   assert.equal(s.a.hp, 100);
-  assert.equal(items(s.g).length, 1);
-  s.place(s.a, 0, -5); s.tick();
-  assert.equal(s.a.armor, C.ARMOR_PACK);
-  s.a.armor = 95;
-  s.g.items.find((i) => i.type === 'armor').active = true; s.tick();
-  assert.equal(s.a.armor, 100);
-  s.a.armor = 100; s.a.hp = 100;
+  assert.equal(items(s.g).length, 0);
   s.g.damage(s.a, 30, s.b, 'pistol');
-  assert.equal(s.a.armor, 80, 'giáp mất 2/3 của 30');
-  assert.equal(s.a.hp, 90, 'máu mất 1/3 của 30');
-  s.a.armor = 5;
-  s.g.damage(s.a, 30, s.b, 'pistol');
-  assert.equal(s.a.armor, 0, 'giáp còn ít thì đỡ phần còn lại');
-  assert.equal(s.a.hp, 65);
+  assert.equal(s.a.hp, 70);
+  assert.ok(!('armor' in s.g.snapshot().players[0]));
 });
 
 test('shotgun ở gần trúng nhiều viên hơn ở xa (seed cố định)', () => {
@@ -192,17 +183,17 @@ test('súng rơi khi chết trên không thì nằm trên sàn', () => {
   assert.equal(s.g.items[0].y, 0);
 });
 
-test('mọi điểm đặt đồ trên map nằm trên sàn, không kẹt trong tường; đủ các loại súng, máu, giáp; súng bắn tỉa 1–2 chỗ', () => {
+test('mọi điểm đặt đồ trên map nằm trên sàn, không kẹt trong tường; đủ các loại súng, máu; súng bắn tỉa 1–2 chỗ', () => { // v3: bỏ giáp
   for (const m of Object.values(MAPS)) {
     for (const it of m.items) {
       assert.ok(!collides(m, it.x, it.y, it.z), `${m.id}: kẹt trong tường ${JSON.stringify(it)}`);
       const b = newBody(it);
       for (let i = 0; i < 10; i++) stepBody(m, b, { move: [0, 0], yaw: 0 }, DT);
       assert.ok(b.onGround && Math.abs(b.y - it.y) < 1e-6, `${m.id}: lơ lửng ${JSON.stringify(it)}`);
-      assert.ok(WEAPONS[it.type] || it.type === 'health' || it.type === 'armor', it.type);
+      assert.ok(WEAPONS[it.type] || it.type === 'health', it.type);
     }
     const types = new Set(m.items.map((i) => i.type));
-    for (const t of ['pistol', 'revolver', 'smg', 'shotgun', 'sniper', 'health', 'armor']) assert.ok(types.has(t), `${m.id} thiếu ${t}`);
+    for (const t of ['pistol', 'revolver', 'smg', 'shotgun', 'sniper', 'health']) assert.ok(types.has(t), `${m.id} thiếu ${t}`);
     const snipers = m.items.filter((i) => i.type === 'sniper').length;
     assert.ok(snipers >= 1 && snipers <= 2);
   }

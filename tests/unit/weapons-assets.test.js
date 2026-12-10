@@ -13,7 +13,7 @@ import { createPool, FX_MAX } from '../../public/js/fx-pool.js';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const ASSETS = path.join(ROOT, 'public/assets');
 const manifest = JSON.parse(readFileSync(path.join(ASSETS, 'manifest.json'), 'utf8'));
-const CODE_BUILT = ['crowbar']; // xà beng dựng bằng code (không có bản CC0 phù hợp, người dùng duyệt)
+const CODE_BUILT = []; // v3: bỏ xà beng (món duy nhất dựng bằng code) → mọi vũ khí đều có model
 
 test('mọi vũ khí (trừ xà beng dựng bằng code) có đủ bản view + world trong manifest, file tồn tại', () => {
   for (const id of Object.keys(WEAPONS)) {

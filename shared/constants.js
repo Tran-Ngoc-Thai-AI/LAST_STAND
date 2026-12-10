@@ -24,10 +24,7 @@ export const C = {
   ITEM_RESPAWN_MS: 20000,
   ITEM_RESPAWN_STRONG_MS: 30000, // súng mạnh
   DROP_TTL_MS: 30000,     // súng rơi (chết / đổi súng) mất sau 30 giây
-  MAX_ARMOR: 100,
   HEALTH_PACK: 25,
-  ARMOR_PACK: 15,
-  ARMOR_ABSORB: 2 / 3,    // giáp đỡ 2/3 sát thương
   PICKUP_RADIUS: 1.2,
   HEAD_HEIGHT: 1.45,      // từ độ cao này trở lên là đầu
   INPUT_BURST: 3,         // số input tối đa server xử lý trong 1 tick (bù gói đến dồn), trung bình vẫn 1 input/tick
@@ -39,7 +36,7 @@ export const C = {
   BOT_REACT_MIN_MS: 250,  // thấy địch → chờ phản xạ rồi mới bắn
   BOT_REACT_MAX_MS: 400,
   BOT_AIM_ERROR: (3 * Math.PI) / 180, // sai số ngắm ±3°
-  BOT_LOW_HP: 35,         // máu dưới mức này thì đi tìm máu/giáp
+  BOT_LOW_HP: 35,         // máu dưới mức này thì đi tìm hộp máu
   BOT_VIEW_RANGE: 60,     // m
   BOT_FOV: 2.4,           // góc nhìn (rad, ~140°)
   BOT_STUCK_MS: 2000,     // 2 giây không đi được → đổi hướng / đổi mục tiêu

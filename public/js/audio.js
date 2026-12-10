@@ -1,9 +1,11 @@
-// Âm thanh tự tạo bằng WebAudio (không dùng file âm thanh nào): súng, xà beng, bước chân, nhặt đồ, trúng đạn.
+// Âm thanh tự tạo bằng WebAudio (không dùng file âm thanh nào): súng, dao, bước chân, nhặt đồ, trúng đạn.
 // Âm thanh 3D: PannerNode đặt ở vị trí sự kiện, tai nghe đặt ở camera.
 // iOS/Safari chỉ cho phát sau lần chạm đầu tiên → AudioContext được tạo/mở khóa trong sự kiện chạm/bấm/phím.
 const SHOT = { // tần số lọc, độ dài (s), độ to, tiếng "bụp" trầm
   pistol: [2400, 0.16, 0.7, 140], revolver: [1600, 0.32, 1, 90], smg: [2800, 0.1, 0.55, 160],
   shotgun: [1200, 0.38, 1, 70], sniper: [1900, 0.5, 1, 60],
+  rifle: [2100, 0.2, 0.75, 110], ak47: [1800, 0.22, 0.85, 100], bullpup: [2300, 0.16, 0.65, 130], smg2: [3000, 0.09, 0.5, 170],
+  sawedoff: [1000, 0.42, 1, 60], marksman: [2000, 0.36, 0.9, 80],
 };
 
 export function createAudio() {
@@ -57,7 +59,6 @@ export function createAudio() {
 
   const SOUNDS = {
     shot(dest, weapon) {
-      if (weapon === 'crowbar') return burst(dest, { freq: 900, type: 'bandpass', dur: 0.18, gain: 0.35, q: 2, sweep: 300 });
       if (weapon === 'knife') return burst(dest, { freq: 2400, type: 'bandpass', dur: 0.1, gain: 0.3, q: 3, sweep: 1200 });
       const [f, dur, gain, thump] = SHOT[weapon] ?? SHOT.pistol;
       burst(dest, { freq: f, dur, gain });

@@ -74,10 +74,10 @@ export class Bot {
     return best;
   }
 
-  // Chọn đích khi không đánh nhau: máu thấp → máu/giáp; cầm đồ cận chiến → súng gần nhất; còn lại → đi tuần.
+  // Chọn đích khi không đánh nhau: máu thấp → hộp máu; cầm đồ cận chiến → súng gần nhất; còn lại → đi tuần.
   chooseGoal(p) {
     const items = this.game.items.filter((it) => it.active && pickMode(it, p) === 'auto');
-    const want = p.hp < C.BOT_LOW_HP ? items.filter((it) => it.type === 'health' || it.type === 'armor')
+    const want = p.hp < C.BOT_LOW_HP ? items.filter((it) => it.type === 'health')
       : WEAPONS[p.weapon].melee ? items.filter((it) => isGun(it.type)) : [];
     const near = (list) => list.reduce((a, it) => (!a || Math.hypot(it.x - p.body.x, it.z - p.body.z) < Math.hypot(a.x - p.body.x, a.z - p.body.z) ? it : a), null);
     if (this.goal?.item && want.some((it) => it.id === this.goal.item)) return this.goal; // giữ đích cũ, không đổi qua lại
@@ -139,7 +139,7 @@ export class Bot {
       const w = WEAPONS[p.weapon];
       msg.yaw = yawTo(b, q) + this.aimErr[0];
       msg.pitch = Math.atan2(q.y + chest(q) - (b.y + eyeHeight(b)), dist) + this.aimErr[1];
-      if (w.melee) { // xà beng / dao: lao vào đánh gần
+      if (w.melee) { // dao: lao vào đánh gần
         msg.move = [0, 1];
         msg.pitch = Math.atan2(q.y + 1 - (b.y + eyeHeight(b)), dist);
         msg.fire = dist < w.range && now >= this.fireAt;

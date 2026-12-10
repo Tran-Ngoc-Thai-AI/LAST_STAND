@@ -244,7 +244,7 @@ function frame(now) {
   }
   const a = acc / DT;
   // Nút NHẶT chỉ hiện khi đứng cạnh súng khác loại; nút ZOOM chỉ hiện khi cầm súng có zoom (luật nằm ở shared/items.js).
-  const w = WEAPONS[meState?.weapon] ?? WEAPONS.crowbar;
+  const w = WEAPONS[meState?.weapon] ?? WEAPONS.knife;
   canPick = alive && meState ? (lastState?.items ?? []).find((it) => inPickRange(it, body) && pickMode(it, meState) === 'swap') ?? null : null;
   zoomed = alive && !!w.zoom && look.alt;
   if (!w.zoom) look.alt = false;
@@ -300,7 +300,6 @@ if (TEST) {
     get map() { return map?.id ?? null; },
     get pos() { return body && { x: body.x, y: body.y, z: body.z }; },
     get hp() { return meState?.hp ?? null; },
-    get armor() { return meState?.armor ?? 0; },
     get canPick() { return canPick && { id: canPick.id, type: canPick.type }; },
     get zoomed() { return zoomed; },
     get weapon() { return meState?.weapon ?? null; },

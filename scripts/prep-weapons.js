@@ -3,7 +3,7 @@
 // - <id>-view.glb: bản góc nhìn thứ nhất = file gốc, bỏ UV (gói không có texture).
 // - <id>-world.glb: bản nhỏ cho tay người khác / súng trên đất, giảm đa giác (gộp đỉnh theo lưới) xuống ≤ 800 tam giác.
 // - Ghi lại phần weapons trong public/assets/manifest.json (giữ nguyên characters, animations).
-// Xà beng không có file: dựng bằng code (public/js/weapons3d.js).
+// v3: thêm 6 súng mới + hộp máu (chỉ bản world: vật phẩm trên đất, không cầm trên tay).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +19,13 @@ const PICK = {
   shotgun: { file: 'shotgun.glb', source: poly('ZmPTnh7njL', 'Shotgun') },
   smg: { file: 'smg1.glb', source: poly('7ehatxr7FY', 'Submachine Gun') },
   sniper: { file: 'sniper2.glb', source: poly('ASOMZIErq3', 'Sniper Rifle') },
+  rifle: { file: 'rifle.glb', source: poly('Bgvuu4CUMV', 'Assault Rifle') },
+  ak47: { file: 'ak47.glb', source: poly('em1Hi9GuCv', 'Ak47') },
+  bullpup: { file: 'bullpup.glb', source: poly('iKAlIbHUFD', 'Bullpup') },
+  smg2: { file: 'smg2.glb', source: poly('HIlxGx1pPH', 'Smg') },
+  sawedoff: { file: 'sawedoff.glb', source: poly('29FXKu7G91', 'Shotgun Sawed Off') },
+  marksman: { file: 'marksman.glb', source: poly('XCIC2Ae4Rb', 'Sniper Rifle') },
+  health: { file: 'health.glb', source: poly('Hp80p6148W', 'First Aid Kit'), kinds: ['world'] },
 };
 
 const COMP = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
@@ -99,8 +106,8 @@ function main(srcDir) {
   const outDir = 'public/assets/weapons';
   fs.mkdirSync(outDir, { recursive: true });
   const list = [];
-  for (const [weapon, { file: srcFile, source }] of Object.entries(PICK)) {
-    for (const kind of ['view', 'world']) {
+  for (const [weapon, { file: srcFile, source, kinds = ['view', 'world'] }] of Object.entries(PICK)) {
+    for (const kind of kinds) {
       const { json, buffers } = readGltf(path.join(srcDir, srcFile));
       if (!(json.images || []).length) for (const m of json.meshes) for (const p of m.primitives) delete p.attributes.TEXCOORD_0;
       if (kind === 'world' && gltfInfo(path.join(srcDir, srcFile)).triangles > MAX_WORLD) decimate(json, buffers, MAX_WORLD);
