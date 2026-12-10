@@ -26,8 +26,8 @@ Ghi chú môi trường:
 | 10 | ✅ Xong | 2026-12-09 | 104/104 | Chrome DevTools MCP: D/P/A/T PASS (5 bước) | D 120, P 120, A 116–120, T 120 |
 | 11 | ✅ Xong | 2026-12-09 | 110/110 | Chrome DevTools MCP: D/P/A/T PASS (3 bước) | P 120, A 111–120, T 120 |
 | 12 | ✅ Xong — người dùng chọn giới hạn model trên máy yếu (15 m, tối đa 2) | 2026-12-09 | 115/115 | Chrome DevTools MCP: D/P/A/T PASS (7 bước) | D 120, P 120, T 120, A ~103 (v1.0 đo cùng lúc ~106) |
-| 13 | ✅ Xong | 2026-12-10 | 119/119 | Chrome DevTools MCP: D/P/A/T PASS (6 bước) | D 120, P 120, T 120, A 119 (10 nhân vật cùng bắn) |
-| 14 | ✅ Xong phần tự động — **chờ người dùng nghiệm thu ("v2 hoàn tất")** | 2026-12-10 | 119/119 | Chrome DevTools MCP: D/P/A/T PASS (6 bước), so cùng phiên với v1.0 | D 120, P 120, T 120, A ~114–118 (v1.0 cùng phiên ~117); server +7,9% so với v1.0 |
+| 13 | ✅ Xong | 2026-12-10 | 120/120 | Chrome DevTools MCP: D/P/A/T PASS (7 bước) | D 120, P 120, T 120, A 119 (10 nhân vật cùng bắn) |
+| 14 | ✅ Xong phần tự động — **chờ người dùng nghiệm thu ("v2 hoàn tất")** | 2026-12-10 | 120/120 | Chrome DevTools MCP: D/P/A/T PASS (7 bước), so cùng phiên với v1.0 | D 120, P 120, T 120, A ~114–118 (v1.0 cùng phiên ~117); server +7,9% so với v1.0 |
 
 **Mốc v1.0 (đo ở Phase 9, các phase sau so với số này):**
 - FPS phòng đủ 10 nhân vật: D 120, P 120, A 120 (CPU chậm 4 lần), T 120. Bị giới hạn bởi màn 120 Hz.
@@ -85,6 +85,8 @@ Ghi chú Phase 13:
 Ghi chú Phase 14:
 - So với v1.0 (chạy cùng lúc ở cổng 3001): FPS ngang nhau, CPU mỗi khung trên A ngang nhau (~4,4–5,6 ms). Tải tới sảnh 480 KB so với 2.255 KB; sảnh trên Fast 4G 1,7 s so với 3,5 s. Server chậm hơn 7,9% (giới hạn 10%).
 - Đo CPU mỗi khung phải tắt `waitForStableDom` của DevTools MCP (`evaluate_script` với `waitForStableDom: false`). Nếu không, MCP tự gọi `setTimeout` mỗi khi DOM đổi và số đo bị đội lên (lần đầu ra +79%).
+- Đổi luật model 3D theo yêu cầu người dùng: Cao = mọi người 3D, Trung bình = trong 30 m và trong khung nhìn, Thấp = hình khối, Tự động = máy mạnh từ Cao, máy yếu từ Trung bình, FPS thấp thì hạ model trước rồi mới hạ độ phân giải. Bỏ giới hạn cũ "máy yếu chỉ 2 người trong 15 m". Tiêu chí bước 14.4/14.5 trong `tests/browser/phase-14.md` cập nhật theo luật mới (lý do: người dùng đổi luật, không phải hạ tiêu chí).
+- Load test server (phase7) trượt trên máy này khi Windows ở chế độ nguồn Balanced (cả commit Phase 14 cũ cũng trượt 3/3: client nhận ~1.480–1.497 gói < 1.500, có lần tick 16–18 ms). Người dùng cho phép tạm bật High performance để chạy test: 120/120, tick lâu nhất 4,5 ms; chạy xong đã trả về Balanced. Không hạ tiêu chí test.
 - Cửa sổ Chrome bị che thì trình duyệt hạ tab còn ~1 FPS dù trang vẫn báo `visible`. Phải nhờ người dùng đưa cửa sổ lên trên cùng.
 - **Sửa lỗi có từ v1.0:** chế độ Tự động hạ độ phân giải khi tab bị trình duyệt hạ tốc. Giờ giây nào có khung dừng quá 600 ms thì không tính là máy chậm (`public/js/main.js`).
 - Mới: `scripts/bench-server.js <repo> [giây]`; móc test `__game.quality`; README có phần tính năng v2.

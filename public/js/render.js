@@ -5,6 +5,7 @@ import { WEAPONS } from '/shared/weapons.js';
 import { makeCharacter, animate, oneShot } from './characters3d.js';
 import { weaponModel, WEAPON_LEN } from './weapons3d.js';
 import { createPool } from './fx-pool.js';
+import { MODEL_RANGE, startTier, lowerTier } from './settings.js';
 
 const ITEM_LEN = { pistol: 0.2, revolver: 0.25, smg: 0.4, shotgun: 0.6, sniper: 0.8 };
 const METAL = new Set(['pillar', 'rail', 'stair']);
@@ -120,14 +121,11 @@ function avatar(p, models) {
   return g;
 }
 const avatarKey = (p, models) => `${p.name}|${p.character}|${p.color}|${models?.size ?? 0}`; // đổi → dựng lại
-const LOD_DIST = 30; // xa hơn → hình khối
-// máy yếu (cảm ứng / ít nhân) ở chất lượng Tự động: chỉ 2 người gần nhất trong 15 m và trong khung nhìn có model
-const LOD_WEAK = 15, MAX_WEAK = 2;
 const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4(), bodySphere = new THREE.Sphere(new THREE.Vector3(), 1.3);
 
 export function createRenderer(canvas, { low }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
-  let pixelRatio = Math.min(devicePixelRatio, low ? 1 : 2), baseFov = 75, quality = 'auto', decorOn = true;
+  let pixelRatio = Math.min(devicePixelRatio, low ? 1 : 2), baseFov = 75, quality = 'auto', decorOn = true, modelTier = startTier('auto', low);
   renderer.setPixelRatio(pixelRatio);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1b1f25);
@@ -313,13 +311,12 @@ export function createRenderer(canvas, { low }) {
   function setPlayers(list) {
     const seen = new Set();
     frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); // khung nhìn của khung trước
-    // ai được vẽ model: gần, trong khung nhìn, chất lượng khác Thấp; máy yếu thì giới hạn thêm
-    const weak = low && quality === 'auto', lod = weak ? LOD_WEAK : LOD_DIST;
-    const withModel = new Set(quality === 'low' ? [] : list
+    // ai được vẽ model: Cao = tất cả; Trung bình = trong tầm và trong khung nhìn; Thấp = không ai
+    const range = MODEL_RANGE[modelTier];
+    const withModel = new Set(list
       .filter((p) => models?.has(p.character))
-      .map((p) => [p.id, camera.position.distanceTo(bodySphere.center.set(p.x, p.y + 0.9, p.z))])
-      .filter(([, d]) => d < lod && frustum.intersectsSphere(bodySphere))
-      .sort((x, y) => x[1] - y[1]).slice(0, weak ? MAX_WEAK : Infinity).map(([id]) => id));
+      .filter((p) => camera.position.distanceTo(bodySphere.center.set(p.x, p.y + 0.9, p.z)) < range && (modelTier === 'high' || frustum.intersectsSphere(bodySphere)))
+      .map((p) => p.id));
     for (const p of list) {
       seen.add(p.id);
       let a = avatars.get(p.id);
@@ -451,7 +448,7 @@ export function createRenderer(canvas, { low }) {
     setFov(f) { baseFov = f; },
     // Chất lượng: low/medium/high đặt cố định độ phân giải và tầm nhìn; auto = tự hạ khi FPS thấp (main.js).
     setQuality(q) {
-      quality = q;
+      quality = q; modelTier = startTier(q, low);
       const pr = { low: 0.75, medium: 1, high: Math.min(devicePixelRatio, 2) }[q] ?? Math.min(devicePixelRatio, low ? 1 : 2);
       pixelRatio = pr; renderer.setPixelRatio(pr);
       const far = q === 'low' || (q === 'auto' && low) ? 55 : 100;
@@ -486,8 +483,14 @@ export function createRenderer(canvas, { low }) {
     // hạt hiệu ứng đang sống theo loại + model súng đang cầm (cho test)
     get fxInfo() { const n = { shell: 0, smoke: 0, spark: 0 }; for (const o of pool.items) n[o.kind]++; return { ...n, total: pool.items.length, max: pool.max, thrown: thrown.length, viewModel: !!vm[weaponShown]?.children[0]?.children.length }; },
     get pixelRatio() { return pixelRatio; },
-    // chế độ chất lượng đang áp dụng (cho test): máy yếu + Tự động → tầm nhìn 55 m, model trong 15 m, tối đa 2
-    get qualityInfo() { const weak = low && quality === 'auto'; return { quality, low, weak, pixelRatio, far: scene.fog.far, lod: quality === 'low' ? 0 : weak ? LOD_WEAK : LOD_DIST, maxModels: weak ? MAX_WEAK : null }; },
+    // chế độ chất lượng đang áp dụng (cho test). models: high/medium/low = model 3D cho tất cả / trong tầm / không ai
+    get qualityInfo() { return { quality, low, pixelRatio, far: scene.fog.far, models: modelTier }; },
+    // Tự động + FPS thấp: hạ model 3D một bậc trước khi hạ độ phân giải
+    lowerModels() {
+      const t = quality === 'auto' && lowerTier(modelTier);
+      if (t) modelTier = t;
+      return !!t;
+    },
     lowerResolution() {
       if (pixelRatio <= 0.5) return false;
       pixelRatio = Math.max(0.5, pixelRatio - 0.25);

@@ -264,7 +264,7 @@ function frame(now) {
     // giây có khung dừng > 600ms (tab bị hạ tốc ~1 FPS / bị che, đang nạp map) không tính là máy chậm
     if (maxGap <= 600) slow = fps < (device === 'desktop' ? 50 : 30) ? slow + 1 : 0;
     maxGap = 0;
-    if (slow >= 2 && settings.quality === 'auto' && renderer.lowerResolution()) slow = 0;
+    if (slow >= 2 && settings.quality === 'auto' && (renderer.lowerModels() || renderer.lowerResolution())) slow = 0;
     { const ps = lastState?.players ?? [], bots = ps.filter((p) => p.bot).length; $('#hud-players').textContent = `👤 ${ps.length - bots || 1}` + (bots ? ` 🤖 ${bots}` : ''); }
     $('#hud-ping').textContent = `Ping ${net.ping}ms`;
     hud.renderFeed();

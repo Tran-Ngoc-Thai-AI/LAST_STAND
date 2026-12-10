@@ -28,3 +28,9 @@ export function saveSettings(storage, s) {
   try { storage?.setItem(SETTINGS_KEY, JSON.stringify(c)); } catch { /* chế độ riêng tư / đầy bộ nhớ: vẫn dùng được trong phiên */ }
   return c;
 }
+
+// Model 3D người chơi theo chất lượng: high = mọi người trong tầm nhìn, medium = trong MODEL_RANGE.medium m, low = hình khối.
+// Tự động: máy mạnh bắt đầu ở high, máy yếu ở medium; FPS thấp thì hạ dần high → medium → low (main.js).
+export const MODEL_RANGE = Object.freeze({ high: Infinity, medium: 30, low: -1 });
+export const startTier = (quality, weak) => (quality === 'auto' ? (weak ? 'medium' : 'high') : quality);
+export const lowerTier = (tier) => ({ high: 'medium', medium: 'low' })[tier] ?? null;

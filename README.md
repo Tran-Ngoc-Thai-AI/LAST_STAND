@@ -19,10 +19,10 @@ Tiến độ: xem `PROGRESS.md`. Kế hoạch: `project_plan.md` (v1), `project_
 
 - **Ngồi** (Ctrl hoặc C, nút NGỒI trên điện thoại): hộp trúng đạn thấp hơn, súng ít giật hơn; nấp sau thùng thấp, chui qua lối thấp. Cài đặt NGỒI: Giữ / Bấm bật-tắt.
 - **Cận chiến ngẫu nhiên** mỗi lượt: xà beng hoặc dao (dao đâm sau lưng ×2). Hết đạn thì súng văng ra, về món cận chiến của lượt.
-- **Nhân vật 3D có hoạt ảnh** (đứng, đi, chạy, ngồi, bắn, chém, trúng đạn, chết): 5 mẫu, chọn mẫu và màu áo ở sảnh. Xa hơn 30 m (máy yếu: 15 m, tối đa 2 model) thì vẽ hình khối.
+- **Nhân vật 3D có hoạt ảnh** (đứng, đi, chạy, ngồi, bắn, chém, trúng đạn, chết): 5 mẫu, chọn mẫu và màu áo ở sảnh. Cao: mọi nhân vật là model 3D. Vừa: model trong 30 m và trong khung nhìn, xa hơn là hình khối. Thấp: hình khối.
 - **Model súng**: bản cầm tay góc nhìn thứ nhất (tay theo màu áo, súng dài có tay trái đỡ nòng), bản nhỏ trên tay người khác và trên đất (xoay, có quầng sáng); khung ống ngắm khi zoom súng bắn tỉa.
 - **Hiệu ứng bắn**: chớp lửa, vỏ đạn, khói, tia lửa chỗ đạn trúng (tường kim loại tóe nhiều hơn). Dùng chung một bộ hạt tối đa 200 hạt.
-- **Chất lượng** Tự động / Thấp / Vừa / Cao. Tự động: máy cảm ứng hoặc ≤ 4 nhân dùng độ phân giải ×1, tầm nhìn 55 m; FPS thấp thì tự hạ độ phân giải.
+- **Chất lượng** Tự động / Thấp / Vừa / Cao. Tự động: máy cảm ứng hoặc ≤ 4 nhân dùng độ phân giải ×1, tầm nhìn 55 m; model 3D bắt đầu ở mức Cao (máy mạnh) hoặc Vừa (máy yếu); FPS thấp thì hạ model một bậc trước, rồi mới hạ độ phân giải.
 - Thiếu hoặc hỏng model thì game vẫn chạy bằng hình khối như v1. Model chỉ để nhìn: hộp trúng đạn và vật lý vẫn do `shared/physics.js` quyết định.
 
 ### Tài nguyên

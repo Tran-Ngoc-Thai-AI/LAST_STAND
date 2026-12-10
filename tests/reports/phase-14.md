@@ -34,9 +34,9 @@ Kịch bản: `tests/browser/phase-14.md`. Kết quả `npm test`: 119/119. Load
 | 14.1 | D, P, A, T | **PASS.** Kết quả ở bảng trên. Ảnh `phase-14-T-v2.jpeg`, `phase-14-A-v2.jpeg` |
 | 14.2 | A | **PASS, không cần tối ưu.** Lần đo đầu, CPU mỗi khung của v2 là 6,49 ms so với 3,62 ms của v1.0 (+79%). Trace cho thấy chênh lệch đó đến từ chính DevTools MCP: `waitForStableDom` gọi `setTimeout`/`clearTimeout` mỗi khi DOM đổi, trong lúc script đo đang chạy. Trace v2 chiếm 597 ms CPU mỗi giây cho `frame()`, v1.0 chiếm 662 ms. Đo lại với `waitForStableDom: false`, xen kẽ hai bản: v2 4,38–5,55 ms, v1.0 4,63–5,40 ms, ngang nhau. Tắt model nhân vật thì v2 giảm khoảng 0,8 ms mỗi khung. Chỗ tốn nhất ở cả hai bản là `WebGLRenderer.render` (~45%). Số lệnh vẽ của v2 chỉ nhiều hơn 15% |
 | 14.3 | D | **PASS.** Fast 4G: sảnh hiện sau 1.668 ms (v1.0 3.488 ms). Tổng 6,7 MB sau giải nén (< 15 MB) |
-| 14.4 | D, P, A, T | **PASS.** D: `low: false`, `pixelRatio` 1, far 100, lod 30. P, A, T: `low: true`, `weak: true`, `pixelRatio` 1, far 55, lod 15, `maxModels` 2 |
-| 14.5 | A | **PASS sau khi sửa** (xem lỗi 1 bên dưới). CPU chậm 10 lần: 10–14 FPS → `pixelRatio` tự hạ 1 → 0,5 (mức thấp nhất). Chặn luồng chính 1,1 giây × 4 (giả lập tab bị hạ tốc): `pixelRatio` giữ 1. Ở mức CPU chậm 20 lần game chỉ còn 1 FPS, không phân biệt được với tab bị hạ tốc, nên kịch bản dùng mức 10 lần |
-| 14.6 | P, A | **PASS.** Chơi tự động 5 phút (đi, xoay, bắn, nhặt súng, nhảy, ngồi), 0 lỗi và 0 cảnh báo console.<br>• P: RAM tab mỗi 30 giây (MB) 76, 84, 76, 74, 91, 78, 78, 80, 86, 87, 92, 92. Phút thứ 2 trung bình 80, phút cuối 90 (+12% ≤ 20%). Sau khi dừng còn 75–92: dao động theo nhịp GC, không tăng mãi. FPS luôn 120.<br>• A: 103, 128, 110, 109, 100, 83, 85, 78, 67, 71, 73, 73 → giảm dần. Sau khi dừng còn 55–73 MB. FPS 79–117.<br>• Ảnh `phase-14-P-5phut.jpeg`, `phase-14-A-5phut.jpeg` |
+| 14.4 | D, P, A, T | **PASS** (đo lại sau khi đổi luật model, xem cuối báo cáo). D: `low: false`, far 100, `models: high`. P, A, T: `low: true`, `pixelRatio` 1, far 55, `models: medium` |
+| 14.5 | A | **PASS** (đo lại sau khi đổi luật model). CPU chậm 10 lần, mỗi giây đọc FPS:models/pixelRatio: `15:medium/1 14:low/1 15:low/1 13:low/0.75 14:low/0.75 15:low/0.5 19:low/0.5 … 26:low/0.5` → hạ model trước (medium → low), rồi độ phân giải 1 → 0,75 → 0,5, dừng ở 0,5. Chặn luồng chính 1,1 giây × 4 (giả lập tab bị hạ tốc): giữ `models: medium`, `pixelRatio` 1. Ở mức CPU chậm 20 lần game chỉ còn 1 FPS, không phân biệt được với tab bị hạ tốc, nên kịch bản dùng mức 10 lần |
+| 14.7 | D, A | **PASS.** Phòng chung 10 nhân vật. Cao: D 8/8 nhân vật hiện model 3D (8 người ở xa hơn 30 m, đều 3D), 120 FPS; A (CPU chậm 4 lần) 7/7 model 3D (6 người xa hơn 30 m), 68 FPS. Trung bình (A): bot cách 5,3 m trước mặt hiện model, quay lưng thì không vẽ; người xa hơn 30 m là hình khối. Thấp: tất cả hình khối (D 6/6, A 8/8). 0 lỗi console. Ảnh `phase-14-D-cao.jpeg` (bot ở ~78 m hiện model 3D) |
 
 ## Lỗi tìm được và đã sửa
 
@@ -50,3 +50,8 @@ Kịch bản: `tests/browser/phase-14.md`. Kết quả `npm test`: 119/119. Load
 - `scripts/bench-server.js`: so tốc độ server giữa hai bản.
 - Móc test `__game.quality` = `{ quality, low, weak, pixelRatio, far, lod, maxModels }`.
 - README: thêm phần tính năng v2, nguồn tài nguyên và cách chạy các script chuẩn bị. CREDITS đã khớp `manifest.json` (5 nhân vật + 1 bộ hoạt ảnh + 12 file súng, đều CC0), không phải sửa.
+
+## Đổi luật model 3D theo chất lượng (theo yêu cầu người dùng, sau nghiệm thu lần đầu)
+- Trước: Trung bình/Cao = model trong 30 m và trong khung nhìn; Tự động trên máy cảm ứng = chỉ 2 người gần nhất trong 15 m.
+- Nay: **Cao** = mọi người là model 3D (không giới hạn khoảng cách, số người). **Trung bình** = trong 30 m và trong khung nhìn. **Thấp** = hình khối. **Tự động** = máy mạnh bắt đầu ở Cao, máy yếu (cảm ứng / ít nhân) ở Trung bình; FPS thấp thì hạ model một bậc (Cao → Trung bình → Thấp) trước khi hạ độ phân giải.
+- Bước 14.4 và 14.5 đổi tiêu chí theo luật mới; thêm bước 14.7. Test mới trong `tests/unit/settings.test.js`.

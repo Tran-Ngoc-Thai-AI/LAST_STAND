@@ -31,3 +31,18 @@ test('giá trị ngoài khoảng bị kẹp, sai kiểu thì về mặc định,
   assert.deepEqual(loadSettings(broken), DEFAULTS);
   assert.deepEqual(saveSettings(broken, { fov: 80 }), { ...DEFAULTS, fov: 80 });
 });
+
+test('model 3D theo chất lượng: Cao = tất cả, Trung bình = trong 30 m, Thấp = hình khối; Tự động hạ dần', async () => {
+  const { MODEL_RANGE, startTier, lowerTier } = await import('../../public/js/settings.js');
+  assert.equal(startTier('high', true), 'high'); // chọn Cao thì máy yếu vẫn full 3D
+  assert.equal(startTier('medium', false), 'medium');
+  assert.equal(startTier('low', false), 'low');
+  assert.equal(startTier('auto', false), 'high');
+  assert.equal(startTier('auto', true), 'medium');
+  assert.equal(lowerTier('high'), 'medium');
+  assert.equal(lowerTier('medium'), 'low');
+  assert.equal(lowerTier('low'), null);
+  assert.ok(500 < MODEL_RANGE.high);
+  assert.ok(29 < MODEL_RANGE.medium && MODEL_RANGE.medium <= 30);
+  assert.ok(0 > MODEL_RANGE.low);
+});
