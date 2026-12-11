@@ -285,3 +285,8 @@ _(AI cập nhật sau mỗi phase: commit / tag, `npm test`, việc đã làm, n
 - **Nguyên nhân gốc #4:** sự kiện Tab lặp bị bỏ qua trước `preventDefault` → focus rời trang (trong trận không có phần tử nào nhận focus) → mất khóa chuột → `openMenu()`. Đã tái hiện bằng Tab thật trước khi sửa.
 - Giữ `~` (`Backquote`) = bảng điểm; Tab bị chặn trong trận (cả lặp phím), sảnh / menu / ô nhập vẫn dùng Tab bình thường. Chữ hướng dẫn: màn bấm để chơi, menu, README.
 - Test cũ cập nhật: `tests/browser/phase-3.md` 3.5 (Tab → `~`). Chưa thử bàn phím thật với Unikey / EVKey (để Phase 26).
+
+### Phase 26 — tag `phase-26`
+- `npm test` 167/167. FPS D/P/T/TP/TA 120; A ~49 (đo xen kẽ với v3.0 cùng phiên: 33–70, không chậm hơn; mốc v3 62,8 đo ở chế độ nguồn High performance). Tải tới sảnh 491 KB (v3 488 KB).
+- Log tablet thật (Samsung, Chrome 158, Mali-G57, WebGL 2): 31/31 model, không có nút BẮN, NGỒI đúng góc, 61 FPS, 0 lỗi → xác nhận H1.
+- Người dùng nghiệm thu: "v4 hoàn tất".

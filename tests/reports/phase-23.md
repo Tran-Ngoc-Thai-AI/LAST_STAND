@@ -36,5 +36,12 @@ Không có tên người chơi trong log.
 ## Chẩn đoán trên tablet thật
 Nguyên nhân gốc lỗi #1–#3 (người dùng thử tablet thật Samsung, Chrome, 2026-12-11): **H1 — tab Chrome trên tablet giữ bản cũ** (tải từ trước khi deploy v3, không tải lại). Mở link máy dev (sảnh ghi `dev`, bản hiện tại): không còn nút BẮN, NGỒI đúng chỗ, thấy model 3D. Ba triệu chứng đúng là lỗi của v2 (đã sửa ở v3 Phase 17–18), code v3/v4 không gây lỗi.
 - Loại trừ: H2 (tablet chạy WebGL 2 — thấy 3D); H3 / H4 không xuất hiện trên tablet này (nút đúng chỗ).
-- Thiếu: link người dùng mở không có `?debug=1` nên không có log thiết bị (UA, vùng nhìn, GPU); kết luận dựa trên quan sát của người dùng + server thấy thiết bị 192.168.1.11 vào phòng chung.
+- Lần mở đầu không có `?debug=1` nên chưa có log; kết luận ban đầu dựa trên quan sát của người dùng và việc server thấy thiết bị 192.168.1.11 vào phòng chung.
+- **Log thật từ tablet** (người dùng mở lại link có `?debug=1`, 16:06–16:10 UTC, 8 dòng):
+  - Máy: Samsung, Chrome 158 (UA rút gọn `Android 10; K`), màn 1007×601 ×1,33, 8 nhân.
+  - Đồ họa: GPU **ANGLE Mali-G57 MC2, WebGL 2**, texture tối đa 8192.
+  - Nhận dạng: coarse = true, 5 điểm chạm, `device = touch`.
+  - Nút: **không có nút BẮN**. NGỒI ở góc dưới phải: (915,335) cỡ 76 khi thanh địa chỉ làm vùng nhìn còn 1007×427; (907,501) cỡ 84 khi toàn màn 1007×601 (cỡ nút trong cài đặt 1,1).
+  - 3D: **31/31 model, 0 hình khối**, chất lượng auto → model medium. **61 FPS** (màn 60 Hz).
+  - → Xác nhận H1; loại trừ H2 (có WebGL 2), H3 (nút đúng chỗ cả khi vùng nhìn co lại), H4 (nhận dạng đúng là cảm ứng).
 - Đã sửa bằng chính Phase 23: tự tải lại khi lệch phiên bản + ETag. Tab v3 đang mở vẫn phải tải lại tay 1 lần (v3 chưa có mã tự tải lại).
