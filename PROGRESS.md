@@ -155,6 +155,7 @@ Ghi chú Phase 21 (vòng nghiệm thu 1) — bổ sung: đang ngồi bấm NHẢ
 | Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
 |---|---|---|---|---|---|
 | 23 | ✅ Xong — tablet thật: nguyên nhân gốc H1 (tab giữ bản cũ) | 2026-12-11 | 160/160 | Chrome DevTools MCP: D/P/T/TP/TA PASS (4 bước) | T 120, TP 120, TA 120 |
+| 24 | ✅ Xong | 2026-12-11 | 163/163 | Chrome DevTools MCP: T/TP/TA/P/A/D PASS (5 bước) | T 120, TP 120, TA 120, P 120, A 43–54 (đang bắn), D 120 |
 
 Câu hỏi mục 6 plan v4: người dùng chưa ghi câu trả lời → dùng mặc định (Q1 chỉ `~`; Q2 có tablet dọc; Q3 tự tải lại ngay; Q4 giữ thông báo, hỏi trước khi hạ three.js).
 
@@ -169,6 +170,11 @@ Ghi chú Phase 23:
 - File tĩnh có `ETag` (sha1 nội dung, bản gzip thêm `-gz`), `If-None-Match` trùng → 304.
 - Giới hạn: tab đang chạy **v3** không có mã tự tải lại → cần tải lại tay 1 lần; từ v4 trở đi mới tự động.
 - Load test `phase7-load` trượt 1 lần ở Balanced (xem `tests/reports/phase-23.md`): nguyên nhân gốc là số gói trạng thái = số lần `setInterval` chạy, theo đồng hồ hẹn giờ Windows; server v3 và v4 cùng 1802–1804 tick. Chạy lại → xanh. Không sửa test.
+
+Ghi chú Phase 24:
+- Nguyên nhân gốc lỗi #1–#3 là H1 (Phase 23), đã sửa bằng tự tải lại. Người dùng thử lại tablet thật (Samsung, Chrome): không còn lỗi.
+- **Lỗi mới do test Phase 24 phát hiện (H3, chưa gặp trên máy thật):** Split View hẹp (507×820 có safe-area trái/phải, cỡ nút 1,3; 375×820 cỡ 1,3) → nút NHẢY lấn vào nửa trái (vùng joystick). Nguyên nhân gốc: `layoutButtons` chỉ giới hạn cỡ nút theo chiều cao màn, không theo chiều rộng; màn hẹp-cao thì 2 cột nút to + khoảng cách rộng hơn nửa phải. Sửa: cỡ nút còn bị giới hạn để 2 cột vừa nửa phải (trừ safe-area và lề).
+- Không sửa / xóa test cũ. Bài học test: `TaskStop` trên `npm start` không tắt tiến trình `node` con → server cũ giữ cổng 3000; chạy `node server/index.js` trực tiếp.
 
 ## v1
 

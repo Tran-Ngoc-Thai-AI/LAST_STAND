@@ -273,3 +273,9 @@ _(AI cập nhật sau mỗi phase: commit / tag, `npm test`, việc đã làm, n
 - ETag theo nội dung (bản gzip có ETag riêng), 304 khi trùng.
 - **Nguyên nhân gốc #1–#3: H1** — tab Chrome trên tablet Samsung giữ bản cũ; mở bản mới thì hết cả 3 lỗi.
 - Khác plan: `/health` dùng header thay vì JSON (test cũ cần thân `ok`). Người dùng mở link không có `?debug=1` nên không có log thiết bị.
+
+### Phase 24 — tag `phase-24`
+- `npm test` 163/163. DevTools T/TP/TA/P/A/D PASS; FPS T / TP / TA / P / D 120, A 43–54 khi bắn.
+- Lỗi #1–#3: nguyên nhân H1 đã sửa ở Phase 23, tablet thật hết lỗi.
+- Lỗi mới do test phát hiện (H3): Split View hẹp + cỡ nút lớn → NHẢY lấn vùng joystick; `layoutButtons` thêm giới hạn cỡ theo chiều rộng.
+- Thêm test: bố cục 13 kích thước tablet × 3 safe-area × 3 cỡ nút; không có BẮN ở mọi file client; mọi mức chất lượng trên tablet vẽ model; nhận dạng cảm ứng không dùng user-agent.
