@@ -158,6 +158,7 @@ Ghi chú Phase 21 (vòng nghiệm thu 1) — bổ sung: đang ngồi bấm NHẢ
 | 24 | ✅ Xong | 2026-12-11 | 163/163 | Chrome DevTools MCP: T/TP/TA/P/A/D PASS (5 bước) | T 120, TP 120, TA 120, P 120, A 43–54 (đang bắn), D 120 |
 | 25 | ✅ Xong | 2026-12-11 | 167/167 | Chrome DevTools MCP: D/T PASS (4 bước + tái hiện lỗi) | — (không đổi phần vẽ) |
 | 26 | ✅ Nghiệm thu — người dùng: "v4 hoàn tất" | 2026-12-11 | 167/167 | Đo lại D/P/A/T/TP/TA; log tablet thật 0 lỗi | D 120, P 120, A ~49 (v3.0 cùng phiên 33–70), T/TP/TA 120, tablet thật 61; sảnh 491 KB |
+| 27 | ✅ Đã deploy v4.0 lên Azure | 2026-12-11 | 167/167 | Chrome DevTools MCP trên https://last-stand-7k3q.azurewebsites.net: D/P/T/TP PASS; `/health` v4.0, `/api/client-log` 404 | D/P/T/TP 120 |
 
 Câu hỏi mục 6 plan v4: người dùng chưa ghi câu trả lời → dùng mặc định (Q1 chỉ `~`; Q2 có tablet dọc; Q3 tự tải lại ngay; Q4 giữ thông báo, hỏi trước khi hạ three.js).
 
