@@ -15,6 +15,10 @@ TEST_MODE=1 npm start   # bật móc test (window.__test.teleport) cho test trì
 
 Tiến độ: xem `PROGRESS.md`. Kế hoạch: `project_plan.md` (v1), `project_plan_v2.md` (v2).
 
+## Phím (PC)
+
+WASD đi · chuột ngắm / bắn · chuột phải zoom · Space nhảy · Ctrl hoặc C ngồi · E nhặt · **giữ `~`** (phím dưới Esc) xem bảng điểm (v4: thay Tab; Tab không làm gì trong trận) · Esc menu.
+
 ## Tính năng v2
 
 - **Ngồi** (Ctrl hoặc C, nút NGỒI trên điện thoại): hộp trúng đạn thấp hơn, súng ít giật hơn; nấp sau thùng thấp, chui qua lối thấp. Cài đặt NGỒI: Giữ / Bấm bật-tắt.

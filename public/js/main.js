@@ -55,6 +55,7 @@ function enemyUnderCrosshair() {
 }
 let settings = loadSettings(globalThis.localStorage);
 const opts = { sensitivity: () => settings.sens, touchSensitivity: () => settings.touchSens, maxPitch: C.MAX_PITCH, onUse: (d) => d !== device && setDevice(d), slowAim: () => settings.aimAssist && enemyUnderCrosshair(),
+  inGame: () => screen === 'game' && $('#menu').hidden, // Tab bị chặn trong trận; sảnh / menu vẫn dùng Tab chuyển ô
   // Ctrl / C / nút NGỒI: chế độ Giữ thì theo nút, Bấm bật-tắt thì mỗi lần nhấn đổi tư thế.
   crouch: (down, key) => { if (key || settings.crouchMode !== 'toggle') look.crouch = down; else if (down) look.crouch = !look.crouch; } };
 const audio = createAudio();

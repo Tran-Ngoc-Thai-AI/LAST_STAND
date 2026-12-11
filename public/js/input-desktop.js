@@ -1,12 +1,16 @@
 // Bàn phím + chuột (khóa con trỏ). Ghi hướng nhìn vào `look`, trả vector di chuyển qua move().
 const CROUCH_KEYS = ['ControlLeft', 'ControlRight', 'KeyC']; // ngồi: Ctrl (plan v2) hoặc C (vì Ctrl+W đóng tab)
+export const SCORE_KEY = 'Backquote'; // giữ ~ (phím vật lý dưới Esc, không đổi theo kiểu bàn phím / bộ gõ) xem bảng điểm (v4, thay Tab)
 export function createDesktopInput(canvas, look, opts) {
   const keys = new Set();
   addEventListener('keydown', (e) => {
-    if (e.repeat || e.target.closest?.('input, textarea, select')) return; // đang gõ ô nhập (tên phòng, mật khẩu): không chặn Space/Tab
+    if (e.target.closest?.('input, textarea, select')) return; // đang gõ ô nhập (tên phòng, mật khẩu): không chặn Space/Tab
+    // Tab trong trận: chặn cả sự kiện lặp phím — không chặn thì focus rời trang → mất khóa chuột → menu bật (lỗi v3)
+    if (e.code === 'Tab' && opts.inGame?.()) e.preventDefault();
+    if (e.repeat) return;
     keys.add(e.code);
     if (e.code === 'Space') { look.jumpQueued = true; e.preventDefault(); }
-    if (e.code === 'Tab') { look.score = true; e.preventDefault(); }
+    if (e.code === SCORE_KEY) look.score = true;
     if (e.code === 'KeyE') look.pickQueued = true;
     if (CROUCH_KEYS.includes(e.code)) opts.crouch?.(true, true);
     // Ctrl + S / D / A mở hộp thoại lưu / dấu trang → mất focus → thả hết phím (nguyên nhân không ngồi-đi được bằng Ctrl). Ctrl+W thì trình duyệt giữ, chỉ chặn được khi toàn màn hình.
@@ -15,7 +19,8 @@ export function createDesktopInput(canvas, look, opts) {
   });
   addEventListener('keyup', (e) => {
     keys.delete(e.code);
-    if (e.code === 'Tab') { look.score = false; e.preventDefault(); }
+    if (e.code === SCORE_KEY) look.score = false;
+    if (e.code === 'Tab' && opts.inGame?.()) e.preventDefault();
     if (CROUCH_KEYS.includes(e.code) && !CROUCH_KEYS.some((c) => keys.has(c))) opts.crouch?.(false, true);
   });
   addEventListener('blur', () => { keys.clear(); look.fire = false; look.score = false; look.alt = false; opts.crouch?.(false, true); });

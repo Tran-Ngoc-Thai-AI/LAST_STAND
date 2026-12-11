@@ -156,6 +156,7 @@ Ghi chú Phase 21 (vòng nghiệm thu 1) — bổ sung: đang ngồi bấm NHẢ
 |---|---|---|---|---|---|
 | 23 | ✅ Xong — tablet thật: nguyên nhân gốc H1 (tab giữ bản cũ) | 2026-12-11 | 160/160 | Chrome DevTools MCP: D/P/T/TP/TA PASS (4 bước) | T 120, TP 120, TA 120 |
 | 24 | ✅ Xong | 2026-12-11 | 163/163 | Chrome DevTools MCP: T/TP/TA/P/A/D PASS (5 bước) | T 120, TP 120, TA 120, P 120, A 43–54 (đang bắn), D 120 |
+| 25 | ✅ Xong | 2026-12-11 | 167/167 | Chrome DevTools MCP: D/T PASS (4 bước + tái hiện lỗi) | — (không đổi phần vẽ) |
 
 Câu hỏi mục 6 plan v4: người dùng chưa ghi câu trả lời → dùng mặc định (Q1 chỉ `~`; Q2 có tablet dọc; Q3 tự tải lại ngay; Q4 giữ thông báo, hỏi trước khi hạ three.js).
 
@@ -175,6 +176,16 @@ Ghi chú Phase 24:
 - Nguyên nhân gốc lỗi #1–#3 là H1 (Phase 23), đã sửa bằng tự tải lại. Người dùng thử lại tablet thật (Samsung, Chrome): không còn lỗi.
 - **Lỗi mới do test Phase 24 phát hiện (H3, chưa gặp trên máy thật):** Split View hẹp (507×820 có safe-area trái/phải, cỡ nút 1,3; 375×820 cỡ 1,3) → nút NHẢY lấn vào nửa trái (vùng joystick). Nguyên nhân gốc: `layoutButtons` chỉ giới hạn cỡ nút theo chiều cao màn, không theo chiều rộng; màn hẹp-cao thì 2 cột nút to + khoảng cách rộng hơn nửa phải. Sửa: cỡ nút còn bị giới hạn để 2 cột vừa nửa phải (trừ safe-area và lề).
 - Không sửa / xóa test cũ. Bài học test: `TaskStop` trên `npm start` không tắt tiến trình `node` con → server cũ giữ cổng 3000; chạy `node server/index.js` trực tiếp.
+
+Ghi chú Phase 25:
+- **Nguyên nhân gốc lỗi #4 "bấm Tab lại bật menu" (tái hiện bằng DevTools MCP trên D, Tab thật):**
+  1. `input-desktop.js` thoát khỏi `keydown` khi `e.repeat` **trước** khi gọi `preventDefault()` cho Tab, nên giữ Tab thì các sự kiện lặp không bị chặn.
+  2. Chrome chuyển focus theo Tab. Trong trận trên PC không có phần tử nào nhận focus, nên focus ra khỏi trang (thanh địa chỉ): `document.hasFocus()` = false.
+  3. Mất focus thì mất khóa chuột, và `pointerlockchange` gọi `openMenu()`.
+  - Tái hiện: khóa chuột, chặn listener của game cho 1 lần Tab (giống lần lặp) → `locked: null, menu: true, focus: false`. Lần Tab đầu (đã chặn) → không sao.
+- Q1 mặc định: chỉ `~` (`Backquote`) xem bảng điểm; Tab không làm gì trong trận.
+- Sửa: `input-desktop.js` chặn Tab (cả sự kiện lặp) khi `opts.inGame()` (trong trận, menu đóng). Sảnh, menu và ô nhập vẫn dùng Tab chuyển ô; trước đây ở sảnh, Tab trên các nút cũng bị chặn. Giữ `Backquote` = bảng điểm. Chữ hướng dẫn: màn "bấm để chơi", menu (dòng phím PC mới), README.
+- **Test cũ cập nhật vì v4 cố ý đổi luật (Tab → `~`):** `tests/browser/phase-3.md` bước 3.5 "D giữ Tab" → "D giữ `~`". Không có test `npm test` nào của v1–v3 kiểm phím Tab, nên không phải sửa test tự động nào.
 
 ## v1
 

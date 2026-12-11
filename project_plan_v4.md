@@ -279,3 +279,9 @@ _(AI cập nhật sau mỗi phase: commit / tag, `npm test`, việc đã làm, n
 - Lỗi #1–#3: nguyên nhân H1 đã sửa ở Phase 23, tablet thật hết lỗi.
 - Lỗi mới do test phát hiện (H3): Split View hẹp + cỡ nút lớn → NHẢY lấn vùng joystick; `layoutButtons` thêm giới hạn cỡ theo chiều rộng.
 - Thêm test: bố cục 13 kích thước tablet × 3 safe-area × 3 cỡ nút; không có BẮN ở mọi file client; mọi mức chất lượng trên tablet vẽ model; nhận dạng cảm ứng không dùng user-agent.
+
+### Phase 25 — tag `phase-25`
+- `npm test` 167/167. DevTools D (25.1–25.3) và T + bàn phím (25.4) PASS.
+- **Nguyên nhân gốc #4:** sự kiện Tab lặp bị bỏ qua trước `preventDefault` → focus rời trang (trong trận không có phần tử nào nhận focus) → mất khóa chuột → `openMenu()`. Đã tái hiện bằng Tab thật trước khi sửa.
+- Giữ `~` (`Backquote`) = bảng điểm; Tab bị chặn trong trận (cả lặp phím), sảnh / menu / ô nhập vẫn dùng Tab bình thường. Chữ hướng dẫn: màn bấm để chơi, menu, README.
+- Test cũ cập nhật: `tests/browser/phase-3.md` 3.5 (Tab → `~`). Chưa thử bàn phím thật với Unikey / EVKey (để Phase 26).
