@@ -265,3 +265,11 @@ và nguyên nhân gốc của lỗi đã sửa (nếu có).
 ## 8. Thực tế thực hiện
 
 _(AI cập nhật sau mỗi phase: commit / tag, `npm test`, việc đã làm, nguyên nhân gốc, chỗ làm khác plan.)_
+
+### Phase 23 — tag `phase-23`
+- `npm test` 160/160. DevTools D/P/T/TP/TA PASS; T / TP / TA 120 FPS.
+- Phiên bản: `APP_VERSION` → file `VERSION` trong zip (`scripts/zip.js`, `git describe --tags --match "v*"`) → `dev`. Ở header `X-App-Version` của `/health` (thân vẫn `ok`), `init.version`, chữ góc sảnh, `?debug=1`, log.
+- Tự tải lại khi `init` / `pageshow` thấy bản server khác; tối đa 1 lần / 30 giây; `sessionStorage` lỗi thì không tải lại.
+- ETag theo nội dung (bản gzip có ETag riêng), 304 khi trùng.
+- **Nguyên nhân gốc #1–#3: H1** — tab Chrome trên tablet Samsung giữ bản cũ; mở bản mới thì hết cả 3 lỗi.
+- Khác plan: `/health` dùng header thay vì JSON (test cũ cần thân `ok`). Người dùng mở link không có `?debug=1` nên không có log thiết bị.

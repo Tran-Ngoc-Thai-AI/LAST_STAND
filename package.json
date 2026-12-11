@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node server/index.js",
     "test": "node --test --test-concurrency=1 \"tests/unit/**/*.test.js\" \"tests/integration/**/*.test.js\"",
-    "zip": "git archive --format=zip -o last-stand.zip HEAD"
+    "zip": "node scripts/zip.js"
   },
   "dependencies": {
     "ws": "^8.23.1"

@@ -150,6 +150,26 @@ Ghi chú Phase 20 — nhảy 6.9 m/s (≈ 1,32 m); thùng `crate_small` (1,1–1
 
 Ghi chú Phase 21 (vòng nghiệm thu 1) — bổ sung: đang ngồi bấm NHẢY → đứng dậy rồi nhảy nếu không có trần thấp; có trần thì không nhảy. **Nguyên nhân gốc:** `stepBody` chặn nhảy bằng `!body.crouch`; NGỒI bật-tắt vẫn gửi `crouch: true` sau khi nhảy. **Test cũ cập nhật vì v3 đổi luật:** `crouch.test.js` "thả nút dưới trần thấp… ngồi thì không nhảy" → câu cuối "ngồi không nhảy được" ở chỗ thoáng đổi thành "đứng dậy và nhảy", thêm kiểm dưới trần thấp vẫn không nhảy. Test mới trong `phase18-touch.test.js`.
 
+## v4 (kế hoạch: `project_plan_v4.md`, nhánh `v4` tách từ `main` = tag `v3.0` + plan v4)
+
+| Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
+|---|---|---|---|---|---|
+| 23 | ✅ Xong — tablet thật: nguyên nhân gốc H1 (tab giữ bản cũ) | 2026-12-11 | 160/160 | Chrome DevTools MCP: D/P/T/TP/TA PASS (4 bước) | T 120, TP 120, TA 120 |
+
+Câu hỏi mục 6 plan v4: người dùng chưa ghi câu trả lời → dùng mặc định (Q1 chỉ `~`; Q2 có tablet dọc; Q3 tự tải lại ngay; Q4 giữ thông báo, hỏi trước khi hạ three.js).
+
+Ghi chú Phase 23:
+- Nguyên nhân gốc lỗi #1–#3 (người dùng thử tablet thật Samsung, Chrome, 2026-12-11): **H1 — tab Chrome trên tablet giữ bản cũ** (tải từ trước khi deploy v3, không tải lại). Mở link máy dev (sảnh ghi `dev`, bản hiện tại): không còn nút BẮN, NGỒI đúng chỗ, thấy model 3D. Ba triệu chứng đúng là lỗi của v2 (đã sửa ở v3 Phase 17–18), code v3/v4 không gây lỗi.
+  - Loại trừ: H2 (tablet chạy WebGL 2 — thấy 3D); H3 / H4 không xuất hiện trên tablet này (nút đúng chỗ).
+  - Thiếu: link người dùng mở không có `?debug=1` nên không có log thiết bị (UA, vùng nhìn, GPU); kết luận dựa trên quan sát của người dùng + server thấy thiết bị 192.168.1.11 vào phòng chung.
+  - Đã sửa bằng chính Phase 23: tự tải lại khi lệch phiên bản + ETag. Tab v3 đang mở vẫn phải tải lại tay 1 lần (v3 chưa có mã tự tải lại).
+- Bước 0: Chrome DevTools MCP lỗi "browser is already running" do một Chrome cũ (PID 8508) giữ profile `chrome-devtools-mcp`; người dùng cho tắt → chạy được.
+- Mã phiên bản: `APP_VERSION` → file `VERSION` (do `npm run zip` = `scripts/zip.js` thêm vào zip, lấy `git describe --tags --match "v*" --always`) → `dev`. Có ở header `X-App-Version` của `/health` (thân vẫn `ok` để test cũ và Azure health check không đổi), gói `init.version`, chữ nhỏ góc dưới phải sảnh (server điền `%APP_VERSION%` trong `index.html`), dòng đầu `?debug=1`, log (`serverVersion` + `env.version`).
+- Tự tải lại (`public/js/version.js`): kiểm khi nhận `init` (kết nối / kết nối lại) và mỗi `pageshow` (mở trang, khôi phục bfcache) bằng `fetch('/health')` (đọc header). Tối đa 1 lần / 30 giây; `sessionStorage` không ghi được thì **không** tải lại (không có mốc thì không chặn được vòng lặp) — test phát hiện chỗ này.
+- File tĩnh có `ETag` (sha1 nội dung, bản gzip thêm `-gz`), `If-None-Match` trùng → 304.
+- Giới hạn: tab đang chạy **v3** không có mã tự tải lại → cần tải lại tay 1 lần; từ v4 trở đi mới tự động.
+- Load test `phase7-load` trượt 1 lần ở Balanced (xem `tests/reports/phase-23.md`): nguyên nhân gốc là số gói trạng thái = số lần `setInterval` chạy, theo đồng hồ hẹn giờ Windows; server v3 và v4 cùng 1802–1804 tick. Chạy lại → xanh. Không sửa test.
+
 ## v1
 
 Ghi chú Phase 3: test trình duyệt lần đầu FAIL bước 3.3 (thời gian chết 5.82 giây > 5.6). Nguyên nhân: server đếm giờ trận theo số tick, mà `setInterval(33.3ms)` trên Windows chạy ~37–39ms một lần, nên giờ trận chậm hơn giờ thật ~15% (hồi sinh, bất tử, hồi vật phẩm đều chậm; server cũng xử lý di chuyển chậm hơn client dự đoán). Đã sửa `server/index.js`: vòng tick chạy bù theo đồng hồ thật; thêm `tests/integration/tick-rate.test.js` (không có bản sửa thì test báo 54 tick thay vì 60 trong 2 giây). Chạy lại: 5.00 giây.

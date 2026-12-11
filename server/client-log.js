@@ -16,7 +16,7 @@ export function scrub(v, depth = 0) {
   return out;
 }
 
-export function createClientLog({ dir, now = Date.now, limits = LOG_LIMITS }) {
+export function createClientLog({ dir, now = Date.now, limits = LOG_LIMITS, version = 'dev' }) {
   const hits = new Map(); // ip → [thời điểm gói trong 1 phút gần nhất]
   return async function handle(req, res, ip, readJson, json) {
     if (Number(req.headers['content-length']) > limits.maxBody) return json(res, 413, { error: 'too_large' });
@@ -29,7 +29,7 @@ export function createClientLog({ dir, now = Date.now, limits = LOG_LIMITS }) {
     try {
       fs.mkdirSync(dir, { recursive: true });
       if ((fs.statSync(file, { throwIfNoEntry: false })?.size ?? 0) > limits.maxFile) return json(res, 507, { error: 'log_full' });
-      fs.appendFileSync(file, JSON.stringify({ at: new Date(t).toISOString(), ...scrub(body) }) + '\n');
+      fs.appendFileSync(file, JSON.stringify({ at: new Date(t).toISOString(), serverVersion: version, ...scrub(body) }) + '\n');
     } catch { return json(res, 500, { error: 'write_failed' }); }
     res.writeHead(204); res.end();
   };

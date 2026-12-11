@@ -1,7 +1,7 @@
 // Màn hình chẩn đoán ?debug=1 (v3): bắt lỗi trên điện thoại / iPad thật, nơi Chrome giả lập (GPU máy tính) không thấy.
 // Hiện góc màn hình: WebGL, GPU, giới hạn texture, chất lượng, FPS, bộ nhớ, trạng thái từng model, lỗi JS gần nhất.
 // Gửi về POST /api/client-log (chỉ bật ở máy dev; server trả 404 thì thôi gửi). Không gửi tên người chơi / mật khẩu.
-export function startDebug({ renderer, fps, device }) {
+export function startDebug({ renderer, fps, device, version }) {
   const models = new Map(); // id → { status, reason }
   const errors = [];
   let sendOn = true;
@@ -18,7 +18,14 @@ export function startDebug({ renderer, fps, device }) {
     let gl = {};
     try { gl = renderer.glInfo; } catch (e) { gl = { error: String(e?.message ?? e) }; }
     const mem = performance.memory;
-    return { ua: navigator.userAgent, screen: `${screen.width}x${screen.height}`, view: `${innerWidth}x${innerHeight}`, dpr: devicePixelRatio, cores: navigator.hardwareConcurrency ?? null, device: device(), gl, quality: renderer.qualityInfo, boxes: renderer.avatarInfo.filter((a) => a.boxShown).length, fps: fps(), heapMB: mem ? Math.round(mem.usedJSHeapSize / 1e6) : null };
+    const vv = globalThis.visualViewport;
+    // v4 (chẩn đoán tablet): vùng nhìn thật, nhận dạng cảm ứng, vị trí từng nút (có nút BẮN cũ không)
+    const buttons = Object.fromEntries(['btn-fire', 'btn-jump', 'btn-crouch', 'btn-pick', 'btn-zoom'].map((id) => {
+      const b = document.getElementById(id), r = b?.getBoundingClientRect();
+      return [id, b ? (r.width ? [Math.round(r.left), Math.round(r.top), Math.round(r.width)] : 'ẩn') : 'không có'];
+    }));
+    return { version, ua: navigator.userAgent, screen: `${screen.width}x${screen.height}`, view: `${innerWidth}x${innerHeight}`, vv: vv ? `${Math.round(vv.width)}x${Math.round(vv.height)}+${Math.round(vv.offsetLeft)},${Math.round(vv.offsetTop)}` : null,
+      coarse: matchMedia('(pointer: coarse)').matches, fine: matchMedia('(pointer: fine)').matches, touchPoints: navigator.maxTouchPoints ?? null, buttons, dpr: devicePixelRatio, cores: navigator.hardwareConcurrency ?? null, device: device(), gl, quality: renderer.qualityInfo, boxes: renderer.avatarInfo.filter((a) => a.boxShown).length, fps: fps(), heapMB: mem ? Math.round(mem.usedJSHeapSize / 1e6) : null };
   };
   const error = (msg) => { const e = { at: Math.round(performance.now()), msg: String(msg).slice(0, 300) }; errors.push(e); if (errors.length > 5) errors.shift(); send('error', { error: e.msg, env: env() }); };
   addEventListener('error', (e) => error(`${e.message} @ ${e.filename?.split('/').pop()}:${e.lineno}`));
@@ -29,6 +36,8 @@ export function startDebug({ renderer, fps, device }) {
     const counts = { loaded: 0, loading: 0, error: 0 };
     for (const m of models.values()) counts[m.status]++;
     el.textContent = [
+      `phiên bản ${v.version} · vùng nhìn ${v.vv ?? '?'} · coarse ${v.coarse} · chạm ${v.touchPoints}`,
+      `nút: ${Object.entries(v.buttons).map(([id, b]) => `${id.slice(4)} ${b}`).join(' · ')}`,
       `WebGL ${g.webgl ?? '?'} · GPU ${g.gpu ?? g.error ?? '?'}`,
       `texture tối đa ${g.maxTexture ?? '?'} · vẽ ${g.calls ?? '?'} lệnh · ${g.textures ?? '?'} texture`,
       `chất lượng ${q.quality} → model ${q.models}, ×${q.pixelRatio}, xa ${q.far} m · ${v.fps} FPS${v.heapMB ? ` · RAM ${v.heapMB} MB` : ''}`,

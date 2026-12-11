@@ -13,6 +13,7 @@ import { createAudio } from './audio.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { loadAssets } from './assets.js';
 import { startDebug } from './debug.js';
+import { checkVersion } from './version.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -71,9 +72,16 @@ const touch = createTouchInput($('#touch'), look, { ...opts, btnScale: () => set
 touchLayout = touch.layout;
 addEventListener('mousedown', (e) => { if (!e.sourceCapabilities?.firesTouchEvents) opts.onUse('desktop'); });
 
+// Phiên bản của trang này (server điền vào index.html); khác bản server đang chạy → tải lại.
+const VERSION = $('#app-version').textContent;
+const versionCheck = (v) => checkVersion(VERSION, v, sessionStorage, Date.now(), () => location.reload());
+// pageshow: lúc mở trang và khi khôi phục từ bfcache (lúc đó chưa có WebSocket để nhận gói init)
+addEventListener('pageshow', () => fetch('/health', { cache: 'no-store' }).then((r) => versionCheck(r.headers.get('x-app-version'))).catch(() => {}));
+
 let pendingEnter = null;
 const net = createNet({
   onInit(m) {
+    if (versionCheck(m.version)) return; // kết nối / kết nối lại vào server bản mới
     myId = m.id; map = m.map; room = m.room;
     renderer.setMap(map);
     body = null; pending = []; snaps = []; seq = 0; viewTick = null;
@@ -290,7 +298,7 @@ if (params.get('room')) lobby.openInvite(params.get('room'));
 else lobby.show();
 // Model tải nền sau khi sảnh đã hiện; chưa có / lỗi thì vẫn chơi bằng hình khối.
 let assets = new Map();
-const debug = params.get('debug') === '1' ? startDebug({ renderer, fps: () => fps, device: () => device }) : null;
+const debug = params.get('debug') === '1' ? startDebug({ renderer, fps: () => fps, device: () => device, version: VERSION }) : null;
 loadAssets({ onItem: (...a) => debug?.item(...a), onProgress: (done, total) => { $('#assets').hidden = done >= total; $('#assets-bar').value = total ? done / total : 1; } }).then((a) => { assets = a; renderer.setModels(a); lobby.setModels(a); });
 
 if (TEST) {

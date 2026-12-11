@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { C } from '../shared/constants.js';
@@ -20,9 +21,11 @@ const MIME = {
 };
 
 const GZIP = new Set(['.html', '.js', '.css', '.json', '.svg', '.glb']);
-const gzCache = new Map(); // file → { raw, gz }
+const fileCache = new Map(); // file → { raw, tag, gz }
+// Mã phiên bản (v4): APP_VERSION, hoặc file VERSION do `npm run zip` thêm vào gói deploy; chạy ở máy = 'dev'.
+const FILE_VERSION = (() => { try { return fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim(); } catch { return ''; } })();
 
-function serveStatic(req, res, pathname) {
+function serveStatic(req, res, pathname, version) {
   for (const [prefix, dir] of STATIC) {
     if (!pathname.startsWith(prefix)) continue;
     let rel = decodeURIComponent(pathname.slice(prefix.length));
@@ -33,13 +36,19 @@ function serveStatic(req, res, pathname) {
       // Windows / macOS không phân biệt hoa-thường còn Azure (Linux) thì có: sai chữ hoa → 404 cả ở máy dev để lộ lỗi sớm
       if (!err) try { if (!fs.realpathSync.native(file).endsWith(path.normalize(rel))) err = true; } catch { err = true; }
       if (err) { res.writeHead(404); res.end('Not found'); return; }
+      if (prefix === '/' && rel === 'index.html') data = Buffer.from(data.toString('utf8').replaceAll('%APP_VERSION%', version));
       const ext = path.extname(file), headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding' };
       // model có mã phiên bản (?v=, lấy từ manifest) → cache 1 năm; manifest và file khác vẫn hỏi lại server mỗi lần
       if (prefix === '/' && rel.startsWith('assets/') && /[?&]v=/.test(req.url)) headers['Cache-Control'] = 'public, max-age=31536000, immutable';
       // Nén gzip (three.js 2.1MB → ~0.5MB) để sảnh hiện nhanh trên 4G. Cache theo nội dung nên sửa file vẫn đúng.
-      if (GZIP.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
-        let c = gzCache.get(file);
-        if (!c || !c.raw.equals(data)) gzCache.set(file, (c = { raw: data, gz: zlib.gzipSync(data) }));
+      let c = fileCache.get(file);
+      if (!c || !c.raw.equals(data)) fileCache.set(file, (c = { raw: data, tag: crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20) }));
+      const gz = GZIP.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+      // ETag theo nội dung (v4): `no-cache` mới hỏi lại được server và nhận 304 khi chưa đổi (MDN). Bản nén có ETag riêng.
+      headers.ETag = `"${c.tag}${gz ? '-gz' : ''}"`;
+      if ((req.headers['if-none-match'] || '').split(/\s*,\s*/).some((t) => t.replace(/^W\//, '') === headers.ETag)) { res.writeHead(304, headers); res.end(); return; }
+      if (gz) {
+        c.gz ??= zlib.gzipSync(data);
         headers['Content-Encoding'] = 'gzip';
         data = c.gz;
       }
@@ -80,17 +89,18 @@ const send = (ws, msg) => { if (ws.readyState === 1) ws.send(typeof msg === 'str
 export async function startServer({ port = Number(process.env.PORT) || 3000, testMode = process.env.TEST_MODE === '1', now, rng, bots = true,
   idleMs = C.IDLE_KICK_MS, heartbeatMs = C.HEARTBEAT_MS,
   trustProxy = process.env.TRUST_PROXY === '1' || !!process.env.WEBSITE_SITE_NAME,
-  clientLog = testMode || process.env.DEBUG_LOG === '1', logDir = path.join(ROOT, 'logs') } = {}) { // Azure App Service tự đặt WEBSITE_SITE_NAME
+  clientLog = testMode || process.env.DEBUG_LOG === '1', logDir = path.join(ROOT, 'logs'),
+  version = process.env.APP_VERSION || FILE_VERSION || 'dev' } = {}) { // Azure App Service tự đặt WEBSITE_SITE_NAME
   // Windows hay tạm dừng tiến trình nền vài chục ms (đo được tick 40–90ms mà CPU gần 0); ưu tiên cao để tick đều.
   // Không có quyền (Linux không phải root) thì bỏ qua.
   try { os.setPriority(0, os.constants.priority.PRIORITY_HIGH); } catch {}
   const rooms = new Rooms({ now, rng, testMode, bots });
   const ipOf = (req) => clientIp(req, trustProxy);
-  const logClient = clientLog ? createClientLog({ dir: logDir, now }) : null; // tắt (Azure) → 404 như đường dẫn không tồn tại
+  const logClient = clientLog ? createClientLog({ dir: logDir, now, version }) : null; // tắt (Azure) → 404 như đường dẫn không tồn tại
 
   const server = http.createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
-    if (pathname === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); return; }
+    if (pathname === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store', 'X-App-Version': version }); res.end('ok'); return; }
     if (pathname === '/api/maps' && req.method === 'GET') return json(res, 200, mapList());
     if (pathname === '/api/rooms' && req.method === 'GET') return json(res, 200, rooms.list());
     if (pathname === '/api/rooms' && req.method === 'POST') {
@@ -102,7 +112,7 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
     if (pathname === '/api/client-log' && req.method === 'POST' && logClient) return logClient(req, res, ipOf(req), readJson, json);
     if (pathname === '/api/client-log') { res.writeHead(404); res.end('Not found'); return; }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
-    serveStatic(req, res, pathname);
+    serveStatic(req, res, pathname, version);
   });
 
   // Gói lớn hơn maxPayload: thư viện ws tự ngắt kết nối (mã 1009).
@@ -131,7 +141,7 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
         me = { roomId: r.room.id, id: r.player.id };
         if (ws.readyState !== 1) { rooms.leave(me.roomId, me.id); return; }
         const { room } = r;
-        return send(ws, { t: 'init', id: me.id, token: r.token, testMode, constants: C, map: MAPS[room.mapId],
+        return send(ws, { t: 'init', id: me.id, token: r.token, testMode, version, constants: C, map: MAPS[room.mapId],
           room: { id: room.id, name: room.name, mapId: room.mapId, ownerId: room.ownerId, botsEnabled: room.botsEnabled, private: room.private, permanent: room.permanent } });
       }
       if (!me) return;
@@ -193,6 +203,7 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
   server.stats = stats;
   server.rooms = rooms;
   server.wss = wss;
+  server.version = version;
   return new Promise((resolve) => server.listen(port, () => resolve(server)));
 }
 
