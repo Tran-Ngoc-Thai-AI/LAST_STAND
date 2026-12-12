@@ -156,3 +156,13 @@ dialog { background: linear-gradient(180deg, var(--metal2), var(--metal)); }
 /* v3 Phase 18: cụm nút phải do touch-layout.js đặt theo visualViewport + safe-area; hiệu ứng chạm để bắn */
 .tap-fx { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 2px solid var(--orange); pointer-events: none; animation: tapfx .3s ease-out forwards; }
 @keyframes tapfx { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+/* v5: chọn số lượng bot — nút ≥ 44px để chạm trên mobile / iPad */
+.botcount { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.botcount > span { flex: 1 0 100%; font-size: 14px; }
+.botcount button { min-width: 44px; min-height: 44px; border-radius: 6px; border: 1px solid #555; background: #2c313a; color: #eee; font-size: 16px; cursor: pointer; }
+.botcount .seg { padding: 0 12px; }
+.botcount .seg[aria-pressed=true] { border-color: var(--orange); background: var(--orange); color: #111; }
+.botcount output { min-width: 2.2em; text-align: center; font-size: 20px; font-variant-numeric: tabular-nums; color: var(--orange); }
+.botcount output.dim { color: #777; }
+.botcount.disabled { opacity: .45; }
+.botcount button:disabled { cursor: not-allowed; }

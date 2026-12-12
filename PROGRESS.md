@@ -150,6 +150,20 @@ Ghi chú Phase 20 — nhảy 6.9 m/s (≈ 1,32 m); thùng `crate_small` (1,1–1
 
 Ghi chú Phase 21 (vòng nghiệm thu 1) — bổ sung: đang ngồi bấm NHẢY → đứng dậy rồi nhảy nếu không có trần thấp; có trần thì không nhảy. **Nguyên nhân gốc:** `stepBody` chặn nhảy bằng `!body.crouch`; NGỒI bật-tắt vẫn gửi `crouch: true` sau khi nhảy. **Test cũ cập nhật vì v3 đổi luật:** `crouch.test.js` "thả nút dưới trần thấp… ngồi thì không nhảy" → câu cuối "ngồi không nhảy được" ở chỗ thoáng đổi thành "đứng dậy và nhảy", thêm kiểm dưới trần thấp vẫn không nhảy. Test mới trong `phase18-touch.test.js`.
 
+## v5 (kế hoạch: `project_plan_v5.md`, nhánh `v5` tách từ tag `v4.0` + báo cáo Phase 27 của `main`)
+
+| Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
+|---|---|---|---|---|---|
+| V5-1 | ✅ Xong | 2026-12-12 | 175/175 | Chrome DevTools MCP: D/P/A/T PASS (5 bước) | D 120, P 120, T 120, A 19–33 (v4.0 cùng phiên 20–21) |
+
+Câu hỏi mục 6 plan v5: người dùng chưa ghi câu trả lời → dùng mặc định (Q1 không có "Hỗn hợp"; Q2 không có "Ác mộng"; Q3 tối đa 9 bot; Q4 Phòng chung luôn Tự động · Thường).
+
+Ghi chú V5-1:
+- Bước 0: ponytail full, codebase memory MCP index 1272 node, Chrome DevTools MCP chạy được. Lần đầu chưa có `project_plan_v5.md` → dừng hỏi; người dùng thêm file.
+- `balance()` vẫn là hàm cân bằng duy nhất: Tự động `10 − người`, số N `min(N, 10 − người)`. `setBots()` cũ gọi sang `setRoomSettings()`.
+- **Test cũ cập nhật vì v5 cố ý đổi luật (người dùng cho phép, 2026-12-12):** `tests/integration/phase2-online.test.js` dòng 10 kiểm danh sách trường chính xác của `/api/rooms`; thêm `'botCount'` vào danh sách mong đợi (plan v5 yêu cầu `GET /api/rooms` trả `botCount`). Tiêu chí giữ nguyên.
+- Lỗi do kịch bản trình duyệt phát hiện: `<output>` mới không có `for` làm `showSettings()` gọi `$('#')` → sửa vòng lặp thành `#menu output[for]`.
+
 ## v4 (kế hoạch: `project_plan_v4.md`, nhánh `v4` tách từ `main` = tag `v3.0` + plan v4)
 
 | Phase | Trạng thái | Ngày | npm test | DevTools | FPS |

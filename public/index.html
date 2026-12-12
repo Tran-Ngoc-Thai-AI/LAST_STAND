@@ -42,6 +42,7 @@
     </fieldset>
     <label id="pw-row" hidden>Mật khẩu (4–32 ký tự) <input name="password" type="password" minlength="4" maxlength="32" autocomplete="new-password"></label>
     <label class="check"><input type="checkbox" name="bots" checked> Cho phép bot</label>
+    <div class="botcount" id="c-botcount" role="group" aria-label="Số lượng bot"><span>Số lượng bot</span><button type="button" class="seg" data-auto>Tự động</button><button type="button" class="step" data-d="-1" aria-label="Bớt 1 bot">−</button><output>6</output><button type="button" class="step" data-d="1" aria-label="Thêm 1 bot">+</button></div>
     <p class="err" id="create-err"></p>
     <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button class="btn" id="create-ok">Tạo</button></div>
   </form>
@@ -92,6 +93,7 @@
       <input id="m-invite-text" readonly hidden>
       <fieldset><legend>Cài đặt phòng</legend>
         <label class="check"><input type="checkbox" id="m-bots"> Cho phép bot</label>
+        <div class="botcount" id="m-botcount" role="group" aria-label="Số lượng bot"><span>Số lượng bot</span><button type="button" class="seg" data-auto>Tự động</button><button type="button" class="step" data-d="-1" aria-label="Bớt 1 bot">−</button><output>6</output><button type="button" class="step" data-d="1" aria-label="Thêm 1 bot">+</button></div>
         <p class="note" id="m-bots-note"></p>
       </fieldset>
       <fieldset class="settings"><legend>Cài đặt</legend>
