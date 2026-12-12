@@ -238,6 +238,7 @@ Ghi chú Phase 25:
 | V6-1 | ✅ Xong | 2026-12-13 | 193/193 | Chrome DevTools MCP: D PASS (3 bước) | D 120 |
 | V6-2 | ✅ Xong | 2026-12-13 | 201/201 | Chrome DevTools MCP: D/P/A PASS (3 bước) | D 120, P 108, A 97 (CPU ×4) |
 | V6-3 | ✅ Xong | 2026-12-13 | 203/203 | Chrome DevTools MCP: D/P/A/T PASS (4 bước) | D 120, P 120, A ~46 (v5.0 cùng phiên ~34), T 120 |
+| V6-4 | ⛔ Chờ người dùng nghiệm thu | 2026-12-13 | 203/203 | Tải 8 phòng × 10 nhân vật, bot Khó luôn cầm súng xuyên, 60 giây: 5396 phát (706 xuyên), tick TB ~3,0 ms, lâu nhất 8,04 ms < 15 ms | link `http://192.168.1.2:3000` |
 
 Câu hỏi mục 5 plan v6: người dùng chưa ghi câu trả lời → dùng mặc định Q1–Q9.
 
