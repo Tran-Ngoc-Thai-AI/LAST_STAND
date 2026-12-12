@@ -215,6 +215,20 @@ git checkout main  # quay lại nhánh đang làm
 
 Kiểm tra `/health` trả `ok` và header `X-App-Version: v4.0`. Mọi phòng bị xóa như mỗi lần deploy. v4 có tự tải lại khi lệch phiên bản nên tab đang mở v5 tự chuyển về v4. v4 không biết số lượng / cấp độ bot: mọi phòng lại lấp đủ 10 nhân vật bằng bot kiểu cũ.
 
+### 12. Quay về v5.0 (nếu v6 lỗi nặng trên Azure)
+
+Tag `v5.0` giữ nguyên. Deploy lại đúng bản đó:
+
+```bash
+git checkout v5.0
+npm run zip        # file VERSION = v5.0
+az webapp deploy --resource-group last-stand-rg --name last-stand-7k3q \
+  --src-path last-stand.zip --type zip
+git checkout main  # quay lại nhánh đang làm
+```
+
+Kiểm tra `/health` trả `ok` và header `X-App-Version: v5.0`. Mọi phòng bị xóa như mỗi lần deploy. Tab đang mở v6 tự tải lại về v5. v5 không có bắn xuyên và tốc độ theo vũ khí: mọi súng bị vật cản chắn, ai cũng đi 7 m/s.
+
 ### Lưu ý
 
 - **Mỗi lần deploy hoặc Azure khởi động lại server thì mọi phòng bị xóa** (game không có database, phòng chỉ nằm trong RAM). Người đang chơi tự kết nối lại vào Phòng chung hoặc về sảnh. Đây là đúng thiết kế.
