@@ -20,3 +20,4 @@
 ## Sửa mã phiên bản (người dùng chọn "Sửa và dời tag", 2026-12-13)
 - `.github/workflows/azure.yml`: bước checkout thêm `fetch-depth: 0` để có tag.
 - Dời tag `v6.0` sang commit sửa này (force-push tag), push `main` → Actions deploy lại.
+- Kết quả: tag `v6.0` = `bb5068f`. Actions run `49013897708` **success**. `/health` trả `X-App-Version: v6.0`, sảnh hiện `v6.0`, file vẫn là bản v6.
