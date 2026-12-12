@@ -3,7 +3,7 @@ import { C } from '../shared/constants.js';
 import { WEAPONS, MELEE, HEADSHOT_MULT, isGun, maxAmmo } from '../shared/weapons.js';
 import { inPickRange, pickMode } from '../shared/items.js';
 import { cleanCharacter, cleanColor } from '../shared/characters.js';
-import { newBody, stepBody, collides, lookDir, rayBox, rayWorld, eyeHeight } from '../shared/physics.js';
+import { newBody, stepBody, collides, lookDir, rayBox, solids, eyeHeight } from '../shared/physics.js';
 
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
@@ -160,10 +160,10 @@ export class Game {
         d = [d[0] + (this.rng() - 0.5) * 2 * spread, d[1] + (this.rng() - 0.5) * 2 * spread, d[2] + (this.rng() - 0.5) * 2 * spread];
         const l = Math.hypot(...d); d = d.map((v) => v / l);
       }
-      const hit = this.trace(p, o, d, w.range, past);
+      const hit = this.trace(p, o, d, w.range, past, !!w.pierce);
       const end = o.map((v, i) => r4(v + d[i] * hit.t));
-      this.events.push({ type: 'shot', id: p.id, weapon: w.id, from: o.map(r4), to: end, hit: !!hit.target });
-      if (hit.target) this.damage(hit.target, w.damage * (hit.head ? HEADSHOT_MULT : 1) * (w.backstab && this.behind(hit.target, p) ? w.backstab : 1), p, w.id, hit.head);
+      this.events.push({ type: 'shot', id: p.id, weapon: w.id, from: o.map(r4), to: end, hit: !!hit.target, ...(hit.through != null && { through: o.map((v, i) => r4(v + d[i] * hit.through)) }) });
+      if (hit.target) this.damage(hit.target, w.damage * (hit.pierced ? w.pierceMult : 1) * (hit.head ? HEADSHOT_MULT : 1) * (w.backstab && this.behind(hit.target, p) ? w.backstab : 1), p, w.id, hit.head, hit.pierced);
     }
     if (!w.melee && --p.ammo <= 0) this.dropWeapon(p, 'empty');
   }
@@ -174,8 +174,22 @@ export class Game {
     return (lx * dx + lz * dz) / (Math.hypot(lx, lz) * Math.hypot(dx, dz) || 1) < Math.cos((120 * Math.PI) / 180);
   }
 
-  trace(shooter, o, d, range, past = null) {
-    let t = rayWorld(this.map, o, d, range), target = null, head = false;
+  // MỘT hàm tia đạn cho mọi phát bắn. v6: pierce = súng xuyên được ĐÚNG 1 hộp có cờ pierce; tia đi tiếp tới vật cản
+  // thứ hai (hoặc sàn / hết tầm). through = khoảng cách điểm ra khỏi hộp đã xuyên; pierced = người trúng ở sau hộp đó.
+  trace(shooter, o, d, range, past = null, pierce = false) {
+    const boxes = solids(this.map), ground = d[1] < 0 ? -o[1] / d[1] : Infinity;
+    let wall = ground, first = -1;
+    for (let i = 0; i < boxes.length; i++) { const h = rayBox(o, d, boxes[i]); if (h < wall) { wall = h; first = i; } }
+    const wallIn = wall;
+    let through = null;
+    if (pierce && first >= 0 && this.map.boxes[first].pierce) {
+      const out = rayBox(o, d, boxes[first], true);
+      if (out < range) {
+        through = out; wall = ground;
+        for (let i = 0; i < boxes.length; i++) { if (i === first) continue; const h = rayBox(o, d, boxes[i]); if (h < wall) wall = h; }
+      }
+    }
+    let t = Math.min(wall, range), target = null, head = false;
     for (const q of this.players.values()) {
       if (q === shooter || !q.alive) continue;
       const b = past ? past.pos.get(q.id) : q.body;
@@ -186,14 +200,15 @@ export class Game {
       const tq = Math.min(th, tb);
       if (tq < t) { t = tq; target = q; head = th <= tb; }
     }
-    return { t: Math.min(t, range), target, head };
+    const pierced = !!target && through != null && t > wallIn;
+    return { t, target, head, pierced, through: through != null && t > through ? through : null };
   }
 
-  damage(q, amount, by, weapon, head = false) {
+  damage(q, amount, by, weapon, head = false, pierced = false) {
     if (!q.alive || this.time < q.protectUntil) return;
     const dmg = amount; // v3: không còn giáp, trừ thẳng vào máu
     q.hp -= dmg;
-    this.events.push({ type: 'hit', id: q.id, by: by?.id ?? null, dmg, head });
+    this.events.push({ type: 'hit', id: q.id, by: by?.id ?? null, dmg, head, pierced });
     if (q.hp > 0) return;
     q.hp = 0;
     q.alive = false;
@@ -202,7 +217,7 @@ export class Game {
     q.respawnAt = this.time + C.RESPAWN_MS;
     if (isGun(q.weapon)) this.dropWeapon(q, 'death');
     if (by && by !== q) by.kills++;
-    this.events.push({ type: 'kill', killer: by?.id ?? null, killerName: by?.name ?? null, victim: q.id, victimName: q.name, weapon, head, killerBot: !!by?.bot, victimBot: q.bot });
+    this.events.push({ type: 'kill', killer: by?.id ?? null, killerName: by?.name ?? null, victim: q.id, victimName: q.name, weapon, head, pierced, killerBot: !!by?.bot, victimBot: q.bot });
   }
 
   // Bỏ súng đang cầm, quay về món cận chiến của lượt này. Hết đạn ('empty'): súng văng mất. Chết / đổi súng: súng rơi tại chỗ

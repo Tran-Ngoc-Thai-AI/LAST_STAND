@@ -231,6 +231,19 @@ Ghi chú Phase 25:
 - Sửa: `input-desktop.js` chặn Tab (cả sự kiện lặp) khi `opts.inGame()` (trong trận, menu đóng). Sảnh, menu và ô nhập vẫn dùng Tab chuyển ô; trước đây ở sảnh, Tab trên các nút cũng bị chặn. Giữ `Backquote` = bảng điểm. Chữ hướng dẫn: màn "bấm để chơi", menu (dòng phím PC mới), README.
 - **Test cũ cập nhật vì v4 cố ý đổi luật (Tab → `~`):** `tests/browser/phase-3.md` bước 3.5 "D giữ Tab" → "D giữ `~`". Không có test `npm test` nào của v1–v3 kiểm phím Tab, nên không phải sửa test tự động nào.
 
+## v6 (kế hoạch: `project_plan_v6.md`, nhánh `v6` tách từ `main` = `v5.0` + tài liệu)
+
+| Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
+|---|---|---|---|---|---|
+| V6-1 | ✅ Xong | 2026-12-13 | 193/193 | Chrome DevTools MCP: D PASS (3 bước) | D 120 |
+
+Câu hỏi mục 5 plan v6: người dùng chưa ghi câu trả lời → dùng mặc định Q1–Q9.
+
+Ghi chú V6-1:
+- Bước 0: ponytail full, codebase memory MCP index 1398 node, Chrome DevTools MCP chạy được.
+- Luật xuyên nằm trong `Game.trace()` (hàm tia đạn duy nhất). `rayBox(..., exit)` cho điểm ra khỏi hộp. Không test cũ nào đỏ.
+- Máu có thể lẻ (Bắn tỉa bán tự động xuyên: 55 × 0.5 = 27,5); hiển thị xử lý ở V6-3.
+
 ## v1
 
 Ghi chú Phase 3: test trình duyệt lần đầu FAIL bước 3.3 (thời gian chết 5.82 giây > 5.6). Nguyên nhân: server đếm giờ trận theo số tick, mà `setInterval(33.3ms)` trên Windows chạy ~37–39ms một lần, nên giờ trận chậm hơn giờ thật ~15% (hồi sinh, bất tử, hồi vật phẩm đều chậm; server cũng xử lý di chuyển chậm hơn client dự đoán). Đã sửa `server/index.js`: vòng tick chạy bù theo đồng hồ thật; thêm `tests/integration/tick-rate.test.js` (không có bản sửa thì test báo 54 tick thay vì 60 trong 2 giây). Chạy lại: 5.00 giây.

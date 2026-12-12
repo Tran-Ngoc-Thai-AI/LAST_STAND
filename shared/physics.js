@@ -106,8 +106,8 @@ export function lookDir(yaw, pitch) {
   return [-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp];
 }
 
-// Tia (o, d) cắt hộp AABB: trả khoảng cách t ≥ 0 hoặc Infinity.
-export function rayBox(o, d, b) {
+// Tia (o, d) cắt hộp AABB: trả khoảng cách t ≥ 0 hoặc Infinity. exit = true: trả điểm tia ra khỏi hộp (v6, bắn xuyên).
+export function rayBox(o, d, b, exit = false) {
   let t0 = 0, t1 = Infinity;
   for (const [oi, di, lo, hi] of [[o[0], d[0], b.minX, b.maxX], [o[1], d[1], b.minY, b.maxY], [o[2], d[2], b.minZ, b.maxZ]]) {
     if (Math.abs(di) < 1e-9) { if (oi < lo || oi > hi) return Infinity; continue; }
@@ -116,7 +116,7 @@ export function rayBox(o, d, b) {
     t0 = Math.max(t0, a); t1 = Math.min(t1, c);
     if (t0 > t1) return Infinity;
   }
-  return t0;
+  return exit ? t1 : t0;
 }
 
 // Khoảng cách tới vật cản gần nhất (tường, sàn) theo tia.

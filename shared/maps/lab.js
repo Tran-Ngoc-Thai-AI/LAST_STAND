@@ -1,6 +1,7 @@
 // Map "Khu Thí Nghiệm" ~80×80m. Hộp: x,z = tâm, y = đáy, w/h/d = kích thước (m).
 const boxes = [];
-const add = (type, x, y, z, w, h, d) => boxes.push({ type, x, y, z, w, h, d });
+// v6: pierce = vật cản mỏng, súng mạnh bắn xuyên được (thùng gỗ luôn có; vách ≤ 0.6m, tường tầng trệt, lan can thì truyền cờ).
+const add = (type, x, y, z, w, h, d, pierce = type.startsWith('crate')) => boxes.push({ type, x, y, z, w, h, d, ...(pierce && { pierce: true }) });
 
 // Tường biên (khu chơi -39..39)
 add('wall', 0, 0, -39.5, 80, 8, 1); add('wall', 0, 0, 39.5, 80, 8, 1);
@@ -27,8 +28,8 @@ for (const [x, z, w, d] of [[-4, 1, 0.8, 2], [4, -1, 0.8, 2], [-26, 35, 2.5, 0.8
 for (const s of [-1, 1]) {
   for (const [a, b] of [[-10.3, -2], [2, 10.3]]) {
     const mid = (a + b) / 2, len = b - a;
-    add('wall', mid, 0, s * 10, len, 6, 0.6);
-    add('wall', s * 10, 0, mid, 0.6, 6, len);
+    add('wall', mid, 0, s * 10, len, 6, 0.6, true);
+    add('wall', s * 10, 0, mid, 0.6, 6, len, true);
   }
 }
 // v3: thùng lớn cao 2.6m: đứng trên thùng nhỏ (1.2m) nhảy 1.32m cũng không với tới nóc
@@ -41,10 +42,10 @@ function building(s) {
   const cx = -20 * s, cz = -20 * s;
   add('floor', cx, 2.7, cz, 10, 0.3, 10);                                 // sàn tầng 2
   for (const [dx, dz] of [[-4.7, -4.7], [4.7, -4.7], [-4.7, 4.7], [4.7, 4.7]]) add('pillar', cx + dx, 0, cz + dz, 0.6, 2.7, 0.6);
-  add('wall', cx - 4.85 * s, 0, cz, 0.3, 2.7, 9.4);                         // tường tầng trệt phía ngoài
-  add('wall', cx, 0, cz - 4.85 * s, 9.4, 2.7, 0.3);
-  add('rail', cx - 4.9 * s, 3, cz, 0.2, 1, 10);                             // lan can tầng 2
-  add('rail', cx, 3, cz - 4.9 * s, 10, 1, 0.2);
+  add('wall', cx - 4.85 * s, 0, cz, 0.3, 2.7, 9.4, true);                   // tường tầng trệt phía ngoài
+  add('wall', cx, 0, cz - 4.85 * s, 9.4, 2.7, 0.3, true);
+  add('rail', cx - 4.9 * s, 3, cz, 0.2, 1, 10, true);                       // lan can tầng 2
+  add('rail', cx, 3, cz - 4.9 * s, 10, 1, 0.2, true);
   for (let i = 1; i <= 10; i++) {                                           // 10 bậc, mỗi bậc cao 0.3m sâu 0.6m
     add('stair', cx + 4 * s, 0, cz + s * (5 + 0.6 * (10 - i) + 0.3), 2, 0.3 * i, 0.6);
   }
