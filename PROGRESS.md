@@ -157,6 +157,7 @@ Ghi chú Phase 21 (vòng nghiệm thu 1) — bổ sung: đang ngồi bấm NHẢ
 | V5-1 | ✅ Xong | 2026-12-12 | 175/175 | Chrome DevTools MCP: D/P/A/T PASS (5 bước) | D 120, P 120, T 120, A 19–33 (v4.0 cùng phiên 20–21) |
 | V5-2 | ✅ Xong | 2026-12-12 | 184/184 | Chrome DevTools MCP: D/P/A/T PASS (5 bước; V5-2.3 FAIL lần 1 → sửa → PASS) | D 120, P 120, A ~25 (v4.0 ~26), T ~87 (v4.0 ~81) |
 | V5-3 | ✅ Nghiệm thu — người dùng: "v5 hoàn tất" | 2026-12-12 | 185/185 | Tải 8 phòng × 10 nhân vật toàn bot Khó: tick TB ~4 ms, lâu nhất 8,5 / 14,2 ms < 15 ms | link `http://192.168.1.2:3000` |
+| V5-4 | ✅ Đã deploy v5.0 lên Azure | 2026-12-12 | 184/185 (phase7-load đỏ do hẹn giờ Windows 46 ms; v4.0 đỏ y hệt; người dùng chọn vẫn deploy) | Chrome DevTools MCP trên https://last-stand-7k3q.azurewebsites.net: D/P PASS; `/health` v5.0, `/api/client-log` 404 | D 121, P 121 |
 
 Câu hỏi mục 6 plan v5: người dùng chưa ghi câu trả lời → dùng mặc định (Q1 không có "Hỗn hợp"; Q2 không có "Ác mộng"; Q3 tối đa 9 bot; Q4 Phòng chung luôn Tự động · Thường).
 
@@ -179,6 +180,10 @@ Ghi chú V5-3:
 - Test tải mới `tests/integration/v5-3-load-hard.test.js` (1 client giả + 9 bot Khó mỗi phòng). Đỉnh tick lẻ gặp ở cả cấp Thường lẫn Khó (đo trong tiến trình), giống ghi chú Phase 7; đỏ thì chạy lại.
 - Sự cố: `git worktree remove --force` xóa xuyên junction `node_modules` → khôi phục bằng `npm ci`. Bài học: xóa junction trước (`cmd /c rmdir <junction>`), rồi mới xóa worktree.
 - Người dùng nghiệm thu: "v5 hoàn tất" (2026-12-12).
+
+Ghi chú V5-4:
+- Gộp `v5` → `main` (fast-forward), tag `v5.0`, deploy zip bằng `az webapp deploy` (plan B1, không tạo tài nguyên mới, không push GitHub).
+- `npm test` trên `main` 184/185: `phase7-load` đỏ vì `setInterval(33ms)` chạy mỗi 46 ms (hẹn giờ Windows) → client giả nhận ~1364 gói < 1500; server vẫn 1802 tick, lâu nhất < 10 ms. Bản v4.0 chạy cùng lúc cũng đỏ y hệt. Người dùng chọn "Vẫn deploy".
 
 ## v4 (kế hoạch: `project_plan_v4.md`, nhánh `v4` tách từ `main` = tag `v3.0` + plan v4)
 
