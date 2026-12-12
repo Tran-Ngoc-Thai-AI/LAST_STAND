@@ -142,7 +142,7 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
         if (ws.readyState !== 1) { rooms.leave(me.roomId, me.id); return; }
         const { room } = r;
         return send(ws, { t: 'init', id: me.id, token: r.token, testMode, version, constants: C, map: MAPS[room.mapId],
-          room: { id: room.id, name: room.name, mapId: room.mapId, ownerId: room.ownerId, botsEnabled: room.botsEnabled, botCount: room.botCount, private: room.private, permanent: room.permanent } });
+          room: { id: room.id, name: room.name, mapId: room.mapId, ownerId: room.ownerId, botsEnabled: room.botsEnabled, botCount: room.botCount, botLevel: room.botLevel, private: room.private, permanent: room.permanent } });
       }
       if (!me) return;
       const room = rooms.rooms.get(me.roomId);
@@ -156,7 +156,7 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
         lastIn = key; lastDeaths = deaths;
         room.game.input(me.id, msg);
       }
-      else if (msg.t === 'roomSettings') { const r = rooms.setRoomSettings(me.roomId, me.id, { botsEnabled: msg.botsEnabled, botCount: msg.botCount }); if (r.error) send(ws, { t: 'error', code: r.error }); }
+      else if (msg.t === 'roomSettings') { const r = rooms.setRoomSettings(me.roomId, me.id, { botsEnabled: msg.botsEnabled, botCount: msg.botCount, botLevel: msg.botLevel }); if (r.error) send(ws, { t: 'error', code: r.error }); }
       else if (msg.t === 'teleport' && testMode) room.game.teleport(me.id, Number(msg.x), Number(msg.y), Number(msg.z));
     });
     ws.on('close', () => { if (me) rooms.leave(me.roomId, me.id); me = null; });
@@ -177,7 +177,7 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
     for (const room of rooms.rooms.values()) {
       if (!room.members.size) { room.game.flushEvents(); continue; }
       const snap = room.game.snapshot();
-      snap.room = { ownerId: room.ownerId, botsEnabled: room.botsEnabled, botCount: room.botCount };
+      snap.room = { ownerId: room.ownerId, botsEnabled: room.botsEnabled, botCount: room.botCount, botLevel: room.botLevel };
       const base = JSON.stringify(snap).slice(1);
       for (const m of room.members.values()) send(m.conn, `{"t":"state","ackSeq":${room.game.players.get(m.id)?.ackSeq ?? 0},${base}`);
       room.game.flushEvents();

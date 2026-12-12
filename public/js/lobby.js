@@ -1,14 +1,15 @@
 // Sảnh: tên, danh sách phòng (tự cập nhật 3 giây), tạo phòng, nhập mật khẩu, link mời.
 import { CHARACTERS, SHIRT_COLORS, cleanCharacter, cleanColor } from '/shared/characters.js';
 import { createPreview } from './lobby-preview.js';
-import { createBotPicker } from './bot-picker.js';
+import { createBotPicker, createLevelPicker } from './bot-picker.js';
+import { C } from '/shared/constants.js';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const ERR_TEXT = {
   wrong_password: 'Sai mật khẩu', room_full: 'Phòng đã đầy', room_not_found: 'Phòng không còn tồn tại',
   rate_limited: 'Thử sai quá nhiều lần, đợi 1 phút rồi thử lại', server_full: 'Server đã đầy, thử lại sau',
   idle_kick: 'Bạn bị đưa về sảnh vì không thao tác 60 giây',
-  invalid_bot_count: 'Số lượng bot không hợp lệ',
+  invalid_bot_count: 'Số lượng bot không hợp lệ', invalid_bot_level: 'Cấp độ bot không hợp lệ',
 };
 
 export function createLobby({ enter, size }) {
@@ -44,7 +45,7 @@ export function createLobby({ enter, size }) {
       <li data-id="${esc(r.id)}">
         <span class="ricon">${r.private ? '🔒' : '🌐'}</span>
         <div><span class="rname">${esc(r.name)}</span><span class="rmap">${esc(mapName(r.mapId))}</span></div>
-        <div class="rcount"><span>👤 ${r.humans} &nbsp;🤖 ${r.bots}</span><span class="rbots">${r.botsEnabled ? 'Bot bật' : 'Bot tắt'} · ${r.humans + r.bots}/${size}</span></div>
+        <div class="rcount"><span>👤 ${r.humans} &nbsp;🤖 ${r.bots}${r.botsEnabled ? ' · ' + esc(C.BOT_LEVELS[r.botLevel]?.name ?? '') : ''}</span><span class="rbots">${r.botsEnabled ? 'Bot bật' : 'Bot tắt'} · ${r.humans + r.bots}/${size}</span></div>
         <button class="btn" ${r.full ? 'disabled' : ''}>${r.full ? 'Đầy' : 'Vào'}</button>
       </li>`).join('');
   }
@@ -81,12 +82,13 @@ export function createLobby({ enter, size }) {
   // Tạo phòng
   const dlgC = $('#dlg-create'), fc = dlgC.querySelector('form');
   const botPick = createBotPicker($('#c-botcount'));
-  fc.bots.addEventListener('change', () => botPick.setDisabled(!fc.bots.checked));
+  const levelPick = createLevelPicker($('#c-botlevel'));
+  fc.bots.addEventListener('change', () => { botPick.setDisabled(!fc.bots.checked); levelPick.setDisabled(!fc.bots.checked); });
   fc.querySelectorAll('input[name=vis]').forEach((el) => el.addEventListener('change', () => { $('#pw-row').hidden = fc.vis.value !== 'private'; }));
   $('#btn-create').addEventListener('click', () => {
     fc.reset();
     $('#pw-row').hidden = true;
-    botPick.set('auto'); botPick.setDisabled(false);
+    botPick.set('auto'); botPick.setDisabled(false); levelPick.set('normal'); levelPick.setDisabled(false);
     $('#create-err').textContent = '';
     $('#map-list').innerHTML = maps.map((m, i) => `<label><input type="radio" name="map" value="${esc(m.id)}" ${i ? '' : 'checked'}><img src="${esc(m.thumb)}" alt=""><span>${esc(m.name)}</span></label>`).join('');
     dlgC.showModal();
@@ -94,7 +96,7 @@ export function createLobby({ enter, size }) {
   fc.onsubmit = async (e) => {
     e.preventDefault();
     const priv = fc.vis.value === 'private';
-    const body = { name: fc.elements.name.value.trim(), mapId: fc.map.value, private: priv, password: priv ? fc.password.value : undefined, bots: fc.bots.checked, botCount: botPick.value };
+    const body = { name: fc.elements.name.value.trim(), mapId: fc.map.value, private: priv, password: priv ? fc.password.value : undefined, bots: fc.bots.checked, botCount: botPick.value, botLevel: levelPick.value };
     const res = await fetch('/api/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await res.json();
     if (data.error) { $('#create-err').textContent = data.message || data.error; return; }

@@ -14,8 +14,8 @@ import { loadSettings, saveSettings } from './settings.js';
 import { loadAssets } from './assets.js';
 import { startDebug } from './debug.js';
 import { checkVersion } from './version.js';
-import { createBotPicker } from './bot-picker.js';
-const botText = (e) => (!e.enabled ? 'Tắt' : e.botCount === 'auto' ? 'Tự động' : String(e.botCount));
+import { createBotPicker, createLevelPicker } from './bot-picker.js';
+const botText = (e, level) => (!e.enabled ? 'Tắt' : `${e.botCount === 'auto' ? 'Tự động' : e.botCount} · ${C.BOT_LEVELS[level]?.name ?? ''}`);
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -104,7 +104,7 @@ const net = createNet({
       else if (e.type === 'pickup' && e.id === myId) audio.play('pickup');
       else if (e.type === 'drop' && e.id === myId && e.reason === 'empty') { renderer.throwWeapon(e.weapon); audio.play('drop'); }
       // v5: mọi người trong phòng (kể cả đang chết) thấy cài đặt bot mới; menu đang mở thì cập nhật luôn
-      else if (e.type === 'bots') { lobby.toast(`Chủ phòng đổi bot: ${botText(e)}`); if (!$('#menu').hidden) openMenu(); }
+      else if (e.type === 'bots') { lobby.toast(`Chủ phòng đổi bot: ${botText(e, room.botLevel)}`); if (!$('#menu').hidden) openMenu(); }
     }
     shotSeen.clear(); // shotgun: nhiều viên cùng 1 tick chỉ kêu 1 tiếng
     const me = m.players.find((p) => p.id === myId);
@@ -179,6 +179,8 @@ function openMenu() {
   $('#m-bots').disabled = !owner;
   botPick.set(room.botCount ?? 'auto');
   botPick.setDisabled(!owner || !room.botsEnabled);
+  levelPick.set(room.botLevel ?? 'normal');
+  levelPick.setDisabled(!owner || !room.botsEnabled);
   $('#m-bots-note').textContent = room.permanent ? 'Phòng chung luôn bật bot.' : owner ? 'Bạn là chủ phòng.' : 'Chỉ chủ phòng đổi được.';
   updateHint();
 }
@@ -203,6 +205,7 @@ $('#m-resume').addEventListener('click', () => { closeMenu(); if (device === 'de
 $('#m-lobby').addEventListener('click', backToLobby);
 $('#m-bots').addEventListener('change', (e) => net.send({ t: 'roomSettings', botsEnabled: e.target.checked }));
 const botPick = createBotPicker($('#m-botcount'), (botCount) => net.send({ t: 'roomSettings', botCount }));
+const levelPick = createLevelPicker($('#m-botlevel'), (botLevel) => net.send({ t: 'roomSettings', botLevel }));
 $('#m-invite').addEventListener('click', async () => {
   const link = `${location.origin}/?room=${room.id}`;
   try { await navigator.clipboard.writeText(link); lobby.toast('Đã sao chép link mời'); }
@@ -281,7 +284,7 @@ function frame(now) {
     otherSteps.set(p.id, o);
   }
   audio.listener(body.x, body.y + eyeHeight(body), body.z, look.yaw);
-  hud.score(lastState?.players ?? [], myId, look.score);
+  hud.score(lastState?.players ?? [], myId, look.score, C.BOT_LEVELS[room?.botLevel]?.stars);
   const eye = eyeHeight({ h: (prev.h ?? body.h) + (body.h - (prev.h ?? body.h)) * a }); // tầm mắt đổi mượt theo tư thế
   renderer.render({ x: prev.x + (body.x - prev.x) * a, y: prev.y + (body.y - prev.y) * a, z: prev.z + (body.z - prev.z) * a }, eye, look.yaw, look.pitch, !!body.crouch);
   frames++;
@@ -313,7 +316,7 @@ if (TEST) {
   window.__game = {
     get screen() { return screen; },
     get id() { return myId; },
-    get room() { return room && { id: room.id, name: room.name, private: room.private, ownerId: room.ownerId, botsEnabled: room.botsEnabled, botCount: room.botCount, mapId: room.mapId }; },
+    get room() { return room && { id: room.id, name: room.name, private: room.private, ownerId: room.ownerId, botsEnabled: room.botsEnabled, botCount: room.botCount, botLevel: room.botLevel, mapId: room.mapId }; },
     get map() { return map?.id ?? null; },
     get pos() { return body && { x: body.x, y: body.y, z: body.z }; },
     get hp() { return meState?.hp ?? null; },

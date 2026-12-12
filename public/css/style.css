@@ -165,4 +165,6 @@ dialog { background: linear-gradient(180deg, var(--metal2), var(--metal)); }
 .botcount output { min-width: 2.2em; text-align: center; font-size: 20px; font-variant-numeric: tabular-nums; color: var(--orange); }
 .botcount output.dim { color: #777; }
 .botcount.disabled { opacity: .45; }
+.botlevel .seg { flex: 1; }
 .botcount button:disabled { cursor: not-allowed; }
+#score .stars { color: var(--orange); letter-spacing: 1px; }

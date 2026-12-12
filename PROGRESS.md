@@ -155,6 +155,7 @@ Ghi chú Phase 21 (vòng nghiệm thu 1) — bổ sung: đang ngồi bấm NHẢ
 | Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
 |---|---|---|---|---|---|
 | V5-1 | ✅ Xong | 2026-12-12 | 175/175 | Chrome DevTools MCP: D/P/A/T PASS (5 bước) | D 120, P 120, T 120, A 19–33 (v4.0 cùng phiên 20–21) |
+| V5-2 | ✅ Xong | 2026-12-12 | 184/184 | Chrome DevTools MCP: D/P/A/T PASS (5 bước; V5-2.3 FAIL lần 1 → sửa → PASS) | D 120, P 120, A ~25 (v4.0 ~26), T ~87 (v4.0 ~81) |
 
 Câu hỏi mục 6 plan v5: người dùng chưa ghi câu trả lời → dùng mặc định (Q1 không có "Hỗn hợp"; Q2 không có "Ác mộng"; Q3 tối đa 9 bot; Q4 Phòng chung luôn Tự động · Thường).
 
@@ -163,6 +164,15 @@ Ghi chú V5-1:
 - `balance()` vẫn là hàm cân bằng duy nhất: Tự động `10 − người`, số N `min(N, 10 − người)`. `setBots()` cũ gọi sang `setRoomSettings()`.
 - **Test cũ cập nhật vì v5 cố ý đổi luật (người dùng cho phép, 2026-12-12):** `tests/integration/phase2-online.test.js` dòng 10 kiểm danh sách trường chính xác của `/api/rooms`; thêm `'botCount'` vào danh sách mong đợi (plan v5 yêu cầu `GET /api/rooms` trả `botCount`). Tiêu chí giữ nguyên.
 - Lỗi do kịch bản trình duyệt phát hiện: `<output>` mới không có `for` làm `showSettings()` gọi `$('#')` → sửa vòng lặp thành `#menu output[for]`.
+
+Ghi chú V5-2:
+- Một não bot (`server/bot.js`) đọc `C.BOT_LEVELS[level()]` mỗi lần suy nghĩ; `level()` trả `room.botLevel`. Bỏ hằng `BOT_REACT_*`, `BOT_AIM_ERROR`, `BOT_LOW_HP`, `BOT_VIEW_RANGE` (đã vào bảng).
+- **Cấp Thường đổi cách chơi so với bot v1**, theo plan v5 mục 3: tầm 60m → 40m, xoay có giới hạn tốc độ, chỉ bắn khi đã ngắm tới, nấp / né theo xác suất, đổi sang súng mạnh trong 15m.
+- Cân bằng (500 trận / cặp, súng trường, hòa tính là không thắng): Khó–Thường 84,2%, Thường–Dễ 69,2%; Khó trúng người chạy ngang 20m 51,1%. Chỉ chỉnh sai số ngắm Khó 1,5° → 2,2° (với 1,5° trúng 70,5%).
+- Lỗi test cũ phát hiện: bản đầu cho bot chỉ chạy ngang khi bị bắn → bot đứng yên lúc đấu súng → `bots.test.js` "không kẹt quá 5 giây" đỏ. Sửa: chạy ngang như v1; né = đổi hướng khi trúng đạn.
+- DevTools V5-2.3 lần 1 FAIL (Khó 26 < Thường 28 hạ gục / 60 giây): bot Khó nấp kiểu ngồi 1 giây / đứng 1 giây, mất nửa thời gian bắn. Sửa: ngồi khi chưa sẵn sàng bắn, đứng lên bắn. Lần 2: Dễ 9 < Thường 17 < Khó 19.
+- Sự kiện `bots` chỉ kèm `botLevel` khi cấp độ đổi (client đọc cấp hiện tại ở `state.room`), để test V5-1 kiểm đúng nguyên gói sự kiện vẫn xanh.
+- **Test cũ cập nhật vì v5 cố ý đổi luật:** `tests/integration/phase2-online.test.js` dòng 10 thêm `'botLevel'` (plan yêu cầu `GET /api/rooms` trả `botLevel`) — người dùng cho phép 2026-12-12.
 
 ## v4 (kế hoạch: `project_plan_v4.md`, nhánh `v4` tách từ `main` = tag `v3.0` + plan v4)
 

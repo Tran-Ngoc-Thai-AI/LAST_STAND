@@ -71,7 +71,8 @@ export function nearestNode(nav, p) {
 }
 
 // A* trên mạng điểm: trả danh sách chỉ số node từ `from` tới `to`, hoặc null nếu không có đường.
-export function findPath(nav, from, to) {
+// noJump (v5, bot Dễ): bỏ các cạnh phải nhảy lên thùng.
+export function findPath(nav, from, to, noJump = false) {
   if (from < 0 || to < 0) return null;
   const { nodes, edges } = nav;
   const h = (i) => Math.hypot(nodes[i].x - nodes[to].x, nodes[i].y - nodes[to].y, nodes[i].z - nodes[to].z);
@@ -102,6 +103,7 @@ export function findPath(nav, from, to) {
     if (closed.has(i)) continue;
     closed.add(i);
     for (const j of edges[i]) {
+      if (noJump && nav.jumps.has(`${i},${j}`)) continue;
       const a = nodes[i], b = nodes[j];
       const ng = g.get(i) + Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
       if (ng < (g.get(j) ?? Infinity)) { g.set(j, ng); prev.set(j, i); push([ng + h(j), j]); }

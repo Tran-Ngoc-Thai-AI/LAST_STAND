@@ -7,7 +7,7 @@ test('GET /api/maps và /api/rooms', async (t) => {
   const maps = await (await fetch(base + '/api/maps')).json();
   assert.deepEqual(maps, [{ id: 'lab', name: 'Khu Thí Nghiệm', thumb: '/img/maps/lab.jpg' }]);
   const rooms = await (await fetch(base + '/api/rooms')).json();
-  assert.deepEqual(Object.keys(rooms[0]).sort(), ['botsEnabled', 'botCount', 'bots', 'full', 'humans', 'id', 'mapId', 'name', 'private'].sort());
+  assert.deepEqual(Object.keys(rooms[0]).sort(), ['botsEnabled', 'botCount', 'botLevel', 'bots', 'full', 'humans', 'id', 'mapId', 'name', 'private'].sort());
 });
 
 test('POST /api/rooms: tạo phòng Public thấy trong /api/rooms; dữ liệu sai bị từ chối', async (t) => {

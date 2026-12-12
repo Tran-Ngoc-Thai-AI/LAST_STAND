@@ -34,12 +34,25 @@ export const C = {
   MAX_ROOMS: 8,           // kể cả Phòng chung
   ROOMS_PER_IP: 2,
   ROOM_EMPTY_MS: 60000,   // phòng người tạo không còn người thật thì xóa sau 60 giây
-  // Bot, mức "Thường" (Phase 5)
-  BOT_REACT_MIN_MS: 250,  // thấy địch → chờ phản xạ rồi mới bắn
-  BOT_REACT_MAX_MS: 400,
-  BOT_AIM_ERROR: (3 * Math.PI) / 180, // sai số ngắm ±3°
-  BOT_LOW_HP: 35,         // máu dưới mức này thì đi tìm hộp máu
-  BOT_VIEW_RANGE: 60,     // m
+  // Bot (Phase 5). v5: thông số theo cấp độ ở BOT_LEVELS; một não bot đọc bảng này (server/bot.js).
+  // Ranh giới mọi cấp: phản xạ ≥ 150ms, luôn có sai số ngắm, không nhìn xuyên tường.
+  BOT_LEVELS: {
+    easy: {
+      name: 'Dễ', stars: 1,
+      reactMs: [600, 900],   // thấy địch → chờ phản xạ rồi mới bắn
+      aimErrorDeg: 7,        // sai số ngắm ±
+      turnDegPerSec: 200,    // tốc độ xoay theo mục tiêu
+      viewRange: 25,         // m, tầm phát hiện địch
+      moveAimErrorDeg: 6,    // sai số cộng thêm khi bot đang chạy
+      coverChance: 0,        // xác suất ngồi nấp sau vật cản thấp
+      dodgeChance: 0,        // xác suất chạy ngang né khi bị bắn
+      gunPriority: 0,        // 0: chỉ nhặt súng khi cầm dao; 1: thêm súng mạnh gần; 2: biết chỗ súng hiếm cả map
+      lowHp: 20,             // máu dưới mức này thì đi tìm hộp máu
+      jumpCrates: false,     // nhảy lên thùng để đi tắt
+    },
+    normal: { name: 'Thường', stars: 2, reactMs: [250, 400], aimErrorDeg: 3, turnDegPerSec: 400, viewRange: 40, moveAimErrorDeg: 3, coverChance: 0.5, dodgeChance: 0.5, gunPriority: 1, lowHp: 35, jumpCrates: true },
+    hard: { name: 'Khó', stars: 3, reactMs: [150, 250], aimErrorDeg: 2.2, turnDegPerSec: 720, viewRange: 60, moveAimErrorDeg: 1.5, coverChance: 0.9, dodgeChance: 0.9, gunPriority: 2, lowHp: 50, jumpCrates: true },
+  },
   BOT_FOV: 2.4,           // góc nhìn (rad, ~140°)
   BOT_STUCK_MS: 2000,     // 2 giây không đi được → đổi hướng / đổi mục tiêu
   // Ổn định, chống gian lận (Phase 7)

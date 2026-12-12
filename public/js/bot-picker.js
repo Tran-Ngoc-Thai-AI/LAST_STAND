@@ -21,3 +21,20 @@ export function createBotPicker(el, onChange = () => {}) {
     setDisabled(d) { disabled = d; show(); },
   };
 }
+
+// Chọn cấp độ bot (v5): 3 nút Dễ | Thường | Khó (data-l = easy | normal | hard).
+export function createLevelPicker(el, onChange = () => {}) {
+  let value = 'normal', disabled = false;
+  const btns = [...el.querySelectorAll('[data-l]')];
+  const show = () => {
+    for (const b of btns) { b.setAttribute('aria-pressed', b.dataset.l === value); b.disabled = disabled; }
+    el.classList.toggle('disabled', disabled);
+  };
+  btns.forEach((b) => b.addEventListener('click', () => { value = b.dataset.l; show(); onChange(value); }));
+  show();
+  return {
+    get value() { return value; },
+    set(v) { value = v; show(); },
+    setDisabled(d) { disabled = d; show(); },
+  };
+}

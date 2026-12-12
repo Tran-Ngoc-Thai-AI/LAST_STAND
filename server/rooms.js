@@ -26,6 +26,9 @@ export async function verifyPassword(pw, stored) {
 // v5: số bot muốn có — "auto" (lấp đủ 10) hoặc số nguyên 1–9 (luôn còn chỗ cho ít nhất 1 người).
 export const validBotCount = (v) => v === 'auto' || (Number.isInteger(v) && v >= 1 && v <= C.ROOM_SIZE - 1);
 const BAD_BOT_COUNT = { error: 'invalid_bot_count', message: 'Số lượng bot phải là "auto" hoặc số nguyên 1–9' };
+// v5: cấp độ bot, áp dụng cho mọi bot trong phòng.
+export const validBotLevel = (v) => typeof v === 'string' && Object.hasOwn(C.BOT_LEVELS, v);
+const BAD_BOT_LEVEL = { error: 'invalid_bot_level', message: 'Cấp độ bot phải là "easy", "normal" hoặc "hard"' };
 
 export const cleanText = (s, max) => String(s ?? '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, max);
 
@@ -41,7 +44,7 @@ export class Rooms {
     this.tokens = new Map(); // token kết nối lại -> { roomId, playerId, conn }
     this.nextId = 1;
     this.joinOrder = 0;
-    this.addRoom({ id: PUBLIC_ROOM_ID, name: 'Phòng chung', mapId: 'lab', private: false, botsEnabled: true, botCount: 'auto', permanent: true });
+    this.addRoom({ id: PUBLIC_ROOM_ID, name: 'Phòng chung', mapId: 'lab', private: false, botsEnabled: true, botCount: 'auto', botLevel: 'normal', permanent: true });
   }
 
   addRoom(o) {
@@ -52,7 +55,7 @@ export class Rooms {
 
   info(room) {
     const humans = room.members.size;
-    return { id: room.id, name: room.name, mapId: room.mapId, humans, bots: room.bots.size, private: room.private, botsEnabled: room.botsEnabled, botCount: room.botCount, full: humans >= C.ROOM_SIZE };
+    return { id: room.id, name: room.name, mapId: room.mapId, humans, bots: room.bots.size, private: room.private, botsEnabled: room.botsEnabled, botCount: room.botCount, botLevel: room.botLevel, full: humans >= C.ROOM_SIZE };
   }
 
   list() { return [...this.rooms.values()].map((r) => this.info(r)); }
@@ -68,13 +71,15 @@ export class Rooms {
     if (priv && (typeof b.password !== 'string' || b.password.length < 4 || b.password.length > 32)) return { error: 'invalid_password', message: 'Mật khẩu 4–32 ký tự' };
     const botCount = b.botCount === undefined ? 'auto' : b.botCount; // không gửi = Tự động; null hay giá trị lạ đều bị từ chối
     if (!validBotCount(botCount)) return BAD_BOT_COUNT;
+    const botLevel = b.botLevel === undefined ? 'normal' : b.botLevel;
+    if (!validBotLevel(botLevel)) return BAD_BOT_LEVEL;
     if (this.rooms.size >= C.MAX_ROOMS) return { error: 'too_many_rooms', message: `Server đã đủ ${C.MAX_ROOMS} phòng` };
     if ([...this.rooms.values()].filter((r) => r.createdByIp === ip).length >= C.ROOMS_PER_IP) return { error: 'ip_room_limit', message: `Mỗi máy chỉ tạo tối đa ${C.ROOMS_PER_IP} phòng` };
     const passHash = priv ? await hashPassword(b.password) : null;
     if (this.rooms.size >= C.MAX_ROOMS) return { error: 'too_many_rooms', message: `Server đã đủ ${C.MAX_ROOMS} phòng` };
     let id;
     do id = crypto.randomBytes(4).toString('hex'); while (this.rooms.has(id));
-    this.addRoom({ id, name, mapId: b.mapId, private: priv, passHash, botsEnabled: b.bots !== false, botCount, permanent: false, createdByIp: ip });
+    this.addRoom({ id, name, mapId: b.mapId, private: priv, passHash, botsEnabled: b.bots !== false, botCount, botLevel, permanent: false, createdByIp: ip });
     return { roomId: id };
   }
 
@@ -155,7 +160,7 @@ export class Rooms {
     const name = '[BOT] ' + (free.length ? free[Math.floor(this.rng() * free.length)] : 'Bot' + id);
     // bot chọn mẫu nhân vật + màu áo ngẫu nhiên
     room.game.addPlayer({ id, name, bot: true, character: CHARACTERS[Math.floor(this.rng() * CHARACTERS.length)].id, color: SHIRT_COLORS[Math.floor(this.rng() * SHIRT_COLORS.length)] });
-    room.bots.set(id, new Bot(room.game, id));
+    room.bots.set(id, new Bot(room.game, id, () => room.botLevel)); // một não bot, đọc cấp độ hiện tại của phòng
   }
 
   removeBot(room, id) {
@@ -174,9 +179,11 @@ export class Rooms {
     if (room.permanent) return { error: 'not_allowed' };
     if (room.ownerId !== playerId) return { error: 'not_owner' };
     if (s.botCount !== undefined && !validBotCount(s.botCount)) return BAD_BOT_COUNT;
+    if (s.botLevel !== undefined && !validBotLevel(s.botLevel)) return BAD_BOT_LEVEL;
     if (s.botsEnabled !== undefined) room.botsEnabled = !!s.botsEnabled;
     if (s.botCount !== undefined) room.botCount = s.botCount;
-    room.game.events.push({ type: 'bots', enabled: room.botsEnabled, botCount: room.botCount });
+    if (s.botLevel !== undefined) room.botLevel = s.botLevel;
+    room.game.events.push({ type: 'bots', enabled: room.botsEnabled, botCount: room.botCount, ...(s.botLevel !== undefined && { botLevel: room.botLevel }) }); // cấp độ: chỉ gửi khi đổi (client đọc cấp hiện tại ở state.room)
     this.balance(room);
     return { ok: true };
   }

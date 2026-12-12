@@ -3,7 +3,7 @@ import { WEAPONS } from '/shared/weapons.js';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const ICON = { knife: '🔪' }; // biểu tượng món cận chiến
-const tag = (name, bot) => (bot ? '🤖 ' : '') + esc(name ?? '?');
+const tag = (name, bot, stars = 0) => (bot ? '🤖 ' : '') + esc(name ?? '?') + (bot && stars ? ` <span class="stars">${'★'.repeat(stars)}</span>` : '');
 
 export function createHud() {
   let lastHp = 100, feed = [];
@@ -50,11 +50,12 @@ export function createHud() {
       feed = feed.filter((f) => f.until > now);
       $('#killfeed').innerHTML = feed.map((f) => `<div class="${f.me ? 'me' : ''}">${f.html}</div>`).join('');
     },
-    score(players, myId, show) {
+    // stars: ký hiệu cấp độ bot của phòng (v5: ★ Dễ, ★★ Thường, ★★★ Khó)
+    score(players, myId, show, stars = 0) {
       $('#score').hidden = !show;
       if (!show) return;
       const rows = [...players].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
-      $('#score-rows').innerHTML = rows.map((p) => `<tr class="${p.id === myId ? 'me' : ''}"><td>${tag(p.name, p.bot)}</td><td>${p.kills}</td><td>${p.deaths}</td></tr>`).join('');
+      $('#score-rows').innerHTML = rows.map((p) => `<tr class="${p.id === myId ? 'me' : ''}"><td>${tag(p.name, p.bot, stars)}</td><td>${p.kills}</td><td>${p.deaths}</td></tr>`).join('');
     },
     get feed() { return feed.map((f) => f.html.replace(/<[^>]+>/g, '')); },
   };
