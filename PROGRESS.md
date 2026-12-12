@@ -239,7 +239,7 @@ Ghi chú Phase 25:
 | V6-2 | ✅ Xong | 2026-12-13 | 201/201 | Chrome DevTools MCP: D/P/A PASS (3 bước) | D 120, P 108, A 97 (CPU ×4) |
 | V6-3 | ✅ Xong | 2026-12-13 | 203/203 | Chrome DevTools MCP: D/P/A/T PASS (4 bước) | D 120, P 120, A ~46 (v5.0 cùng phiên ~34), T 120 |
 | V6-4 | ✅ Nghiệm thu — người dùng: "v6 hoàn tất" | 2026-12-13 | 203/203 | Tải 8 phòng × 10 nhân vật, bot Khó luôn cầm súng xuyên, 60 giây: 5396 phát (706 xuyên), tick TB ~3,0 ms, lâu nhất 8,04 ms < 15 ms | link `http://192.168.1.2:3000` |
-| V6-5 | ⛔ Chờ người dùng đồng ý gộp / push / deploy | 2026-12-13 | 203/203 | — | — |
+| V6-5 | ✅ Đã deploy v6.0 lên Azure (GitHub Actions) | 2026-12-13 | 203/203 (máy + Linux Actions) | Chrome DevTools MCP trên https://last-stand-7k3q.azurewebsites.net: D PASS (vào phòng, HUD 🏃); bắn xuyên / tốc độ chỉ kiểm ở máy dev | D 120 |
 
 Câu hỏi mục 5 plan v6: người dùng chưa ghi câu trả lời → dùng mặc định Q1–Q9.
 
@@ -256,6 +256,7 @@ Ghi chú V6-2:
 Ghi chú V6-3:
 - Vệt đạn xuyên tới điểm cuối thật (người bắn cũng thấy), tia lửa 2 mặt; `⇉` ở tên súng / gợi ý nhặt / bảng tin; `🏃 NN%` cạnh tên vũ khí; máu hiện làm tròn lên.
 - Cân bằng: hạ gục xuyên 0/98 (0%); Bắn tỉa vs Súng trường 21,4% (trước v6 21,8%); Tiểu liên vs Bắn tỉa 15 m 51,0% (trước v6 49,4%). Không chỉnh hệ số.
+- V6-5: Actions trước đây không lấy tag (checkout 1 commit) nên mã phiên bản là mã commit; thêm `fetch-depth: 0`, dời tag `v6.0` sang commit sửa (người dùng đồng ý).
 - So FPS với v5.0: worktree `../LAST STAND v5` (tag `v5.0`, `npm ci` riêng), chạy cổng 3001.
 
 ## v1
