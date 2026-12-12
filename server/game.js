@@ -89,6 +89,7 @@ export class Game {
         p.credits--;
         p.yaw = inp.yaw; p.pitch = inp.pitch; p.alt = inp.alt; p.crouch = inp.crouch;
         if (inp.pick) p.pickReq = true;
+        inp.weapon = p.weapon; // v6: tốc độ theo vũ khí server đang giữ, không tin client
         stepBody(this.map, p.body, inp, dt);
         p.ackSeq = inp.seq;
         if (inp.fire) this.fire(p, inp.view);

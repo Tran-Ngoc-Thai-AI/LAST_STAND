@@ -12,3 +12,12 @@ export function pickMode(it, p) {
   if (p.weapon === it.type) return p.ammo < maxAmmo(it.type) ? 'auto' : null;
   return 'swap';
 }
+
+// v6: vũ khí cầm sau phần nhặt đồ của 1 input (client đoán trước tốc độ đi đúng tick server đổi súng). pick = đang bấm Nhặt.
+export function weaponAfterPick(items, body, p, pick) {
+  for (const it of items) {
+    const m = isGun(it.type) && inPickRange(it, body) ? pickMode(it, p) : null;
+    if (m === 'auto' || (m === 'swap' && pick)) return it.type;
+  }
+  return p.weapon;
+}

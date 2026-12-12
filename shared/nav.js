@@ -2,8 +2,11 @@
 // cạnh nối chỉ có khi đi bộ thật bằng stepBody tới được → bot đi theo đúng vật lý của người.
 import { C } from './constants.js';
 import { collides, solids, newBody, stepBody } from './physics.js';
+import { WEAPONS } from './weapons.js';
 
 const GRID = 2, R = C.PLAYER_RADIUS;
+// v6: cạnh chỉ có khi đi được bằng vũ khí CHẬM NHẤT (bắn tỉa) → bot cầm gì cũng đi được mọi cạnh.
+const SLOWEST = Object.values(WEAPONS).reduce((a, w) => (w.speedMult < a.speedMult ? w : a)).id;
 const cache = new WeakMap();
 
 const supported = (map, x, y, z) => y === 0 || collides(map, x, y - 0.05, z);
@@ -23,7 +26,7 @@ function walkable(map, a, b, jump = false) {
   const body = Object.assign(newBody(a), { onGround: true });
   const dt = 1 / C.TICK_RATE, max = Math.ceil((dist / C.RUN_SPEED) * C.TICK_RATE) * 2 + 20;
   for (let i = 0; i < max; i++) {
-    stepBody(map, body, { move: [0, 1], yaw: yawTo(body, b), jump: jump && i === 0 }, dt);
+    stepBody(map, body, { move: [0, 1], yaw: yawTo(body, b), jump: jump && i === 0, weapon: SLOWEST }, dt);
     if (body.y < Math.min(a.y, b.y) - 0.6) return false; // rơi xuống thấp hơn đích
     if (body.onGround && Math.hypot(b.x - body.x, b.z - body.z) < 0.3 && Math.abs(body.y - b.y) < 0.35) return true;
   }

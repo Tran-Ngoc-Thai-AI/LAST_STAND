@@ -236,6 +236,7 @@ Ghi chú Phase 25:
 | Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
 |---|---|---|---|---|---|
 | V6-1 | ✅ Xong | 2026-12-13 | 193/193 | Chrome DevTools MCP: D PASS (3 bước) | D 120 |
+| V6-2 | ✅ Xong | 2026-12-13 | 201/201 | Chrome DevTools MCP: D/P/A PASS (3 bước) | D 120, P 108, A 97 (CPU ×4) |
 
 Câu hỏi mục 5 plan v6: người dùng chưa ghi câu trả lời → dùng mặc định Q1–Q9.
 
@@ -243,6 +244,11 @@ Ghi chú V6-1:
 - Bước 0: ponytail full, codebase memory MCP index 1398 node, Chrome DevTools MCP chạy được.
 - Luật xuyên nằm trong `Game.trace()` (hàm tia đạn duy nhất). `rayBox(..., exit)` cho điểm ra khỏi hộp. Không test cũ nào đỏ.
 - Máu có thể lẻ (Bắn tỉa bán tự động xuyên: 55 × 0.5 = 27,5); hiển thị xử lý ở V6-3.
+
+Ghi chú V6-2:
+- `stepBody()` là chỗ duy nhất tính tốc độ (× `speedMult`, × 0.6 khi zoom). Server truyền vũ khí nó đang giữ; client đoán trước cả việc nhặt súng (`weaponAfterPick` trong `shared/items.js`) để không giật khi khớp lại.
+- Mạng đường đi kiểm bằng bắn tỉa: không mất cạnh nào.
+- Test cũ "bot không kẹt" đỏ: hai bot cầm dao húc nhau qua cầu thang (lỗi có sẵn của bot, lộ ra khi tốc độ đổi). Sửa `server/bot.js`: cầm dao chỉ lao thẳng khi đường thẳng thông ở tầm gối. Seed 1–24 đều không kẹt. Không sửa test.
 
 ## v1
 

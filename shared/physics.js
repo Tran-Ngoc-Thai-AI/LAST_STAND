@@ -1,5 +1,6 @@
 // Vật lý người chơi: trọng lực, va chạm hộp AABB, trượt dọc tường, leo bậc. Dùng chung server + client.
 import { C } from './constants.js';
+import { WEAPONS, ZOOM_SPEED_MULT } from './weapons.js';
 
 const EPS = 1e-4;
 const R = C.PLAYER_RADIUS, H = C.PLAYER_HEIGHT;
@@ -79,10 +80,12 @@ function stepPosture(map, body, wantCrouch, dt) {
   if (h <= body.h || !collides(map, body.x, body.y, body.z, h)) body.h = h;
 }
 
-// Một bước mô phỏng. input = { move:[x,z], yaw, jump, crouch }.
+// Một bước mô phỏng. input = { move:[x,z], yaw, jump, crouch, weapon, alt }.
+// v6: chỗ DUY NHẤT tính tốc độ đi: × speedMult của vũ khí đang cầm, × ZOOM_SPEED_MULT khi zoom. Không có weapon → hệ số 1.
 export function stepBody(map, body, input, dt) {
   stepPosture(map, body, input.crouch, dt);
-  const [vx, vz] = wishVelocity(input.move || [0, 0], Number(input.yaw) || 0, body.crouch ? C.CROUCH_SPEED : C.RUN_SPEED);
+  const w = WEAPONS[input.weapon], k = (w?.speedMult ?? 1) * (input.alt && w?.zoom ? ZOOM_SPEED_MULT : 1);
+  const [vx, vz] = wishVelocity(input.move || [0, 0], Number(input.yaw) || 0, (body.crouch ? C.CROUCH_SPEED : C.RUN_SPEED) * k);
   // v3: đang ngồi mà nhảy → đứng dậy ngay rồi nhảy, trừ khi trên đầu có trần thấp (đứng thẳng sẽ đụng)
   if (input.jump && body.onGround && (!body.crouch || !collides(map, body.x, body.y, body.z, H))) {
     body.crouch = false; body.h = H; body.vy = C.JUMP_SPEED; body.onGround = false;

@@ -151,8 +151,9 @@ export class Bot {
       this.target = t;
     }
     const t = this.target;
-    // cầm đồ cận chiến mà địch còn xa: không lao thẳng (vướng thùng thấp), cứ đi đường A* tìm súng
-    const far = t && WEAPONS[p.weapon].melee && Math.hypot(t.body.x - b.x, t.body.z - b.z) > 6;
+    // cầm đồ cận chiến mà địch còn xa: không lao thẳng (vướng thùng thấp), cứ đi đường A* tìm súng.
+    // v6: đường thẳng tới địch bị chặn ở tầm gối (vd địch bên kia cầu thang) cũng vậy, kẻo húc mãi vào vật cản.
+    const far = t && WEAPONS[p.weapon].melee && (Math.hypot(t.body.x - b.x, t.body.z - b.z) > 6 || !this.sees({ x: b.x, y: b.y + 0.5 - C.EYE_HEIGHT, z: b.z }, t.body.x, t.body.y + 0.5, t.body.z));
     if (t && !far) {
       const q = t.body, dist = Math.hypot(q.x - b.x, q.z - b.z);
       // sai số ngắm: luôn > 0; bot đang chạy thì cộng thêm

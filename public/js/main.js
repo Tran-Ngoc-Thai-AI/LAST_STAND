@@ -2,7 +2,7 @@
 import { C } from '/shared/constants.js';
 import { stepBody, lookDir, eyeHeight } from '/shared/physics.js';
 import { WEAPONS } from '/shared/weapons.js';
-import { inPickRange, pickMode } from '/shared/items.js';
+import { inPickRange, pickMode, weaponAfterPick } from '/shared/items.js';
 import { createHud } from './hud.js';
 import { createRenderer } from './render.js';
 import { createDesktopInput } from './input-desktop.js';
@@ -33,7 +33,7 @@ let screen = 'lobby';
 let map = null, myId = null, room = null, body = null, prev = null;
 let seq = 0, pending = [], snaps = [], viewTick = null, hitCount = 0, lastState = null, testMove = null, testFireUntil = 0, meState = null, lastOthers = [], localNextFire = 0, flashCount = 0;
 const look = { yaw: 0, pitch: 0, jumpQueued: false, fire: false, score: false, pickQueued: false, alt: false, crouch: false };
-let canPick = null, zoomed = false, stepAcc = 0;
+let canPick = null, zoomed = false, stepAcc = 0, predWeapon = null; // predWeapon: vũ khí client đoán mình đang cầm (v6, tốc độ đi)
 const shotSeen = new Set(), otherSteps = new Map();
 const hud = createHud();
 
@@ -118,7 +118,8 @@ const net = createNet({
     const first = !body;
     body = { x: me.x, y: me.y, z: me.z, vy: me.vy, onGround: me.og, h: me.h, crouch: me.crouch };
     pending = pending.filter((i) => i.seq > m.ackSeq);
-    for (const i of pending) stepBody(map, body, i, DT);
+    predWeapon = me.weapon; // v6: chạy lại bằng vũ khí server đang giữ, kể cả đoán trước việc nhặt súng trong các input chờ
+    for (const i of pending) { i.weapon = predWeapon; stepBody(map, body, i, DT); predWeapon = predictPick(i); }
     if (first || respawned) { prev = { ...body }; look.yaw = me.yaw; look.pitch = 0; }
     for (const e of m.events) if (e.type === 'owner' && e.id === myId) lobby.toast('Bạn là chủ phòng');
   },
@@ -237,6 +238,7 @@ function others(now) {
 }
 
 let fps = 0, frames = 0, fpsT = performance.now(), slow = 0, acc = 0, last = performance.now(), maxGap = 0;
+const predictPick = (inp) => weaponAfterPick(lastState?.items ?? [], body, { weapon: predWeapon, ammo: meState?.ammo ?? 0, hp: meState?.hp }, inp.pick);
 function frame(now) {
   requestAnimationFrame(frame);
   maxGap = Math.max(maxGap, now - last);
@@ -253,9 +255,10 @@ function frame(now) {
   while (acc >= DT) {
     if (!alive) { acc -= DT; continue; }
     prev = { x: body.x, y: body.y, z: body.z, h: body.h };
-    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, crouch: look.crouch, fire: firing, alt: zoomed, pick: look.pickQueued, view: viewTick };
+    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, crouch: look.crouch, fire: firing, alt: zoomed, pick: look.pickQueued, view: viewTick, weapon: predWeapon };
     look.jumpQueued = false; look.pickQueued = false; look.fireTap = false;
     stepBody(map, body, inp, DT);
+    predWeapon = predictPick(inp);
     if (inp.jump && inp.crouch && !body.crouch && settings.crouchMode === 'toggle') look.crouch = false; // nhảy từ tư thế ngồi: tắt NGỒI để không ngồi lại giữa không
     pending.push(inp);
     if (pending.length > 90) pending.shift();
