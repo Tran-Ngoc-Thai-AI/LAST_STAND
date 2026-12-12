@@ -3,6 +3,7 @@ import { WEAPONS } from '/shared/weapons.js';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const ICON = { knife: '🔪' }; // biểu tượng món cận chiến
+const wlabel = (w) => w.name + (w.pierce ? ' ⇉' : ''); // v6: ⇉ = súng bắn xuyên được vật cản mỏng
 const tag = (name, bot, stars = 0) => (bot ? '🤖 ' : '') + esc(name ?? '?') + (bot && stars ? ` <span class="stars">${'★'.repeat(stars)}</span>` : '');
 
 export function createHud() {
@@ -11,9 +12,10 @@ export function createHud() {
   return {
     update(me) {
       if (!me) return;
-      $('#hp').textContent = me.hp;
+      $('#hp').textContent = Math.ceil(me.hp); // v6: sát thương xuyên có thể lẻ (27,5)
       const w = WEAPONS[me.weapon] ?? WEAPONS.knife;
-      $('#wname').textContent = (ICON[w.id] ? ICON[w.id] + ' ' : '') + w.name;
+      $('#wname').textContent = (ICON[w.id] ? ICON[w.id] + ' ' : '') + wlabel(w);
+      $('#wspeed').textContent = `🏃 ${Math.round(w.speedMult * 100)}%`; // v6: tốc độ đi khi cầm vũ khí này
       // đang cầm súng: nhắc hết đạn sẽ về món cận chiến nào
       $('#wmelee').hidden = w.melee || !WEAPONS[me.melee];
       if (!w.melee && WEAPONS[me.melee]) $('#wmelee').textContent = ICON[me.melee] + ' ' + WEAPONS[me.melee].name;
@@ -30,7 +32,7 @@ export function createHud() {
     hitMarker() { pulse($('#hitmark')); },
     // Gợi ý Nhặt (E trên PC, nút NHẶT trên cảm ứng) và nút ZOOM.
     actions(canPick, w, zoomed, device) {
-      const name = canPick ? WEAPONS[canPick.type]?.name ?? '' : '';
+      const name = canPick && WEAPONS[canPick.type] ? wlabel(WEAPONS[canPick.type]) : '';
       $('#btn-pick').hidden = !canPick;
       $('#pick-hint').hidden = !canPick || device !== 'desktop';
       if (canPick) $('#pick-hint').textContent = `E: Nhặt ${name}`;
@@ -40,7 +42,7 @@ export function createHud() {
     },
     kill(e, myId) {
       const w = WEAPONS[e.weapon]?.name ?? '';
-      const text = e.killer === e.victim || e.killer == null ? `${tag(e.victimName, e.victimBot)} tự hạ mình` : `${tag(e.killerName, e.killerBot)} <span style="color:#ff9b1a">[${esc(w)}${e.head ? ' · đầu' : ''}]</span> ${tag(e.victimName, e.victimBot)}`;
+      const text = e.killer === e.victim || e.killer == null ? `${tag(e.victimName, e.victimBot)} tự hạ mình` : `${tag(e.killerName, e.killerBot)} <span style="color:#ff9b1a">[${esc(w)}${e.pierced ? ' ⇉' : ''}${e.head ? ' · đầu' : ''}]</span> ${tag(e.victimName, e.victimBot)}`;
       feed.push({ html: text, me: e.killer === myId || e.victim === myId, until: performance.now() + 5000 });
       feed = feed.slice(-5);
       this.renderFeed();

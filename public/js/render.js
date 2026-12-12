@@ -1,6 +1,7 @@
 // Vẽ 3D bằng three.js. Không chứa logic game.
 import * as THREE from '/vendor/three.module.js';
 import { C } from '/shared/constants.js';
+import { rayWorld } from '/shared/physics.js';
 import { WEAPONS } from '/shared/weapons.js';
 import { makeCharacter, animate, oneShot } from './characters3d.js';
 import { weaponModel, WEAPON_LEN } from './weapons3d.js';
@@ -223,12 +224,13 @@ export function createRenderer(canvas, { low }) {
   scene.add(fxMesh);
   const FX_LOOK = { shell: [0xd4a017, 0.012, 0.012, 0.03], smoke: [0x9a9a9a, 0.03, 0.03, 0.03], spark: [0xffd27a, 0.015, 0.015, 0.015] };
   const fxColor = new THREE.Color();
-  let mapBoxes = [];
+  let mapBoxes = [], curMap = null, pierceFx = 0, lastPierce = null, tracerMs = 60; // tracerMs: test kéo dài để chụp ảnh
+  const sparks = (x, y, z, n) => { for (let i = 0; i < n; i++) pool.spawn({ kind: 'spark', x, y, z, vx: (Math.random() - 0.5) * 4, vy: Math.random() * 3, vz: (Math.random() - 0.5) * 4 }); };
 
   function setMap(map) {
     if (level) { scene.remove(level); level.traverse((o) => o.geometry?.dispose()); }
     fx.clear(); decals.length = 0; tracers.length = 0; itemGroup.clear(); pool.items.length = 0;
-    mapBoxes = map.boxes;
+    mapBoxes = map.boxes; curMap = map;
     level = new THREE.Group();
     const sx = map.bounds.maxX - map.bounds.minX + 2, sz = map.bounds.maxZ - map.bounds.minZ + 2;
     const groundGeo = new THREE.PlaneGeometry(sx, sz);
@@ -401,12 +403,12 @@ export function createRenderer(canvas, { low }) {
 
   function shot(e, mine) {
     oneShot(avatars.get(e.id)?.userData.ch, WEAPONS[e.weapon]?.melee ? 'melee' : 'shoot');
-    if (!mine) { // vệt đạn của người khác
+    if (!mine || e.through) { // vệt đạn của người khác; v6: đạn xuyên thì người bắn cũng thấy vệt tới điểm cuối thật
       const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...e.from).add(new THREE.Vector3(0, -0.2, 0)), new THREE.Vector3(...e.to)]);
       const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffd27a }));
-      l.userData.until = performance.now() + 60;
+      l.userData.until = performance.now() + tracerMs;
       fx.add(l); tracers.push(l);
-      if (!WEAPONS[e.weapon]?.melee) { // khói + vỏ đạn ở người bắn
+      if (!mine && !WEAPONS[e.weapon]?.melee) { // khói + vỏ đạn ở người bắn
         pool.spawn({ kind: 'smoke', x: e.from[0], y: e.from[1] - 0.2, z: e.from[2], vy: 0.2 });
         pool.spawn({ kind: 'shell', x: e.from[0], y: e.from[1] - 0.25, z: e.from[2], vx: Math.random() - 0.5, vy: 1.5, vz: Math.random() - 0.5 });
       }
@@ -418,7 +420,13 @@ export function createRenderer(canvas, { low }) {
       if (decals.length > 40) fx.remove(decals.shift());
       // tia lửa: kim loại (cột, lan can, cầu thang thép) nhiều hơn
       const [x, y, z] = e.to, metalHit = mapBoxes.some((b) => METAL.has(b.type) && Math.abs(x - b.x) <= b.w / 2 + 0.05 && y >= b.y - 0.05 && y <= b.y + b.h + 0.05 && Math.abs(z - b.z) <= b.d / 2 + 0.05);
-      for (let i = 0; i < (metalHit ? 6 : 2); i++) pool.spawn({ kind: 'spark', x, y, z, vx: (Math.random() - 0.5) * 4, vy: Math.random() * 3, vz: (Math.random() - 0.5) * 4 });
+      sparks(x, y, z, metalHit ? 6 : 2);
+    }
+    if (e.through) { // v6: tia lửa ở cả hai mặt vật cản đạn đã xuyên (điểm vào: vật cản đầu tiên trên đường đạn)
+      const d = e.to.map((v, i) => v - e.from[i]), len = Math.hypot(...d), u = d.map((v) => v / len);
+      const tIn = rayWorld(curMap, e.from, u, len), pin = e.from.map((v, i) => v + u[i] * tIn);
+      sparks(...pin, 4); sparks(...e.through, 4);
+      pierceFx++; lastPierce = { in: pin.map((v) => +v.toFixed(2)), out: e.through };
     }
   }
 
@@ -482,7 +490,8 @@ export function createRenderer(canvas, { low }) {
     bob(amount, dt) { bobAmt += (amount - bobAmt) * Math.min(1, dt * 10); bobPhase += dt * 11 * bobAmt; },
     get flashing() { return flash.visible; },
     // hạt hiệu ứng đang sống theo loại + model súng đang cầm (cho test)
-    get fxInfo() { const n = { shell: 0, smoke: 0, spark: 0 }; for (const o of pool.items) n[o.kind]++; return { ...n, total: pool.items.length, max: pool.max, thrown: thrown.length, viewModel: !!vm[weaponShown]?.children[0]?.children.length }; },
+    setTracerMs(ms) { tracerMs = ms; },
+    get fxInfo() { const n = { shell: 0, smoke: 0, spark: 0 }; for (const o of pool.items) n[o.kind]++; return { ...n, total: pool.items.length, max: pool.max, thrown: thrown.length, tracers: tracers.length, pierce: pierceFx, lastPierce, viewModel: !!vm[weaponShown]?.children[0]?.children.length }; },
     get pixelRatio() { return pixelRatio; },
     // màn hình chẩn đoán ?debug=1: WebGL, GPU (nếu trình duyệt cho đọc), giới hạn texture, số lệnh vẽ
     get glInfo() {

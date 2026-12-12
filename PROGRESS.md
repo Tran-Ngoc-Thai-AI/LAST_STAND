@@ -237,6 +237,7 @@ Ghi chú Phase 25:
 |---|---|---|---|---|---|
 | V6-1 | ✅ Xong | 2026-12-13 | 193/193 | Chrome DevTools MCP: D PASS (3 bước) | D 120 |
 | V6-2 | ✅ Xong | 2026-12-13 | 201/201 | Chrome DevTools MCP: D/P/A PASS (3 bước) | D 120, P 108, A 97 (CPU ×4) |
+| V6-3 | ✅ Xong | 2026-12-13 | 203/203 | Chrome DevTools MCP: D/P/A/T PASS (4 bước) | D 120, P 120, A ~46 (v5.0 cùng phiên ~34), T 120 |
 
 Câu hỏi mục 5 plan v6: người dùng chưa ghi câu trả lời → dùng mặc định Q1–Q9.
 
@@ -249,6 +250,11 @@ Ghi chú V6-2:
 - `stepBody()` là chỗ duy nhất tính tốc độ (× `speedMult`, × 0.6 khi zoom). Server truyền vũ khí nó đang giữ; client đoán trước cả việc nhặt súng (`weaponAfterPick` trong `shared/items.js`) để không giật khi khớp lại.
 - Mạng đường đi kiểm bằng bắn tỉa: không mất cạnh nào.
 - Test cũ "bot không kẹt" đỏ: hai bot cầm dao húc nhau qua cầu thang (lỗi có sẵn của bot, lộ ra khi tốc độ đổi). Sửa `server/bot.js`: cầm dao chỉ lao thẳng khi đường thẳng thông ở tầm gối. Seed 1–24 đều không kẹt. Không sửa test.
+
+Ghi chú V6-3:
+- Vệt đạn xuyên tới điểm cuối thật (người bắn cũng thấy), tia lửa 2 mặt; `⇉` ở tên súng / gợi ý nhặt / bảng tin; `🏃 NN%` cạnh tên vũ khí; máu hiện làm tròn lên.
+- Cân bằng: hạ gục xuyên 0/98 (0%); Bắn tỉa vs Súng trường 21,4% (trước v6 21,8%); Tiểu liên vs Bắn tỉa 15 m 51,0% (trước v6 49,4%). Không chỉnh hệ số.
+- So FPS với v5.0: worktree `../LAST STAND v5` (tag `v5.0`, `npm ci` riêng), chạy cổng 3001.
 
 ## v1
 

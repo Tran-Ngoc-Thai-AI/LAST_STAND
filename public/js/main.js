@@ -334,7 +334,7 @@ if (TEST) {
     get items() { return lastState?.items ?? []; },
     get killfeed() { return hud.feed; },
     get flashes() { return flashCount; },
-    get hud() { return { hp: $('#hp').textContent, ammo: $('#ammo').textContent, weapon: $('#wname').textContent, death: $('#death').hidden ? null : $('#death').textContent.trim(), score: !$('#score').hidden }; },
+    get hud() { return { hp: $('#hp').textContent, ammo: $('#ammo').textContent, weapon: $('#wname').textContent, speed: $('#wspeed').textContent, death: $('#death').hidden ? null : $('#death').textContent.trim(), score: !$('#score').hidden }; },
     get yaw() { return look.yaw; },
     get pitch() { return look.pitch; },
     get onGround() { return body?.onGround ?? false; },
@@ -369,5 +369,6 @@ if (TEST) {
     crouch(on = true) { look.crouch = on; }, // đặt thẳng tư thế muốn (bỏ qua chế độ Giữ / Bấm)
     teleport(x, y, z) { net.send({ t: 'teleport', x, y, z }); }, // server chỉ chấp nhận khi chạy TEST_MODE=1
     models(on = true) { renderer.setModels(on ? assets : new Map()); }, // so FPS có / không có model ở cùng chỗ
+    tracerMs(ms = 60) { renderer.setTracerMs(ms); }, // v6: giữ vệt đạn lâu hơn để chụp ảnh
   };
 }
