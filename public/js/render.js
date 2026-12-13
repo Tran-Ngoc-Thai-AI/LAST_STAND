@@ -128,12 +128,12 @@ const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4(), bodySphere 
 
 export function createRenderer(canvas, { low }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
-  let pixelRatio = Math.min(devicePixelRatio, low ? 1 : 2), baseFov = 75, quality = 'auto', decorOn = true, modelTier = startTier('auto', low);
+  let pixelRatio = Math.min(devicePixelRatio, low ? 1 : 2), baseFov = 60, quality = 'auto', decorOn = true, modelTier = startTier('auto', low);
   renderer.setPixelRatio(pixelRatio);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1b1f25);
   scene.fog = new THREE.Fog(0x1b1f25, 15, low ? 55 : 100);
-  const camera = new THREE.PerspectiveCamera(75, 1, 0.05, low ? 60 : 110);
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.05, low ? 60 : 110);
   camera.rotation.order = 'YXZ';
   scene.add(new THREE.HemisphereLight(0xc8d8ff, 0x3a3020, 1.1), new THREE.AmbientLight(0xffffff, 0.8));
   const sun = new THREE.DirectionalLight(0xffe2b0, 1.4);
@@ -148,8 +148,9 @@ export function createRenderer(canvas, { low }) {
 
   // Vũ khí góc nhìn thứ nhất + chớp lửa nòng
   const view = new THREE.Group();
-  const VIEW_Y = -0.21; // v7: nâng súng 5 cm (v6: -0.26) để báng súng và tay cầm lọt vào khung hình
-  view.position.set(0.28, VIEW_Y, -0.5);
+  const VIEW_X = 0.2, VIEW_Y = -0.2, VIEW_Z = -0.3; // v7: không vẽ tay, súng kéo gần camera hơn (v6: 0.28, −0.26, −0.5)
+  view.position.set(VIEW_X, VIEW_Y, VIEW_Z);
+  let bigX = 0, bigY = 0; // v7: súng to (trừ súng lục / ổ quay / dao) hạ thấp và dạt phải để thấy map nhiều hơn
   camera.add(view);
   const metal = new THREE.MeshLambertMaterial({ color: 0x3a3f47 }), orange = new THREE.MeshLambertMaterial({ color: 0xb5651d }), wood = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
   // Súng góc nhìn thứ nhất dựng từ hộp: nòng dài l, báng/tay cầm.
@@ -208,7 +209,7 @@ export function createRenderer(canvas, { low }) {
     for (const m of [fore, cuff]) { m.position.set(...wrist); m.quaternion.copy(q); }
     fore.scale.y = 0.85;
     g.add(new THREE.Mesh(geo, glove), fore, cuff);
-    view.add(g);
+    // v7: không gắn vào view (người chơi chọn bỏ tay, chỉ kéo súng gần); giữ nhóm để HAND_POSE / handInfo vẫn chạy
     return g;
   }
   const rightHand = arm(gripGeo, [0.03, -0.035, 0.045], [0.65, -0.45, 0.6]), leftHand = arm(supportGeo, [-0.01, -0.065, 0.04], [-0.55, -0.8, 0.3]);
@@ -486,6 +487,7 @@ export function createRenderer(canvas, { low }) {
       for (const [k, g] of Object.entries(vm)) g.visible = k === id;
       weaponShown = id; drawAt = performance.now(); // rút vũ khí
       flash.position.z = 0.12 - (vm[id]?.userData.len ?? 0.3);
+      const big = (vm[id]?.userData.len ?? 0) > 0.3; bigX = big ? 0.04 : 0; bigY = big ? -0.11 : 0;
       const pose = HAND_POSE[id] ?? HAND_POSE.pistol;
       rightHand.position.set(...pose.right);
       rightHand.rotation.set(...(pose.rot ?? [0, 0, 0]));
@@ -494,7 +496,6 @@ export function createRenderer(canvas, { low }) {
     },
     setHands(color) { sleeve.color.set(color); cuffMat.color.set(color).multiplyScalar(0.6); }, // ống tay theo màu áo đã chọn, cổ tay áo đậm hơn
     zoom(on) { const f = on ? 25 : baseFov; view.visible = !on; if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } },
-    setFov(f) { baseFov = f; },
     // Chất lượng: low/medium/high đặt cố định độ phân giải và tầm nhìn; auto = tự hạ khi FPS thấp (main.js).
     setQuality(q) {
       quality = q; modelTier = startTier(q, low);
@@ -563,11 +564,11 @@ export function createRenderer(canvas, { low }) {
       const stab = now < stabUntil ? Math.sin(((stabUntil - now) / 200) * Math.PI) : 0; // đâm dao: đẩy thẳng ra trước
       const breath = Math.sin(now / 900) * 0.004 * (1 - bobAmt); // thở nhẹ khi đứng yên
       view.rotation.x = (now < swingUntil ? -0.8 * Math.sin(((swingUntil - now) / 200) * Math.PI) : 0) + rk * 0.12 - draw * 0.7;
-      view.position.set(0.28 + Math.cos(bobPhase) * 0.012 * bobAmt, VIEW_Y - lowAmt * 0.05 + Math.abs(Math.sin(bobPhase)) * 0.018 * bobAmt + breath - draw * 0.25, -0.5 + rk * 0.05 - stab * 0.18);
+      view.position.set(VIEW_X + bigX + Math.cos(bobPhase) * 0.012 * bobAmt, VIEW_Y + bigY - lowAmt * 0.05 + Math.abs(Math.sin(bobPhase)) * 0.018 * bobAmt + breath - draw * 0.25, VIEW_Z + rk * 0.05 - stab * 0.18);
       for (let i = thrown.length - 1; i >= 0; i--) {
         const g = thrown[i], k = (now - g.userData.t0) / 500;
         if (k >= 1) { camera.remove(g); thrown.splice(i, 1); continue; }
-        g.position.set(0.28 + k * 0.25, VIEW_Y - k * k * 0.9, -0.5 - k * 0.2);
+        g.position.set(VIEW_X + k * 0.25, VIEW_Y - k * k * 0.9, VIEW_Z - k * 0.2);
         g.rotation.set(-k * 2.5, k * 1.2, -k * 2);
       }
       // hạt hiệu ứng

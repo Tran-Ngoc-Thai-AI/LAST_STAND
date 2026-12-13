@@ -266,6 +266,8 @@ Ghi chú V6-3:
 | V7-1 | ✅ Xong | 2026-12-13 | 213/214 (đỏ: `phase7-load` hẹn giờ Windows, code v6 cũng đỏ y vậy) | Chrome DevTools MCP: P/D/T PASS (4 bước) | P 116, D 120, T 120 |
 | V7-2 | ✅ Xong | 2026-12-13 | 215/216 (đỏ: `phase7-load` như V7-1) | Chrome DevTools MCP: D/P/T/A PASS (5 bước), so cùng phiên với v6.0 | D 120, P 120, T 120, A 119–120 (v6.0: 120/120/120/117–120) |
 | V7-3 | ✅ Xong | 2026-12-13 | 221/222 (đỏ: `phase7-load` như V7-1) | Chrome DevTools MCP: D/P/T/A PASS (4 bước), 1 vòng sửa (FPS A) | D 120, P 120, T 120, A 118.5 / 116.7 (V7-2 cùng phiên: 115.2 / 96.3) |
+| V7-2b | ✅ Xong | 2026-12-13 | 221/222 (đỏ: `phase7-load` như V7-1) | Chrome DevTools MCP: D/P/T/A PASS (3 bước) | D 120, P 120, T 120, A 115–120 |
+| V7-4 | ⏸ Chờ nghiệm thu | 2026-12-13 | 221/222 (đỏ: `phase7-load` như V7-1) | Tải 8 phòng × 10 (map mới, `scripts/bench-server.js` 60 s): tick trung bình 3.24 ms, lớn nhất 7.5 ms | Link http://192.168.1.2:3000 |
 
 Câu hỏi mục 5 plan v7: người dùng chưa ghi câu trả lời → dùng mặc định Q1–Q9.
 
@@ -284,6 +286,11 @@ Ghi chú V7-3:
 - 38 súng (thêm 16, dời sniper / marksman từ mái tòa xuống hành lang vì cấm súng mạnh ≤ 8 m quanh chỗ hồi sinh; dời rifle khỏi kho giữa). Bảng khu vực ở `tests/reports/phase-V7-3.md`.
 - Vòng sửa 1: FPS A thấp hơn V7-2 do mỗi súng trên sàn 4–8 lệnh vẽ → gộp mỗi súng thành 1 lưới màu đỉnh (`render.js` `itemModel`). Lệnh vẽ thấp hơn V7-2.
 - Gói trạng thái +21.3% (4421 → 5364 B). Bot nhặt súng 252 → 302.
+
+Ghi chú V7-2b (người dùng không duyệt tay ở lần nghiệm thu V7-4):
+- Bỏ thanh chỉnh góc nhìn, FOV cố định 60 (người dùng chỉ dùng mức thấp nhất). Bước 6.3 của Phase 6 (đổi FOV) không còn áp dụng.
+- Đã thử tay từ model nhân vật và tay PSX (CC0, Drillimpact) nhưng người dùng không duyệt cả hai, nên đã gỡ hết, không thêm file model.
+- Theo yêu cầu người dùng: không vẽ tay; súng kéo sát camera và hạ thấp để chỗ cầm (báng, băng đạn) ra khỏi khung hình. Súng to (dài > 0.3, tức trừ dao / súng lục / ổ quay) hạ thêm và dạt phải để thấy map nhiều hơn. Bảng `HAND_POSE` và `__game.hands` giữ nguyên (test V7-2 vẫn xanh).
 
 ## v1
 

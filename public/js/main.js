@@ -66,7 +66,6 @@ function applySettings() {
   document.documentElement.style.setProperty('--btn', settings.btn);
   touchLayout?.();
   audio.setVolume(settings.volume);
-  renderer.setFov(settings.fov);
   renderer.setQuality(settings.quality);
 }
 applySettings();
@@ -187,7 +186,7 @@ function openMenu() {
 }
 function closeMenu() { $('#menu').hidden = true; updateHint(); }
 // Cài đặt trong menu: đổi là áp dụng và lưu ngay.
-const SET_INPUTS = { sens: '#s-sens', touchSens: '#s-touch', btn: '#s-btn', volume: '#s-vol', fov: '#s-fov', quality: '#s-quality', aimAssist: '#s-aim', crouchMode: '#s-crouch' };
+const SET_INPUTS = { sens: '#s-sens', touchSens: '#s-touch', btn: '#s-btn', volume: '#s-vol', quality: '#s-quality', aimAssist: '#s-aim', crouchMode: '#s-crouch' };
 function showSettings() {
   for (const [k, sel] of Object.entries(SET_INPUTS)) { const el = $(sel); if (el.type === 'checkbox') el.checked = settings[k]; else el.value = settings[k]; }
   for (const el of document.querySelectorAll('#menu output[for]')) el.value = $('#' + el.htmlFor).value;
