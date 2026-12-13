@@ -386,6 +386,32 @@ export function createRenderer(canvas, { low }) {
     }
   }
 
+  // v7: ~38 súng trên sàn → gộp mỗi model thành 1 mesh, màu vật liệu chuyển thành màu đỉnh (Lambert chỉ có màu) → 1 draw call / súng
+  const flatItems = new Map(), flatMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  function itemModel(type) {
+    const src = weaponModel(models, type, 'world');
+    if (!src) return null;
+    if (flatItems.get(type)?.models !== models) {
+      src.updateMatrixWorld(true);
+      const geos = [];
+      src.traverse((o) => {
+        if (!o.isMesh) return;
+        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+        g.morphAttributes = {};
+        if (!g.attributes.normal) g.computeVertexNormals();
+        g.applyMatrix4(o.matrixWorld); // gốc template là Group không biến đổi
+        const c = o.material.color ?? new THREE.Color(0x888888), n = g.attributes.position.count, col = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        geos.push(g);
+      });
+      const g = geos.length && mergeGeometries(geos);
+      flatItems.set(type, { models, obj: g ? new THREE.Mesh(g, flatMat) : null });
+    }
+    return flatItems.get(type).obj?.clone() ?? src;
+  }
+
   function setItems(list) {
     const want = new Set(list.map((i) => i.id));
     for (const m of [...itemGroup.children]) if (!want.has(m.userData.id)) itemGroup.remove(m);
@@ -393,7 +419,7 @@ export function createRenderer(canvas, { low }) {
     for (const it of list) {
       if (have.has(it.id)) continue;
       const pack = it.type === 'health';
-      const model = weaponModel(models, it.type, 'world');
+      const model = pack ? weaponModel(models, it.type, 'world') : itemModel(it.type); // hộp máu: chữ thập nằm sát mặt hộp, gộp sẽ mất → giữ model gốc
       if (model) { // súng / hộp máu trên đất: model nhỏ xoay chậm + quầng sáng nhẹ
         const g = new THREE.Group(), glow = new THREE.Sprite(glowMat);
         model.scale.setScalar(pack ? 1 : 1.3); glow.scale.setScalar(0.7); glow.userData.glow = true;

@@ -265,6 +265,7 @@ Ghi chú V6-3:
 |---|---|---|---|---|---|
 | V7-1 | ✅ Xong | 2026-12-13 | 213/214 (đỏ: `phase7-load` hẹn giờ Windows, code v6 cũng đỏ y vậy) | Chrome DevTools MCP: P/D/T PASS (4 bước) | P 116, D 120, T 120 |
 | V7-2 | ✅ Xong | 2026-12-13 | 215/216 (đỏ: `phase7-load` như V7-1) | Chrome DevTools MCP: D/P/T/A PASS (5 bước), so cùng phiên với v6.0 | D 120, P 120, T 120, A 119–120 (v6.0: 120/120/120/117–120) |
+| V7-3 | ✅ Xong | 2026-12-13 | 221/222 (đỏ: `phase7-load` như V7-1) | Chrome DevTools MCP: D/P/T/A PASS (4 bước), 1 vòng sửa (FPS A) | D 120, P 120, T 120, A 118.5 / 116.7 (V7-2 cùng phiên: 115.2 / 96.3) |
 
 Câu hỏi mục 5 plan v7: người dùng chưa ghi câu trả lời → dùng mặc định Q1–Q9.
 
@@ -278,6 +279,11 @@ Ghi chú V7-2:
 - Bảng vị trí tay ở `public/js/hands.js` (không dùng three.js để test đọc được). Tay: găng gộp 1 lưới + cổ tay áo + cẳng tay thon.
 - Nâng súng góc nhìn thứ nhất 5 cm (`VIEW_Y` −0.26 → −0.21) vì ở v6 báng súng và tay nằm ngoài mép dưới màn hình.
 - Lệnh vẽ tăng +1 … +3. So FPS với v6.0: worktree `../LAST STAND v6` (tag `v6.0`, chép `node_modules`), cổng 3001.
+
+Ghi chú V7-3:
+- 38 súng (thêm 16, dời sniper / marksman từ mái tòa xuống hành lang vì cấm súng mạnh ≤ 8 m quanh chỗ hồi sinh; dời rifle khỏi kho giữa). Bảng khu vực ở `tests/reports/phase-V7-3.md`.
+- Vòng sửa 1: FPS A thấp hơn V7-2 do mỗi súng trên sàn 4–8 lệnh vẽ → gộp mỗi súng thành 1 lưới màu đỉnh (`render.js` `itemModel`). Lệnh vẽ thấp hơn V7-2.
+- Gói trạng thái +21.3% (4421 → 5364 B). Bot nhặt súng 252 → 302.
 
 ## v1
 

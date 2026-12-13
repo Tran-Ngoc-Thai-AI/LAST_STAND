@@ -66,11 +66,13 @@ export default {
   bounds: { minX: -39, maxX: 39, minZ: -39, maxZ: 39 },
   boxes,
   // Điểm đặt đồ (y = mặt sàn chỗ đặt). v3: 22 chỗ đặt súng (v2: 12), mỗi khu có cả súng mạnh lẫn yếu.
-  // Súng bắn tỉa vẫn hiếm: mỗi loại 1 chỗ, trên sàn tầng 2 của 2 tòa nhà.
+  // v7: 38 chỗ. Mỗi chỗ hồi sinh có súng nhẹ trong 8 m đường đi; hành lang vòng ngoài ≥ 2 súng mỗi cạnh, ≥ 1 mỗi góc.
+  // Súng mạnh (bắn tỉa, bắn tỉa bán tự động, AK, súng trường) không trong 8 m quanh chỗ hồi sinh → 2 súng bắn tỉa dời
+  // từ sàn tầng 2 (sát chỗ hồi sinh trên mái) ra hành lang dài phía đông / tây; súng trường giữa kho dời sang (22, -2).
   items: [
     { type: 'pistol', x: 0, y: 0, z: 8 }, { type: 'pistol', x: -35, y: 0, z: 10 }, { type: 'pistol', x: 35, y: 0, z: -10 }, { type: 'pistol', x: 10, y: 0, z: 25 },
-    { type: 'sniper', x: 20, y: 3, z: 21 }, { type: 'marksman', x: -20, y: 3, z: -21 },
-    { type: 'rifle', x: 0, y: 0, z: -3 }, { type: 'rifle', x: -28, y: 0, z: 28 },
+    { type: 'sniper', x: 36, y: 0, z: -20 }, { type: 'marksman', x: -36, y: 0, z: 20 },
+    { type: 'rifle', x: 22, y: 0, z: -2 }, { type: 'rifle', x: -28, y: 0, z: 28 },
     { type: 'ak47', x: 28, y: 0, z: -28 }, { type: 'ak47', x: -12, y: 0, z: -25 },
     { type: 'bullpup', x: 12, y: 0, z: 20 }, { type: 'bullpup', x: -22, y: 3, z: -18 },
     { type: 'smg2', x: 18, y: 0, z: -5 }, { type: 'smg2', x: 18, y: 3, z: 18 },
@@ -78,6 +80,15 @@ export default {
     { type: 'shotgun', x: 0, y: 0, z: -8 }, { type: 'shotgun', x: -10, y: 0, z: 25 },
     { type: 'smg', x: 3, y: 0, z: -8 }, { type: 'smg', x: 25, y: 0, z: 10 }, { type: 'smg', x: -25, y: 0, z: -10 },
     { type: 'revolver', x: 0, y: 0, z: -27 },
+    // v7: hành lang vòng ngoài — 4 góc, 4 cạnh (cạnh nào cũng có súng gần chỗ hồi sinh giữa cạnh)
+    { type: 'smg2', x: -37, y: 0, z: -32 }, { type: 'smg', x: 37, y: 0, z: -32 }, { type: 'smg', x: -37, y: 0, z: 32 }, { type: 'smg2', x: 37, y: 0, z: 32 },
+    { type: 'pistol', x: -4, y: 0, z: -36 }, { type: 'bullpup', x: 14, y: 0, z: -36 },
+    { type: 'revolver', x: 4, y: 0, z: 36 }, { type: 'bullpup', x: -12, y: 0, z: 36 },
+    { type: 'sawedoff', x: 36, y: 0, z: 4 }, { type: 'pistol', x: 36, y: 0, z: 26 },
+    { type: 'smg2', x: -36, y: 0, z: -4 }, { type: 'sawedoff', x: -36, y: 0, z: -26 },
+    // v7: gần chỗ hồi sinh bên trong (giữa kho, (±12, ∓12)) và tầng trệt 2 tòa nhà
+    { type: 'smg', x: 0, y: 0, z: -3 }, { type: 'pistol', x: 9, y: 0, z: -15 }, { type: 'pistol', x: -9, y: 0, z: 15 },
+    { type: 'ak47', x: 20, y: 0, z: 20 },
     { type: 'health', x: -8, y: 0, z: 0 }, { type: 'health', x: 8, y: 0, z: 0 }, { type: 'health', x: -35, y: 0, z: -25 }, { type: 'health', x: 35, y: 0, z: 25 },
   ],
   spawns: [
