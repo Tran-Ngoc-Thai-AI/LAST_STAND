@@ -322,4 +322,6 @@ Báo cáo: `tests/reports/phase-V7-2b.md`. Lần nghiệm thu 2: người dùng 
 
 Kiểm tra tay V7-4 (người dùng): bắn bằng điện thoại dễ trúng hơn ✅; súng có khắp map, hồi sinh có súng gần ✅; tay cầm súng → thay bằng súng sát camera, không tay ✅.
 
-### V7-5 — Deploy: chưa làm, chờ người dùng đồng ý (mục V7-5)
+### V7-5 — Deploy: xong (13/12/2026)
+
+Tag `v7.0` = `86da76e`, GitHub Actions xanh (gồm `npm test` trên Linux), `/health` trả `X-App-Version: v7.0`, vào Phòng chung trên Azure OK, 38 súng + 4 hộp máu. README thêm mục 13 "Quay về v6.0". Báo cáo: `tests/reports/phase-V7-5.md`.
