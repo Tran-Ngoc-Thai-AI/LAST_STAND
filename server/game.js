@@ -61,6 +61,7 @@ export class Game {
     p.lastSeq = seq;
     const move = Array.isArray(msg.move) ? [num(msg.move[0]), num(msg.move[1])] : [0, 0];
     const input = { seq, move, yaw: num(msg.yaw, p.yaw), pitch: Math.max(-C.MAX_PITCH, Math.min(C.MAX_PITCH, num(msg.pitch))), jump: !!msg.jump, crouch: !!msg.crouch, fire: !!msg.fire, alt: !!msg.alt, pick: !!msg.pick,
+      touch: msg.touch === true && !p.bot, // v7: chỉ đúng boolean true; bot không bao giờ được nới
       view: Number.isFinite(msg.view) ? Math.round(msg.view) : null }; // tick người bắn đang nhìn thấy (bù trễ)
     if (p.queue.length >= 8) p.queue.shift();
     p.queue.push(input);
@@ -92,7 +93,7 @@ export class Game {
         inp.weapon = p.weapon; // v6: tốc độ theo vũ khí server đang giữ, không tin client
         stepBody(this.map, p.body, inp, dt);
         p.ackSeq = inp.seq;
-        if (inp.fire) this.fire(p, inp.view);
+        if (inp.fire) this.fire(p, inp.view, inp.touch);
         done++;
       }
       if (done) p.idle = 0;
@@ -146,7 +147,7 @@ export class Game {
   // Bắn tức thì (hitscan) từ mắt theo hướng nhìn; tường chắn thì không trúng; trúng đầu x2.
   // view: tick mà người bắn đang thấy người khác (client vẽ người khác trễ ~100ms + ping). Người khác được
   // tua về vị trí lúc đó, tối đa LAG_COMP_MS trước; cũ hơn thì dùng mốc xa nhất còn nhớ.
-  fire(p, view = null) {
+  fire(p, view = null, touch = false) {
     if (this.time < p.nextFire) return;
     const w = WEAPONS[p.weapon];
     p.nextFire = this.time + w.fireMs;
@@ -161,7 +162,7 @@ export class Game {
         d = [d[0] + (this.rng() - 0.5) * 2 * spread, d[1] + (this.rng() - 0.5) * 2 * spread, d[2] + (this.rng() - 0.5) * 2 * spread];
         const l = Math.hypot(...d); d = d.map((v) => v / l);
       }
-      const hit = this.trace(p, o, d, w.range, past, !!w.pierce);
+      const hit = this.trace(p, o, d, w.range, past, !!w.pierce, touch && !w.melee); // dao không đổi hộp đánh
       const end = o.map((v, i) => r4(v + d[i] * hit.t));
       this.events.push({ type: 'shot', id: p.id, weapon: w.id, from: o.map(r4), to: end, hit: !!hit.target, ...(hit.through != null && { through: o.map((v, i) => r4(v + d[i] * hit.through)) }) });
       if (hit.target) this.damage(hit.target, w.damage * (hit.pierced ? w.pierceMult : 1) * (hit.head ? HEADSHOT_MULT : 1) * (w.backstab && this.behind(hit.target, p) ? w.backstab : 1), p, w.id, hit.head, hit.pierced);
@@ -177,7 +178,9 @@ export class Game {
 
   // MỘT hàm tia đạn cho mọi phát bắn. v6: pierce = súng xuyên được ĐÚNG 1 hộp có cờ pierce; tia đi tiếp tới vật cản
   // thứ hai (hoặc sàn / hết tầm). through = khoảng cách điểm ra khỏi hộp đã xuyên; pierced = người trúng ở sau hộp đó.
-  trace(shooter, o, d, range, past = null, pierce = false) {
+  // v7: touch = người bắn dùng cảm ứng → bán kính ngang hộp thân và đầu × TOUCH_HIT_MULT (chiều cao giữ nguyên).
+  trace(shooter, o, d, range, past = null, pierce = false, touch = false) {
+    const m = touch ? C.TOUCH_HIT_MULT : 1, hr = 0.25 * m, br = R * m;
     const boxes = solids(this.map), ground = d[1] < 0 ? -o[1] / d[1] : Infinity;
     let wall = ground, first = -1;
     for (let i = 0; i < boxes.length; i++) { const h = rayBox(o, d, boxes[i]); if (h < wall) { wall = h; first = i; } }
@@ -196,8 +199,8 @@ export class Game {
       const b = past ? past.pos.get(q.id) : q.body;
       if (!b) continue; // lúc đó chưa sống (mới hồi sinh): người bắn chưa thấy
       const top = b.y + (b.h ?? H); // hộp trúng đạn thấp xuống theo tư thế
-      const th = rayBox(o, d, { minX: b.x - 0.25, maxX: b.x + 0.25, minY: top - HEAD, maxY: top, minZ: b.z - 0.25, maxZ: b.z + 0.25 });
-      const tb = rayBox(o, d, { minX: b.x - R, maxX: b.x + R, minY: b.y, maxY: top - HEAD, minZ: b.z - R, maxZ: b.z + R });
+      const th = rayBox(o, d, { minX: b.x - hr, maxX: b.x + hr, minY: top - HEAD, maxY: top, minZ: b.z - hr, maxZ: b.z + hr });
+      const tb = rayBox(o, d, { minX: b.x - br, maxX: b.x + br, minY: b.y, maxY: top - HEAD, minZ: b.z - br, maxZ: b.z + br });
       const tq = Math.min(th, tb);
       if (tq < t) { t = tq; target = q; head = th <= tb; }
     }

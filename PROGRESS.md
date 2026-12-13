@@ -259,6 +259,20 @@ Ghi chú V6-3:
 - V6-5: Actions trước đây không lấy tag (checkout 1 commit) nên mã phiên bản là mã commit; thêm `fetch-depth: 0`, dời tag `v6.0` sang commit sửa (người dùng đồng ý).
 - So FPS với v5.0: worktree `../LAST STAND v5` (tag `v5.0`, `npm ci` riêng), chạy cổng 3001.
 
+## v7 (kế hoạch: `project_plan_v7.md`, nhánh `v7` tách từ `main` = `v6.0` + tài liệu)
+
+| Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
+|---|---|---|---|---|---|
+| V7-1 | ✅ Xong | 2026-12-13 | 213/214 (đỏ: `phase7-load` hẹn giờ Windows, code v6 cũng đỏ y vậy) | Chrome DevTools MCP: P/D/T PASS (4 bước) | P 116, D 120, T 120 |
+
+Câu hỏi mục 5 plan v7: người dùng chưa ghi câu trả lời → dùng mặc định Q1–Q9.
+
+Ghi chú V7-1:
+- Bước 0: ponytail full, codebase memory MCP index 1496 node, Chrome DevTools MCP chạy được.
+- Nới hộp nằm trong `Game.trace()` (tham số `touch`); `input()` chỉ nhận `msg.touch === true` và không bao giờ cho bot; dao không nới.
+- Cân bằng (σ máy tính 0.8°, cảm ứng 1.2°): Súng trường 90,0 / 74,3 / 85,0%; Tiểu liên 73,8 / 63,5 / 74,1% (máy tính / cảm ứng không nới / có nới). Giữ 1.25.
+- `phase7-load` đỏ trên máy này cả với code v6 (client nhận ~1358 gói < 1500, tick vẫn ≤ 11 ms): lỗi hẹn giờ Windows (plan mục 6). Không sửa test, kiểm lại ở GitHub Actions.
+
 ## v1
 
 Ghi chú Phase 3: test trình duyệt lần đầu FAIL bước 3.3 (thời gian chết 5.82 giây > 5.6). Nguyên nhân: server đếm giờ trận theo số tick, mà `setInterval(33.3ms)` trên Windows chạy ~37–39ms một lần, nên giờ trận chậm hơn giờ thật ~15% (hồi sinh, bất tử, hồi vật phẩm đều chậm; server cũng xử lý di chuyển chậm hơn client dự đoán). Đã sửa `server/index.js`: vòng tick chạy bù theo đồng hồ thật; thêm `tests/integration/tick-rate.test.js` (không có bản sửa thì test báo 54 tick thay vì 60 trong 2 giây). Chạy lại: 5.00 giây.

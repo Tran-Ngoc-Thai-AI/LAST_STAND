@@ -255,7 +255,7 @@ function frame(now) {
   while (acc >= DT) {
     if (!alive) { acc -= DT; continue; }
     prev = { x: body.x, y: body.y, z: body.z, h: body.h };
-    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, crouch: look.crouch, fire: firing, alt: zoomed, pick: look.pickQueued, view: viewTick, weapon: predWeapon };
+    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, crouch: look.crouch, fire: firing, alt: zoomed, pick: look.pickQueued, view: viewTick, weapon: predWeapon, touch: device === 'touch' }; // v7: server nới hộp trúng cho người bắn cảm ứng
     look.jumpQueued = false; look.pickQueued = false; look.fireTap = false;
     stepBody(map, body, inp, DT);
     predWeapon = predictPick(inp);

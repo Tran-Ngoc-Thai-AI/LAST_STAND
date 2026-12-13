@@ -41,6 +41,12 @@ node scripts/glb-info.js public/assets/weapons/pistol-view.glb   # xem số tam 
 
 So tốc độ server giữa hai bản (8 phòng × 10 nhân vật): `node scripts/bench-server.js <thư mục repo> [giây]`.
 
+## Hitbox nới cho cảm ứng (v7)
+
+Phát bắn từ điều khiển cảm ứng gửi `touch: true`; server nới bán kính ngang hộp trúng đạn (thân và đầu) × `TOUCH_HIT_MULT` (1.25, `shared/constants.js`). Chiều cao hộp, dao và bot không đổi.
+
+**Rủi ro đã chấp nhận:** server không kiểm chứng được người chơi có thật dùng cảm ứng. Người chơi máy tính sửa client có thể tự gửi `touch: true` để được hộp lớn hơn. v7 không có cơ chế chống việc này.
+
 
 ## Deploy lên Azure App Service
 

@@ -8,6 +8,7 @@ export const C = {
   CRATE_LARGE_MIN_H: 1.6,    // v3: thùng lớn cao hơn mức này, không nhảy lên được
   GRAVITY: 18,            // m/s²
   PLAYER_RADIUS: 0.4,     // nửa bề ngang hộp va chạm của người chơi (m)
+  TOUCH_HIT_MULT: 1.25,   // v7: người bắn bằng cảm ứng → bán kính ngang hộp trúng đạn (thân, đầu) × hệ số này
   PLAYER_HEIGHT: 1.8,     // m
   EYE_HEIGHT: 1.65,       // m (v2: 1.6 → 1.65, người dùng duyệt 2026-12-09); tầm mắt = chiều cao − 0.15
   // Ngồi (v2, Phase 10)
