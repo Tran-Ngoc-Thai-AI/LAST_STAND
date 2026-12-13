@@ -235,6 +235,20 @@ git checkout main  # quay lại nhánh đang làm
 
 Kiểm tra `/health` trả `ok` và header `X-App-Version: v5.0`. Mọi phòng bị xóa như mỗi lần deploy. Tab đang mở v6 tự tải lại về v5. v5 không có bắn xuyên và tốc độ theo vũ khí: mọi súng bị vật cản chắn, ai cũng đi 7 m/s.
 
+### 13. Quay về v6.0 (nếu v7 lỗi nặng trên Azure)
+
+Tag `v6.0` giữ nguyên. Deploy lại đúng bản đó:
+
+```bash
+git checkout v6.0
+npm run zip        # file VERSION = v6.0
+az webapp deploy --resource-group last-stand-rg --name last-stand-7k3q \
+  --src-path last-stand.zip --type zip
+git checkout main  # quay lại nhánh đang làm
+```
+
+Kiểm tra `/health` trả `ok` và header `X-App-Version: v6.0`. Mọi phòng bị xóa như mỗi lần deploy. Tab đang mở v7 tự tải lại về v6. v6 không nới hitbox cho cảm ứng, chỉ có 22 súng trên map, tay cầm súng kiểu cũ và có lại thanh chỉnh góc nhìn.
+
 ### Lưu ý
 
 - **Mỗi lần deploy hoặc Azure khởi động lại server thì mọi phòng bị xóa** (game không có database, phòng chỉ nằm trong RAM). Người đang chơi tự kết nối lại vào Phòng chung hoặc về sảnh. Đây là đúng thiết kế.
