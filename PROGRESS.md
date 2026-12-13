@@ -267,7 +267,7 @@ Ghi chú V6-3:
 | V7-2 | ✅ Xong | 2026-12-13 | 215/216 (đỏ: `phase7-load` như V7-1) | Chrome DevTools MCP: D/P/T/A PASS (5 bước), so cùng phiên với v6.0 | D 120, P 120, T 120, A 119–120 (v6.0: 120/120/120/117–120) |
 | V7-3 | ✅ Xong | 2026-12-13 | 221/222 (đỏ: `phase7-load` như V7-1) | Chrome DevTools MCP: D/P/T/A PASS (4 bước), 1 vòng sửa (FPS A) | D 120, P 120, T 120, A 118.5 / 116.7 (V7-2 cùng phiên: 115.2 / 96.3) |
 | V7-2b | ✅ Xong | 2026-12-13 | 221/222 (đỏ: `phase7-load` như V7-1) | Chrome DevTools MCP: D/P/T/A PASS (3 bước) | D 120, P 120, T 120, A 115–120 |
-| V7-4 | ⏸ Chờ nghiệm thu | 2026-12-13 | 221/222 (đỏ: `phase7-load` như V7-1) | Tải 8 phòng × 10 (map mới, `scripts/bench-server.js` 60 s): tick trung bình 3.24 ms, lớn nhất 7.5 ms | Link http://192.168.1.2:3000 |
+| V7-4 | ✅ Xong (người dùng: "v7 hoàn tất") | 2026-12-13 | 221/222 (đỏ: `phase7-load` như V7-1) | Tải 8 phòng × 10 (map mới, `scripts/bench-server.js` 60 s): tick trung bình 3.24 ms, lớn nhất 7.5 ms | Link http://192.168.1.2:3000 |
 
 Câu hỏi mục 5 plan v7: người dùng chưa ghi câu trả lời → dùng mặc định Q1–Q9.
 

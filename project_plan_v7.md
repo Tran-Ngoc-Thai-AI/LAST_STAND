@@ -276,3 +276,50 @@ LUẬT BẮT BUỘC:
 CUỐI MỖI PHASE, BÁO NGẮN: file đã sửa, kết quả npm test, tóm tắt báo cáo DevTools MCP,
 và (ở V7-1) bảng cân bằng cảm ứng vs máy tính, (ở V7-3) bảng súng theo khu vực.
 ```
+
+---
+
+## 8. Thực hiện thực tế (cập nhật 13/12/2026)
+
+Nhánh `v7` tách từ `main`. Câu hỏi mục 5: người dùng không ghi câu trả lời trước → dùng mặc định Q1–Q9. Riêng **Q5** (tay dựng bằng code) và mục **2B** bị thay ở lần nghiệm thu (xem V7-2b).
+
+| Phase | Commit / tag | npm test | DevTools MCP | FPS |
+|---|---|---|---|---|
+| Bước 0 | — | — | ponytail full, codebase memory MCP index 1496 node, Chrome DevTools MCP chạy được | — |
+| V7-1 | `687696e` / `phase-V7-1` | 213/214 | P/D/T PASS (4 bước) | P 116, D 120, T 120 |
+| V7-2 | `803272c` / `phase-V7-2` | 215/216 | D/P/T/A PASS (5 bước) | D/P/T 120, A 119–120 (v6.0: 120/120/120/117–120) |
+| V7-3 | `05ebe12` / `phase-V7-3` | 221/222 | D/P/T/A PASS (4 bước), 1 vòng sửa | D/P/T 120, A 116.7–118.5 |
+| V7-2b | `b55a77f` / `phase-V7-2b` | 221/222 | D/P/T/A PASS (3 bước) | D/P/T 120, A 115–120 |
+| V7-4 | — | 221/222 | Tải 8 phòng × 10: tick trung bình 3.24 ms, lớn nhất 7.5 ms (< 15 ms) | Người dùng nghiệm thu trên máy thật: **"v7 hoàn tất"** |
+
+Test đỏ duy nhất ở mọi phase: `phase7-load` (client nhận ~1358 gói < 1500, tick vẫn ≤ 11 ms). Code v6 cũng đỏ y vậy trên máy này: lỗi hẹn giờ Windows (mục 6). Không sửa test, kiểm lại ở GitHub Actions (Linux) khi deploy.
+
+### V7-1 — Hitbox nới cho người bắn cảm ứng (đúng như plan)
+- `TOUCH_HIT_MULT: 1.25` trong `shared/constants.js`. Client gửi `touch` theo thiết bị của từng input. Server chỉ nhận `msg.touch === true`, bot không bao giờ được nới, dao không nới.
+- Việc nới nằm trong hàm tia đạn duy nhất `Game.trace()` (tham số `touch`).
+- Test mới: `tests/unit/v7-1-touch-hitbox.test.js` (11 test).
+- Cân bằng (giả lập, độ lệch ngắm máy tính 0.8°, cảm ứng 1.2°), máy tính / cảm ứng không nới / cảm ứng có nới: Súng trường 90,0 / 74,3 / 85,0%; Tiểu liên 73,8 / 63,5 / 74,1%. Cảm ứng có nới không vượt máy tính quá 10 điểm → giữ 1.25.
+
+### V7-2 — Tay cầm súng dựng bằng code (làm xong, sau đó bị thay ở V7-2b)
+- Bảng vị trí tay theo từng vũ khí ở `public/js/hands.js` (`HAND_POSE`, không dùng three.js để test đọc được). Test: `tests/unit/v7-2-hands.test.js`.
+- Tay: găng gộp 1 lưới, cổ tay áo, cẳng tay thon theo màu áo. Nâng súng 5 cm để báng và tay lọt vào khung hình. Lệnh vẽ tăng +1 … +3.
+
+### V7-3 — Súng rải khắp map (đúng như plan)
+- `shared/maps/lab.js`: 22 → **38 súng** (11 loại, 4 hộp máu giữ nguyên). Thêm 16, dời 3: súng bắn tỉa và bắn tỉa bán tự động từ mái tòa xuống hành lang (cấm súng mạnh trong 8 m quanh chỗ hồi sinh), súng trường khỏi kho giữa.
+- Hành lang: 4 súng mỗi cạnh đông / tây, 2 mỗi cạnh nam / bắc, 1 súng mỗi góc. Mọi chỗ hồi sinh có súng trong 8 m đường đi bộ. Bảng đầy đủ: `tests/reports/phase-V7-3.md`.
+- Vòng sửa 1: FPS A thấp do mỗi súng trên sàn 4–8 lệnh vẽ → gộp mỗi súng thành 1 lưới.
+- Gói trạng thái +21.3% (4421 → 5364 B). Bot nhặt súng 252 → 302 lần.
+
+### V7-4 — Nghiệm thu: lần 1 không duyệt tay → làm thêm V7-2b
+Người dùng thấy tay cầm súng vẫn xấu và không cần thanh chỉnh góc nhìn. Các bước đã thử:
+1. Bỏ thanh "Góc nhìn (FOV)", **FOV cố định 60** (mức thấp nhất cũ, nhìn rõ nhân vật nhất). Bước 6.3 của Phase 6 (đổi FOV) không còn áp dụng; trường `fov` trong cài đặt giữ lại để không đổi test cũ.
+2. Thử tay lấy từ model nhân vật đã chọn ở sảnh → không duyệt.
+3. Thử model tay góc nhìn thứ nhất PSX First Person Arms (CC0, Drillimpact, người dùng tải về) → không duyệt. Đã gỡ, **không thêm file model**.
+4. Theo yêu cầu người dùng: **không vẽ tay**. Súng kéo sát camera (`VIEW_X/Y/Z` 0.28 / −0.21 / −0.5 → 0.2 / −0.2 / −0.3) để chỗ cầm (báng, băng đạn) ra khỏi khung hình, che việc không có tay. Súng to (dài > 0.3: tiểu liên, shotgun, súng trường, AK, bullpup, bắn tỉa) hạ thêm 0.11 và dạt phải 0.04 để súng chiếm ít chỗ và thấy map nhiều hơn. Súng lục / ổ quay / dao chỉ kéo sát.
+5. `HAND_POSE` và `__game.hands` giữ nguyên nên test V7-2 vẫn xanh.
+
+Báo cáo: `tests/reports/phase-V7-2b.md`. Lần nghiệm thu 2: người dùng xác nhận **"v7 hoàn tất"**.
+
+Kiểm tra tay V7-4 (người dùng): bắn bằng điện thoại dễ trúng hơn ✅; súng có khắp map, hồi sinh có súng gần ✅; tay cầm súng → thay bằng súng sát camera, không tay ✅.
+
+### V7-5 — Deploy: chưa làm, chờ người dùng đồng ý (mục V7-5)
