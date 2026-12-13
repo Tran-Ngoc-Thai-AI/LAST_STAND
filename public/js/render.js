@@ -6,6 +6,8 @@ import { WEAPONS } from '/shared/weapons.js';
 import { makeCharacter, animate, oneShot } from './characters3d.js';
 import { weaponModel, WEAPON_LEN } from './weapons3d.js';
 import { createPool } from './fx-pool.js';
+import { HAND_POSE } from './hands.js';
+import { mergeGeometries } from '/vendor/addons/utils/BufferGeometryUtils.js';
 import { startTier, lowerTier, modelLevel, LOD_ANIM_EVERY } from './settings.js';
 
 const ITEM_LEN = { pistol: 0.2, revolver: 0.25, smg: 0.4, shotgun: 0.6, sniper: 0.8 };
@@ -146,7 +148,8 @@ export function createRenderer(canvas, { low }) {
 
   // Vũ khí góc nhìn thứ nhất + chớp lửa nòng
   const view = new THREE.Group();
-  view.position.set(0.28, -0.26, -0.5);
+  const VIEW_Y = -0.21; // v7: nâng súng 5 cm (v6: -0.26) để báng súng và tay cầm lọt vào khung hình
+  view.position.set(0.28, VIEW_Y, -0.5);
   camera.add(view);
   const metal = new THREE.MeshLambertMaterial({ color: 0x3a3f47 }), orange = new THREE.MeshLambertMaterial({ color: 0xb5651d }), wood = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
   // Súng góc nhìn thứ nhất dựng từ hộp: nòng dài l, báng/tay cầm.
@@ -186,21 +189,29 @@ export function createRenderer(canvas, { low }) {
     weaponShown = null; // tính lại vị trí chớp lửa ở lần weapon() sau
   }
 
-  // Tay cầm (dựng bằng code): bàn tay màu da + ống tay màu áo. Súng dài có thêm tay trái đỡ nòng.
-  const skin = new THREE.MeshLambertMaterial({ color: 0xc89068 }), sleeve = new THREE.MeshLambertMaterial({ color: 0x3d7bd9 });
-  const sleeveGeo = new THREE.CylinderGeometry(0.045, 0.055, 0.5, 8).rotateX(Math.PI / 2);
-  function arm(x, y, z, side) {
-    const g = new THREE.Group();
-    const h = new THREE.Mesh(boxGeo, skin); h.scale.set(0.04, 0.055, 0.07);
-    const s = new THREE.Mesh(sleeveGeo, sleeve);
-    if (side > 0) { s.position.set(0.04, -0.06, 0.28); s.rotation.set(0.25, 0.25, 0); } // tay phải: ra sau, xuống dưới
-    else { s.position.set(-0.1, -0.17, 0.16); s.rotation.set(1.0, -0.7, 0); } // tay trái: chéo xuống góc trái
-    g.add(h, s); g.position.set(x, y, z);
+  // v7: tay dựng bằng code: găng tay nắm (lòng bàn tay + khối 4 ngón + ngón cái, gộp 1 lệnh vẽ) + cổ tay áo đậm + cẳng tay thon
+  // màu áo. Cẳng tay kéo dài từ cổ tay về phía khuỷu ra ngoài khung hình (sau mặt phẳng gần) nên không thấy đầu cụt.
+  // Vị trí theo từng vũ khí: HAND_POSE (hands.js).
+  const glove = new THREE.MeshLambertMaterial({ color: 0x3a3e46 }), sleeve = new THREE.MeshLambertMaterial({ color: 0x3d7bd9 }), cuffMat = new THREE.MeshLambertMaterial({ color: 0x25497f });
+  const bx = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+  const fingers = (f) => [0, 1, 2, 3].map(f); // 4 ngón tách khe nhỏ cho đọc ra hình bàn tay
+  // tay phải ôm báng dọc (báng ở gốc): lòng bàn tay bên phải báng, 4 ngón quấn phía trước, ngón cái vắt trên
+  const gripGeo = mergeGeometries([bx(0.024, 0.075, 0.07, 0.028, -0.005, 0.01), ...fingers((i) => bx(0.062, 0.015, 0.024, 0.006, 0.02 - i * 0.018, -0.034)), bx(0.016, 0.016, 0.052, -0.02, 0.034, -0.01)]);
+  // tay trái đỡ dưới nòng (nòng ở gốc): lòng bàn tay dưới, 4 ngón quấn lên bên trái, ngón cái bên phải
+  const supportGeo = mergeGeometries([bx(0.056, 0.022, 0.075, 0, -0.035, 0.005), ...fingers((i) => bx(0.018, 0.05, 0.015, -0.033, -0.012, -0.027 + i * 0.018)), bx(0.016, 0.016, 0.05, 0.03, -0.004, -0.004)]);
+  const foreGeo = new THREE.CylinderGeometry(0.034, 0.06, 1, 10, 1, true).translate(0, -0.5, 0); // cổ tay ở gốc, khuỷu theo −y
+  const cuffGeo = new THREE.CylinderGeometry(0.041, 0.043, 0.035, 10).translate(0, -0.02, 0);
+  const UP = new THREE.Vector3(0, 1, 0);
+  function arm(geo, wrist, toElbow) {
+    const g = new THREE.Group(), q = new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(...toElbow).normalize().negate());
+    const fore = new THREE.Mesh(foreGeo, sleeve), cuff = new THREE.Mesh(cuffGeo, cuffMat);
+    for (const m of [fore, cuff]) { m.position.set(...wrist); m.quaternion.copy(q); }
+    fore.scale.y = 0.85;
+    g.add(new THREE.Mesh(geo, glove), fore, cuff);
     view.add(g);
     return g;
   }
-  const rightHand = arm(0.005, -0.06, 0.07, 1), leftHand = arm(-0.01, -0.05, -0.2, -1);
-  const TWO_HANDS = new Set(['smg', 'shotgun', 'sniper', 'rifle', 'ak47', 'bullpup', 'sawedoff', 'marksman']);
+  const rightHand = arm(gripGeo, [0.03, -0.035, 0.045], [0.65, -0.45, 0.6]), leftHand = arm(supportGeo, [-0.01, -0.065, 0.04], [-0.55, -0.8, 0.3]);
   const flash = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
   flash.position.set(0, 0.02, -0.22);
   flash.visible = false;
@@ -449,10 +460,13 @@ export function createRenderer(canvas, { low }) {
       for (const [k, g] of Object.entries(vm)) g.visible = k === id;
       weaponShown = id; drawAt = performance.now(); // rút vũ khí
       flash.position.z = 0.12 - (vm[id]?.userData.len ?? 0.3);
-      leftHand.visible = TWO_HANDS.has(id);
-      leftHand.position.z = 0.12 - (vm[id]?.userData.len ?? 0.3) * 0.55;
+      const pose = HAND_POSE[id] ?? HAND_POSE.pistol;
+      rightHand.position.set(...pose.right);
+      rightHand.rotation.set(...(pose.rot ?? [0, 0, 0]));
+      leftHand.visible = !!pose.left;
+      if (pose.left) leftHand.position.set(...pose.left);
     },
-    setHands(color) { sleeve.color.set(color); }, // ống tay theo màu áo đã chọn
+    setHands(color) { sleeve.color.set(color); cuffMat.color.set(color).multiplyScalar(0.6); }, // ống tay theo màu áo đã chọn, cổ tay áo đậm hơn
     zoom(on) { const f = on ? 25 : baseFov; view.visible = !on; if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } },
     setFov(f) { baseFov = f; },
     // Chất lượng: low/medium/high đặt cố định độ phân giải và tầm nhìn; auto = tự hạ khi FPS thấp (main.js).
@@ -493,6 +507,7 @@ export function createRenderer(canvas, { low }) {
     setTracerMs(ms) { tracerMs = ms; },
     get fxInfo() { const n = { shell: 0, smoke: 0, spark: 0 }; for (const o of pool.items) n[o.kind]++; return { ...n, total: pool.items.length, max: pool.max, thrown: thrown.length, tracers: tracers.length, pierce: pierceFx, lastPierce, viewModel: !!vm[weaponShown]?.children[0]?.children.length }; },
     get pixelRatio() { return pixelRatio; },
+    get handInfo() { return { weapon: weaponShown, sleeve: '#' + sleeve.color.getHexString(), left: leftHand.visible, right: rightHand.position.toArray() }; }, // v7 (cho test)
     // màn hình chẩn đoán ?debug=1: WebGL, GPU (nếu trình duyệt cho đọc), giới hạn texture, số lệnh vẽ
     get glInfo() {
       const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
@@ -522,11 +537,11 @@ export function createRenderer(canvas, { low }) {
       const stab = now < stabUntil ? Math.sin(((stabUntil - now) / 200) * Math.PI) : 0; // đâm dao: đẩy thẳng ra trước
       const breath = Math.sin(now / 900) * 0.004 * (1 - bobAmt); // thở nhẹ khi đứng yên
       view.rotation.x = (now < swingUntil ? -0.8 * Math.sin(((swingUntil - now) / 200) * Math.PI) : 0) + rk * 0.12 - draw * 0.7;
-      view.position.set(0.28 + Math.cos(bobPhase) * 0.012 * bobAmt, -0.26 - lowAmt * 0.05 + Math.abs(Math.sin(bobPhase)) * 0.018 * bobAmt + breath - draw * 0.25, -0.5 + rk * 0.05 - stab * 0.18);
+      view.position.set(0.28 + Math.cos(bobPhase) * 0.012 * bobAmt, VIEW_Y - lowAmt * 0.05 + Math.abs(Math.sin(bobPhase)) * 0.018 * bobAmt + breath - draw * 0.25, -0.5 + rk * 0.05 - stab * 0.18);
       for (let i = thrown.length - 1; i >= 0; i--) {
         const g = thrown[i], k = (now - g.userData.t0) / 500;
         if (k >= 1) { camera.remove(g); thrown.splice(i, 1); continue; }
-        g.position.set(0.28 + k * 0.25, -0.26 - k * k * 0.9, -0.5 - k * 0.2);
+        g.position.set(0.28 + k * 0.25, VIEW_Y - k * k * 0.9, -0.5 - k * 0.2);
         g.rotation.set(-k * 2.5, k * 1.2, -k * 2);
       }
       // hạt hiệu ứng

@@ -356,6 +356,7 @@ if (TEST) {
     get hits() { return hitCount; },
     get viewTick() { return viewTick; },
     get me() { return body && { crouch: !!body.crouch, h: body.h, eye: eyeHeight(body), wantCrouch: look.crouch, weapon: meState?.weapon, melee: meState?.melee }; },
+    get hands() { return renderer.handInfo; }, // v7: tay góc nhìn thứ nhất
     get assets() { return Object.fromEntries([...assets].map(([id, a]) => [id, !!a])); }, // id → đã nạp được model hay chưa
   };
   window.__test = {

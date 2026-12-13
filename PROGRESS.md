@@ -264,6 +264,7 @@ Ghi chú V6-3:
 | Phase | Trạng thái | Ngày | npm test | DevTools | FPS |
 |---|---|---|---|---|---|
 | V7-1 | ✅ Xong | 2026-12-13 | 213/214 (đỏ: `phase7-load` hẹn giờ Windows, code v6 cũng đỏ y vậy) | Chrome DevTools MCP: P/D/T PASS (4 bước) | P 116, D 120, T 120 |
+| V7-2 | ✅ Xong | 2026-12-13 | 215/216 (đỏ: `phase7-load` như V7-1) | Chrome DevTools MCP: D/P/T/A PASS (5 bước), so cùng phiên với v6.0 | D 120, P 120, T 120, A 119–120 (v6.0: 120/120/120/117–120) |
 
 Câu hỏi mục 5 plan v7: người dùng chưa ghi câu trả lời → dùng mặc định Q1–Q9.
 
@@ -272,6 +273,11 @@ Ghi chú V7-1:
 - Nới hộp nằm trong `Game.trace()` (tham số `touch`); `input()` chỉ nhận `msg.touch === true` và không bao giờ cho bot; dao không nới.
 - Cân bằng (σ máy tính 0.8°, cảm ứng 1.2°): Súng trường 90,0 / 74,3 / 85,0%; Tiểu liên 73,8 / 63,5 / 74,1% (máy tính / cảm ứng không nới / có nới). Giữ 1.25.
 - `phase7-load` đỏ trên máy này cả với code v6 (client nhận ~1358 gói < 1500, tick vẫn ≤ 11 ms): lỗi hẹn giờ Windows (plan mục 6). Không sửa test, kiểm lại ở GitHub Actions.
+
+Ghi chú V7-2:
+- Bảng vị trí tay ở `public/js/hands.js` (không dùng three.js để test đọc được). Tay: găng gộp 1 lưới + cổ tay áo + cẳng tay thon.
+- Nâng súng góc nhìn thứ nhất 5 cm (`VIEW_Y` −0.26 → −0.21) vì ở v6 báng súng và tay nằm ngoài mép dưới màn hình.
+- Lệnh vẽ tăng +1 … +3. So FPS với v6.0: worktree `../LAST STAND v6` (tag `v6.0`, chép `node_modules`), cổng 3001.
 
 ## v1
 
