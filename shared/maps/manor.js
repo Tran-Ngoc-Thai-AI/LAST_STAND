@@ -161,6 +161,8 @@ export default {
   spawns: [civ(-4, -36), civ(0, -36), civ(4, -36), civ(-4, -30), civ(0, -30), civ(4, -30), sol(2, 40), sol(8, 40), sol(14, 40), sol(2, 44), sol(8, 44), sol(14, 44)],
   hostages: [{ x: -16, y: F2, z: -34 }, { x: -6, y: 0, z: -26 }],
   bombSites: [{ id: 'A', x: -20, y: G, z: 38 }, { id: 'B', x: 24, y: G, z: 38 }],
+  // lối bot lính đi vào nhà: cửa chính, cửa sau, cửa hông, hầm, ban công
+  entries: [{ x: 0, y: G, z: -6 }, { x: 10, y: G, z: -40 }, { x: 22, y: G, z: -30 }, { x: 0, y: 0, z: -2 }, { x: -8, y: F2, z: -6 }],
   rescueZone: { minX: -5, maxX: 5, minZ: 28, maxZ: 35, y: G },
   items: [
     // giá súng phe dân (phòng sau nhà) và phe lính (sau nhà lính): cùng 8 loại
