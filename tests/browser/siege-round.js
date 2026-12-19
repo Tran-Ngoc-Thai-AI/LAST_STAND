@@ -9,6 +9,12 @@ async () => { // đang ở trong phòng Dinh Thự, server chạy bằng tests/b
     const el = $('#touch'), t = new Touch({ identifier: 7, target: el, clientX: innerWidth * 0.6, clientY: innerHeight * 0.4 });
     for (const type of ['touchstart', 'touchend']) el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, changedTouches: [t], touches: type === 'touchend' ? [] : [t] }));
   };
+  // v8.2: chỉ bắn nhau, không còn con tin, bom, nút DÙNG
+  out['trạng thái ván không có con tin / bom'] = !('hostages' in __game.siege) && !('bomb' in __game.siege);
+  out['màn hình không nhắc con tin / bom'] = !/con tin|bom|dùng|cứu hộ/i.test($('#game').innerText + $('#sg-banner').textContent);
+  const gun = __game.items.find((i) => i.type === 'rifle'); // đầu ván cầm dao, chạm súng là nhặt
+  await cmd('do=god&who=' + __game.id); await cmd(`do=put&who=${__game.id}&x=${gun.x}&y=${gun.y}&z=${gun.z}`);
+  out['cầm dao chạm súng thì nhặt'] = await until(() => __game.weapon === 'rifle', 2000);
   await cmd('do=kill&who=' + __game.id);
   out['chết → xem đồng đội'] = (await until(() => __game.alive === false && __game.watching)) && !$('#spectate').hidden && $('#death').hidden;
   out.chu = $('#spectate').textContent;
@@ -18,7 +24,7 @@ async () => { // đang ở trong phòng Dinh Thự, server chạy bằng tests/b
   await cmd('do=killteam&team=' + foe);
   out['hết ván, tỉ số +1'] = await until(() => __game.siege.phase === 'over' && __game.siege.score[team] === before + 1, 3000);
   await s(100); out.banner = $('#sg-banner').innerText;
-  out['ván mới sau 6 giây, sống lại'] = await until(() => __game.siege.round === round + 1 && __game.alive && __game.hp === 100 && __game.weapon === 'pistol', 8000);
+  out['ván mới sau 6 giây, sống lại'] = await until(() => __game.siege.round === round + 1 && __game.alive && __game.hp === 100 && __game.weapon === 'knife', 8000);
   await s(150); out['thoát chế độ xem'] = $('#spectate').hidden;
   __test.score(true); await s(100); out.bangDiem = $('#score').innerText.split('\n').filter((l) => /Thường dân|Lính/.test(l)); __test.score(false);
   return { device: __game.device, team, out };

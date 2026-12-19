@@ -8,7 +8,7 @@ import { buildNav, findPath, nearestNode } from '../shared/nav.js';
 import { rayNear } from '../shared/cells.js';
 import { solids, eyeHeight } from '../shared/physics.js';
 
-const CALL_RANGE = 42; // m: bot dân tới giúp đồng đội vừa thấy địch. Chọn bằng scripts/siege-balance.mjs
+const CALL_RANGE = { civ: 42, sol: 16 }; // m: bot kéo tới chỗ đồng đội vừa thấy địch. Chọn bằng scripts/siege-balance.mjs
 export const BOT_NAMES = ['Sói', 'Báo', 'Hổ', 'Gấu', 'Ưng', 'Rắn', 'Cáo', 'Lửa', 'Sấm', 'Bão', 'Đá', 'Thép', 'Gió', 'Mèo', 'Cú', 'Nhím'];
 
 const chest = (b) => (b.h ?? C.PLAYER_HEIGHT) * 0.66; // ngực theo tư thế (đứng 1.2m)
@@ -32,7 +32,7 @@ export class Bot {
   }
 
   reset() {
-    Object.assign(this, { lastHp: C.MAX_HP, dodgeUntil: 0, useCover: false, avoid: {}, goal: null, path: null, k: 0, planAt: 0, target: null, fireAt: 0, aimErr: [0, 0], aimAt: 0, strafe: 1, strafeAt: 0, stuckFrom: null, stuckAt: 0, blindUntil: 0, backUntil: 0, via: null, post: null });
+    Object.assign(this, { lastHp: C.MAX_HP, dodgeUntil: 0, useCover: false, avoid: {}, goal: null, path: null, k: 0, planAt: 0, target: null, fireAt: 0, aimErr: [0, 0], aimAt: 0, strafe: 1, strafeAt: 0, stuckFrom: null, stuckAt: 0, blindUntil: 0, backUntil: 0, via: null, hunt: 0, post: null });
   }
 
   get level() { return this.levelOf(); }
@@ -83,7 +83,7 @@ export class Bot {
     return best;
   }
 
-  // ---- v8: nhiệm vụ ở map hai phe. Vị trí con tin, điểm bom, khu cứu hộ là thông tin ai cũng thấy. ----
+  // ---- v8: map hai phe. Dân giữ các phòng, lính vào lùng; đồng đội thấy địch thì kéo tới. ----
   // Trả đích, hoặc null = đứng giữ chỗ.
   mission(p) {
     const s = this.game.siege, map = this.game.map, b = p.body, far = (o) => Math.hypot(o.x - b.x, o.z - b.z) + Math.abs(o.y - b.y) * 3;
@@ -93,38 +93,23 @@ export class Bot {
     const near = (list, max) => { const it = list.filter((i) => far(i) <= max && Math.abs(i.y - b.y) < 2).sort((x, y) => far(x) - far(y))[0]; return it && { ...go('item' + it.id, it), item: it.id }; };
     const keep = this.goal?.item && items.find((i) => i.id === this.goal.item && pickMode(i, p));
     if (keep && far(keep) < 20) return this.goal; // giữ đích cũ: trên cầu thang, đồ ở hai tầng lúc gần lúc xa
-    const leading = s.hostages.some((h) => h.by === p.id);
-    const pick = leading ? null : (p.hp < this.cfg.lowHp ? near(items.filter((i) => i.type === 'health'), 20) : null)
+    const pick = (p.hp < this.cfg.lowHp ? near(items.filter((i) => i.type === 'health'), 20) : null)
       ?? (WEAPONS[p.weapon].melee || p.weapon === 'pistol' ? near(items.filter((i) => isGun(i.type) && i.type !== 'pistol'), 14) : null);
     if (pick) return pick;
     const mates = [...this.game.players.values()].filter((q) => q.bot && q.alive && q.team === p.team).sort((x, y) => x.id - y.id), me = mates.indexOf(p);
-    if (p.team === 'civ') {
-      if (s.bomb.state === 'planted' && me <= 1) return this.guard(p, s.bomb, 3); // 2 bot giữ sát quả bom
-      // đồng đội vừa nhìn thấy địch trong 3 giây qua thì báo cho cả nhà tới giúp
-      const call = me > 0 && mates.filter((q) => q !== p && q.spot && this.game.time - q.spot.t < 3000).map((q) => q.spot).filter((o) => far(o) < CALL_RANGE).sort((x, y) => far(x) - far(y))[0];
-      const led = me > 0 && s.hostages.find((h) => h.by != null);
-      if (led) { // cứu 1 con tin là thua → ai gần trại hơn người dẫn thì chặn trước khu cứu hộ, còn lại đuổi theo
-        const z = map.rescueZone, zx = (z.minX + z.maxX) / 2, lead = this.game.players.get(led.by)?.body ?? led.body, toZone = (o) => Math.hypot(zx - o.x, z.minZ - o.z);
-        return toZone(b) < toZone(lead) ? this.guard(p, { x: zx, y: z.y, z: z.minZ - 4 }, 6) : go(`led${Math.round(lead.x / 3)},${Math.round(lead.z / 3)}`, lead);
-      }
-      if (call) return go(`call${Math.round(call.x / 3)},${Math.round(call.z / 3)}`, call);
-      if (s.bomb.state === 'ready' && me === 0) { const t = map.bombSites[s.round % map.bombSites.length]; return go('site' + t.id, t); } // một bot đi đặt bom; chết thì bot kế tiếp thành số 0
-      return this.guard(p, s.hostages[me % s.hostages.length].body);
-    }
-    // ít người hơn phe dân: thôi tấn công, lui về giữ trại (số người sống hiện trên màn hình mọi người)
-    if (s.bomb.state !== 'planted' && !leading && s.alive('sol').length < s.alive('civ').length) return this.guard(p, map.bombSites[me % map.bombSites.length], 8);
-    if (s.bomb.state === 'planted' && [...mates].sort((x, y) => Math.hypot(x.body.x - s.bomb.x, x.body.z - s.bomb.z) - Math.hypot(y.body.x - s.bomb.x, y.body.z - s.bomb.z)).indexOf(p) < 2) return go('bomb', s.bomb);
-    const z = map.rescueZone, home = { x: (z.minX + z.maxX) / 2, y: z.y, z: z.maxZ - 1.5 };
-    if (leading) return go('home', home);
-    const open = [0, 1].map((i) => (me + i) % s.hostages.length).filter((i) => !s.hostages[i].safe && s.hostages[i].by == null);
-    if (!open.length) { const h = s.hostages.find((h) => h.by != null); return h ? this.guard(p, h.body, 5) : go('home', home); } // đi kèm con tin về
+    // địch mà mình hoặc đồng đội vừa nhìn thấy trong 3 giây qua: kéo tới
+    const call = mates.filter((q) => q.spot && this.game.time - q.spot.t < 3000).map((q) => q.spot).filter((o) => far(o) < CALL_RANGE[p.team]).sort((x, y) => far(x) - far(y))[0];
+    if (call) return go(`call${Math.round(call.x / 3)},${Math.round(call.z / 3)}`, call);
+    const { posts, entries } = map;
+    if (p.team === 'civ') return this.guard(p, posts[((s.round % (posts.length / 2)) * 2 + (me % 2))]); // hai nhóm giữ một cặp phòng, đổi cặp theo ván
     // mỗi nhóm vào nhà bằng một lối khác nhau, đổi theo ván
-    if (this.via === null && map.entries) this.via = (s.round * 2 + (me % 2)) % map.entries.length;
-    const e = map.entries?.[this.via];
+    if (this.via === null) this.via = (s.round * 2 + (me % 2)) % entries.length;
+    const e = entries[this.via];
     if (e && far(e) > 2.5 && b.z > e.z) return go('entry' + this.via, e);
     this.via = -1;
-    const h = s.hostages[open[0]].body;
-    return go(`h${open[0]}:${Math.round(h.x)},${Math.round(h.z)}`, h);
+    if (far(posts[(me + this.hunt) % posts.length]) < 2) this.hunt++; // phòng này trống, sang phòng kế
+    const i = (me + this.hunt) % posts.length;
+    return go('post' + i, posts[i]);
   }
 
   // Hướng địch sẽ tới: điểm cách chỗ giữ ~6 m trên đường từ trung tâm phía địch.
@@ -203,12 +188,6 @@ export class Bot {
     return yawTo(b, this.goal);
   }
 
-  works(p) {
-    const k = this.goal?.key ?? '';
-    if (!/^(site|bomb|h\d)/.test(k) || Math.hypot(this.goal.x - p.body.x, this.goal.z - p.body.z) > 2.5) return false;
-    return !!this.game.siege.target(p);
-  }
-
   think() {
     const p = this.game.players.get(this.id);
     if (!p) return null;
@@ -253,10 +232,13 @@ export class Bot {
         msg.move = [this.strafe, dist > w.range * 0.7 ? 1 : 0];
         msg.fire = now >= this.fireAt && dist <= w.range && aimed;
         msg.alt = !!w.zoom && dist > 12;
+        // v8: địch ở tầng khác → vừa bắn vừa đi tiếp theo đường (né ngang trên cầu thang thì rơi xuống, leo mãi không tới)
+        const way = this.game.siege && Math.abs(q.y - b.y) > 1.5 ? this.steer(p) : null;
+        if (way != null) { const d = way - msg.yaw; msg.move = [-Math.sin(d), Math.cos(d)]; msg.jump = !!this.jumpNow; this.jumpNow = false; }
         // ngồi: nấp sau vật cản thấp ngay cạnh, hoặc khi máu thấp. Nấp thì ngồi 1 giây / đứng lên bắn 1 giây,
         // vì ngồi hẳn thì đạn của chính bot găm vào vật cản.
         const cover = this.useCover && this.coverToward(b, q);
-        if (cover) {
+        if (cover && way == null) {
           msg.move = [this.strafe, 0]; // thôi tiến lên, vẫn nhích ngang dọc vật cản
           // ngồi nấp khi chưa sẵn sàng bắn (đang phản xạ, chưa ngắm tới, vừa trúng đạn), đứng lên bắn;
           // ngồi hẳn thì đạn của chính bot găm vào vật cản
@@ -264,8 +246,6 @@ export class Bot {
           if (msg.crouch) msg.fire = false;
         } else if (p.hp < L.lowHp && this.useCover) msg.crouch = true;
       }
-    } else if (this.game.siege && this.works(p)) { // v8: tới nơi → giữ nút DÙNG, đứng yên
-      msg.use = true;
     } else {
       const yaw = this.steer(p);
       if (yaw != null) { msg.yaw = yaw; msg.move = [0, 1]; msg.jump = !!this.jumpNow; this.jumpNow = false; }

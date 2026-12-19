@@ -92,7 +92,7 @@ wall('brick', 'z', 20, -37.8, -8.2, F2, WALL_H, [[-34, 2, 1]]);
 wall('plaster', 'x', -18, -19.8, 9.8, F2, WALL_H, [[-14, 2], [4, 2]], true);
 wall('plaster', 'z', -4, -37.8, -18.2, F2, WALL_H, [[-24, 2], [-34, 2]], true);
 wall('plaster', 'z', 10, -37.8, -8.2, F2, WALL_H, [[-12, 2], [-34, 2]], true);
-wall('plaster', 'x', -30, -19.8, -4.2, F2, WALL_H, [[-8, 2]], true);             // phòng con tin A
+wall('plaster', 'x', -30, -19.8, -4.2, F2, WALL_H, [[-8, 2]], true);             // phòng tây bắc tầng 2
 stairs(12, -16, 0, -1, F2);   // tầng 2 → mái
 // ban công + cầu thang ngoài
 slab('floor', [-14, 14, -7.8, -4], F2 - SLAB, SLAB);
@@ -159,11 +159,10 @@ export default {
   bounds: { minX: -34, maxX: 34, minZ: -46, maxZ: 46 },
   boxes,
   spawns: [civ(-4, -36), civ(0, -36), civ(4, -36), civ(-4, -30), civ(0, -30), civ(4, -30), sol(2, 40), sol(8, 40), sol(14, 40), sol(2, 44), sol(8, 44), sol(14, 44)],
-  hostages: [{ x: -16, y: F2, z: -34 }, { x: -6, y: 0, z: -26 }],
-  bombSites: [{ id: 'A', x: -20, y: G, z: 38 }, { id: 'B', x: 24, y: G, z: 38 }],
+  // v8.2: các phòng bot dân giữ (từng cặp, đổi theo ván) và bot lính lần lượt vào lùng
+  posts: [{ x: -16, y: F2, z: -34 }, { x: 16, y: F2, z: -22 }, { x: -6, y: 0, z: -26 }, { x: -12, y: G, z: -15 }],
   // lối bot lính đi vào nhà: cửa chính, cửa sau, cửa hông, hầm, ban công
   entries: [{ x: 0, y: G, z: -6 }, { x: 10, y: G, z: -40 }, { x: 22, y: G, z: -30 }, { x: 0, y: 0, z: -2 }, { x: -8, y: F2, z: -6 }],
-  rescueZone: { minX: -5, maxX: 5, minZ: 28, maxZ: 35, y: G },
   items: [
     // giá súng phe dân (phòng sau nhà) và phe lính (sau nhà lính): cùng 8 loại
     at('rifle', -2, G, -37), at('ak47', 2, G, -37), at('bullpup', -5, G, -33), at('marksman', 5, G, -34), at('smg', -2, G, -28), at('shotgun', 2, G, -28), at('smg2', -2, G, -33), at('sawedoff', 2, G, -33),

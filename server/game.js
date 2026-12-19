@@ -56,7 +56,7 @@ export class Game {
     p.pitch = 0;
     p.melee = MELEE;
     Object.assign(p, { alive: true, hp: C.MAX_HP, weapon: p.melee, ammo: 0, pickReq: false, alt: false, crouch: false, nextFire: 0, protectUntil: this.time + C.SPAWN_PROTECT_MS, respawnAt: 0, killedBy: null });
-    if (this.siege) Object.assign(p, { spot: null, out: false, use: false, still: true, act: null });
+    if (this.siege) Object.assign(p, { spot: null, out: false });
     p.queue.length = 0;
     this.events.push({ type: 'melee_assigned', id: p.id, melee: p.melee });
   }
@@ -74,7 +74,7 @@ export class Game {
     if (seq <= p.lastSeq) return;
     p.lastSeq = seq;
     const move = Array.isArray(msg.move) ? [num(msg.move[0]), num(msg.move[1])] : [0, 0];
-    const input = { seq, move, yaw: num(msg.yaw, p.yaw), pitch: Math.max(-C.MAX_PITCH, Math.min(C.MAX_PITCH, num(msg.pitch))), jump: !!msg.jump, crouch: !!msg.crouch, fire: !!msg.fire, alt: !!msg.alt, pick: !!msg.pick, use: msg.use === true,
+    const input = { seq, move, yaw: num(msg.yaw, p.yaw), pitch: Math.max(-C.MAX_PITCH, Math.min(C.MAX_PITCH, num(msg.pitch))), jump: !!msg.jump, crouch: !!msg.crouch, fire: !!msg.fire, alt: !!msg.alt, pick: !!msg.pick,
       touch: msg.touch === true && !p.bot, // v7: chỉ đúng boolean true; bot không bao giờ được nới
       view: Number.isFinite(msg.view) ? Math.round(msg.view) : null }; // tick người bắn đang nhìn thấy (bù trễ)
     if (p.queue.length >= 8) p.queue.shift();
@@ -103,8 +103,7 @@ export class Game {
         const inp = p.queue.shift();
         p.credits--;
         p.yaw = inp.yaw; p.pitch = inp.pitch; p.alt = inp.alt; p.crouch = inp.crouch;
-        if (this.siege) { p.use = inp.use; p.still = !inp.fire && !inp.jump && !inp.move[0] && !inp.move[1]; }
-        if (inp.pick && !this.siege?.target(p)) p.pickReq = true; // v8: đứng ở nhiệm vụ thì E không đổi súng
+        if (inp.pick) p.pickReq = true;
         inp.weapon = p.weapon; // v6: tốc độ theo vũ khí server đang giữ, không tin client
         stepBody(nearMap(this.map, p.body.x, p.body.z), p.body, inp, dt);
         p.ackSeq = inp.seq;
