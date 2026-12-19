@@ -179,13 +179,8 @@ dialog { background: linear-gradient(180deg, var(--metal2), var(--metal)); }
 #siege-bar { display: inline-flex; align-items: center; gap: 12px; background: rgba(0,0,0,.55); border-radius: 6px; padding: 3px 12px; }
 #siege-bar span.mine { color: #7ddc7d; }
 #siege-bar b { font: 700 20px Consolas, 'Courier New', monospace; color: var(--orange); }
-#sg-info { margin-top: 3px; font-size: 13px; }
-#sg-info:empty { display: none; }
-#sg-info .hot { color: #ff5a4a; }
 #sg-banner { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); background: rgba(20,22,26,.88); border: 1px solid var(--orange); border-radius: 8px; padding: 10px 22px; text-align: center; color: #eee; max-width: 80vw; }
 #sg-banner h2 { margin: 0; color: var(--orange); font-size: 24px; }
 #sg-banner p { margin: 4px 0 0; }
 #spectate { position: absolute; left: 50%; bottom: calc(70px + var(--sab)); transform: translateX(-50%); background: rgba(0,0,0,.6); border-radius: 6px; padding: 6px 14px; color: #eee; text-align: center; font-size: 14px; }
 @media (max-height: 500px) { #sg-banner { top: 16%; padding: 6px 16px; } #sg-banner h2 { font-size: 18px; } #sg-banner p { font-size: 13px; } }
-#use-bar { position: absolute; left: 50%; top: 64%; transform: translateX(-50%); text-align: center; background: rgba(0,0,0,.65); border-radius: 6px; padding: 6px 14px; color: #eee; font-size: 14px; }
-#use-bar progress { display: block; width: 180px; margin-top: 4px; accent-color: var(--orange); }

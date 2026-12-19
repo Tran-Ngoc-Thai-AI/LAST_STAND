@@ -68,8 +68,6 @@ export function createAudio() {
     pickup(dest) { tone(dest, { freq: 660, dur: 0.08, gain: 0.3, type: 'square' }); tone(dest, { freq: 990, dur: 0.12, gain: 0.3, type: 'square', at: 0.08 }); },
     hit(dest) { tone(dest, { freq: 160, to: 60, dur: 0.12, gain: 0.6 }); burst(dest, { freq: 700, dur: 0.06, gain: 0.3 }); },
     hitmark(dest) { tone(dest, { freq: 1700, dur: 0.05, gain: 0.25, type: 'triangle' }); },
-    beep(dest) { tone(dest, { freq: 1300, dur: 0.09, gain: 0.5, type: 'square' }); },
-    boom(dest) { burst(dest, { freq: 500, dur: 1.6, gain: 1, sweep: 60 }); tone(dest, { freq: 70, to: 25, dur: 1.4, gain: 1 }); },
     drop(dest) { tone(dest, { freq: 520, to: 260, dur: 0.25, gain: 0.3, type: 'square' }); },
     death(dest) { tone(dest, { freq: 300, to: 70, dur: 0.6, gain: 0.4, type: 'sawtooth' }); },
   };

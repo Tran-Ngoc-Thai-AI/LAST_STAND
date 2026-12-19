@@ -91,6 +91,12 @@ test('hết 240 giây → dân +1', () => {
   assert.deepEqual(g.siege.score, { civ: 1, sol: 0 });
 });
 
+test('dân chết hết đúng lúc hết giờ → lính thắng', () => {
+  const { g, ps, live, tick, kill } = setup(['civ', 'sol']);
+  live(); kill(ps[0], ps[1]); g.siege.until = g.time; tick();
+  assert.deepEqual(g.siege.result, { winner: 'sol', reason: 'wipe' });
+});
+
 test('phe trống vì thoát → hủy ván, tỉ số giữ nguyên, chờ đối thủ', () => {
   const { g, ps, live, tick } = setup(['civ', 'civ', 'sol']);
   live(); g.siege.score.civ = 2; g.removePlayer(ps[2].id); tick();

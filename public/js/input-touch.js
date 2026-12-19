@@ -73,7 +73,7 @@ export function createTouchInput(root, look, opts) {
   };
   button('#btn-jump', () => { look.jumpQueued = true; });
   button('#btn-score', () => { look.score = !look.score; });
-  button('#btn-pick', () => { look.pickQueued = true; look.use = true; }, () => { look.use = false; }); // v8: cùng nút, ở nhiệm vụ thì đổi nhãn thành DÙNG (giữ)
+  button('#btn-pick', () => { look.pickQueued = true; });
   button('#btn-zoom', () => { look.alt = !look.alt; });
   // Nút NGỒI: giữ nút, đồng thời ngón đó vuốt được để ngắm.
   const holdLook = (id, set) => {

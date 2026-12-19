@@ -326,3 +326,4 @@ Cuối cùng báo: phần đã xong, phần bỏ qua và lý do, phần tôi c�
 - V8-4 / V8-5: cân bằng bằng cách chơi của bot, không đổi thời gian, súng hay map.
 - V8-5: ở Dinh Thự không vẽ người bị tường che kín (trừ mức model cao nhất), vì máy yếu bị chậm ở sân. Cấp Khó còn lệch về lính (68.5%), chờ bạn quyết ở V8-6.
 - v8.1 (người dùng yêu cầu sau khi chơi v8.0, thay quyết định ở 2A): cứu 1 con tin là thắng; gỡ bom xong thì bom biến mất; đầu ván cầm dao. Chỉnh cách chơi bot dân để cân bằng lại, xem `docs/evidence/project_plan_v8/V8.1/report.md`.
+- v8.2 (người dùng yêu cầu): bỏ hẳn con tin và bom, chỉ còn bắn nhau; thay các quyết định về con tin / bom ở 2A–2C và phase V8-3. Xem `docs/evidence/project_plan_v8/V8.2/report.md`.

@@ -11,7 +11,7 @@ export function createDesktopInput(canvas, look, opts) {
     keys.add(e.code);
     if (e.code === 'Space') { look.jumpQueued = true; e.preventDefault(); }
     if (e.code === SCORE_KEY) look.score = true;
-    if (e.code === 'KeyE') { look.pickQueued = true; look.use = true; } // v8: giữ E = thao tác nhiệm vụ
+    if (e.code === 'KeyE') look.pickQueued = true;
     if (CROUCH_KEYS.includes(e.code)) opts.crouch?.(true, true);
     // Ctrl + S / D / A mở hộp thoại lưu / dấu trang → mất focus → thả hết phím (nguyên nhân không ngồi-đi được bằng Ctrl). Ctrl+W thì trình duyệt giữ, chỉ chặn được khi toàn màn hình.
     if (e.ctrlKey && document.pointerLockElement === canvas) e.preventDefault();
@@ -20,11 +20,10 @@ export function createDesktopInput(canvas, look, opts) {
   addEventListener('keyup', (e) => {
     keys.delete(e.code);
     if (e.code === SCORE_KEY) look.score = false;
-    if (e.code === 'KeyE') look.use = false;
     if (e.code === 'Tab' && opts.inGame?.()) e.preventDefault();
     if (CROUCH_KEYS.includes(e.code) && !CROUCH_KEYS.some((c) => keys.has(c))) opts.crouch?.(false, true);
   });
-  addEventListener('blur', () => { keys.clear(); look.fire = false; look.use = false; look.score = false; look.alt = false; opts.crouch?.(false, true); });
+  addEventListener('blur', () => { keys.clear(); look.fire = false; look.score = false; look.alt = false; opts.crouch?.(false, true); });
   // Ctrl+W đóng tab: Chrome chỉ cho trang giữ các phím này khi đang toàn màn hình (Keyboard Lock).
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ControlLeft', 'ControlRight']).catch(() => {}); });
   addEventListener('mouseup', (e) => { if (e.button === 0) look.fire = false; if (e.button === 2) look.alt = false; });

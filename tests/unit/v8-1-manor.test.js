@@ -9,6 +9,7 @@ import { WEAPONS, isGun } from '../../shared/weapons.js';
 
 const m = MAPS.manor, nav = buildNav(m);
 const reach = (map, n, a, b) => findPath(n, nearestNode(n, a), nearestNode(n, b));
+const YARD = [{ x: -20, y: 3, z: 38 }, { x: 24, y: 3, z: 38 }, { x: 0, y: 3, z: 31.5 }]; // ba góc trại lính
 const civ = m.spawns.filter((s) => s.team === 'civ'), sol = m.spawns.filter((s) => s.team === 'sol');
 
 // Đi qua các điểm [x, z] bằng đúng vật lý người chơi. Trả vị trí cuối, hoặc null nếu kẹt.
@@ -46,12 +47,12 @@ const CAMP = [
   ['đường cao', 3, [[30, 10], [30, 26], [30, 44]], 3, {}, [30, 6, 24, 4, 2.5, 0.6]],
 ];
 
-test('map có tên, kiểu chơi siege, dữ liệu con tin / bom / cứu hộ, 6 chỗ xuất phát mỗi phe', () => {
+test('map có tên, kiểu chơi siege, các phòng bot giữ, 6 chỗ xuất phát mỗi phe', () => {
   assert.ok(mapList().some((x) => x.id === 'manor' && x.name === 'Dinh Thự' && x.mode === 'siege'));
   assert.equal(MAPS.lab.mode, undefined);
   assert.equal(civ.length, 6); assert.equal(sol.length, 6);
-  assert.equal(m.hostages.length, 2); assert.equal(m.bombSites.length, 2); assert.ok(m.rescueZone);
-  for (const p of [...m.hostages, ...m.bombSites]) assert.ok(!collides(m, p.x, p.y, p.z), JSON.stringify(p));
+  assert.ok(m.posts.length >= 2 && m.posts.length % 2 === 0); assert.ok(m.entries.length >= 2);
+  for (const p of [...m.posts, ...m.entries]) assert.ok(!collides(m, p.x, p.y, p.z), JSON.stringify(p));
 });
 
 test('≥ 8 lối vào nhà, ≥ 5 lối vào trại: đi thử từng lối, hai chiều', () => {
@@ -68,21 +69,21 @@ test('lỗ chui: đứng không qua được; cửa sổ: không nhảy thì kh�
   for (const [name, y, pts, , how] of [...HOUSE, ...CAMP]) if (how.crouch || how.jump) assert.equal(walk(y, pts), null, name);
 });
 
-test('từ mọi chỗ xuất phát bot đi tới được con tin, điểm bom, khu cứu hộ, mọi món đồ, và quay về được', () => {
-  const z = m.rescueZone, goals = [...m.hostages, ...m.bombSites, { x: (z.minX + z.maxX) / 2, y: z.y, z: (z.minZ + z.maxZ) / 2 }, ...m.items];
+test('từ mọi chỗ xuất phát bot đi tới được mọi phòng phải giữ, mọi góc trại, mọi món đồ, và quay về được', () => {
+  const goals = [...m.posts, ...m.entries, ...YARD, ...m.items];
   for (const s of [civ[0], sol[0]]) for (const g of goals) {
     assert.ok(reach(m, nav, s, g), `${s.team} → ${JSON.stringify(g)}`);
     assert.ok(reach(m, nav, g, s), `${JSON.stringify(g)} → ${s.team}`);
   }
-  for (const s of m.spawns) assert.ok(reach(m, nav, s, m.hostages[0]), JSON.stringify(s));
+  for (const s of m.spawns) assert.ok(reach(m, nav, s, m.posts[0]), JSON.stringify(s));
 });
 
 test('bịt từng lối đứng thẳng: bot vẫn vào được nhà và trại bằng lối khác', () => {
   for (const [name, , , , , plug] of [...HOUSE, ...CAMP]) {
     if (!plug) continue;
     const [x, y, z, w, h, d] = plug, map = { ...m, boxes: [...m.boxes, { type: 'wall', x, y, z, w, h, d }] }, n = buildNav(map);
-    for (const h2 of m.hostages) assert.ok(reach(map, n, sol[0], h2), `${name} bịt: lính không tới được con tin`);
-    for (const b of m.bombSites) assert.ok(reach(map, n, civ[0], b), `${name} bịt: dân không tới được điểm bom`);
+    for (const h2 of m.posts) assert.ok(reach(map, n, sol[0], h2), `${name} bịt: lính không tới được phòng`);
+    for (const b of YARD) assert.ok(reach(map, n, civ[0], b), `${name} bịt: dân không vào được trại`);
   }
 });
 
