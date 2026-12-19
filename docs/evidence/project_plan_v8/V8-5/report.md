@@ -29,6 +29,7 @@ Tick lâu nhất 9.49 ms (3 client + 7 bot × 8 phòng) và 13.35 ms (cấp Khó
 | A sau khi sửa (2 lần) | 49–54 / 56–77 | 54 / 45 |
 
 Nguyên nhân chậm: mọi nhân vật trong khung nhìn đều được vẽ dù khuất sau tường (~1 ms, ~13 lệnh vẽ mỗi người). Sửa: ở Dinh Thự, trừ mức model cao nhất, không vẽ người bị tường che kín (`mayBeSeen`, có test 3000 cặp vị trí). Chỉ ảnh hưởng hình vẽ, luật bắn trúng vẫn ở server. Số đo A dao động nhiều giữa các lần. D/P/T đo trước khi sửa, chưa đo lại.
+Kiểm lại trên P (`tests/browser/siege-seen.js`, 60 giây): 143 lần có người trong tầm nhìn thì 0 lần thiếu hình; 233 lần khuất tường thì 134 lần bỏ vẽ. Lần thử đầu đứng trong góc kín nên không so sánh được gì, đã làm lại.
 Không có lỗi / cảnh báo console.
 
 ## Chưa test
