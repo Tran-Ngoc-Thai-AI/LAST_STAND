@@ -2,6 +2,7 @@
 import * as THREE from '/vendor/three.module.js';
 import { C } from '/shared/constants.js';
 import { rayWorld } from '/shared/physics.js';
+import { mayBeSeen } from '/shared/cells.js';
 import { WEAPONS } from '/shared/weapons.js';
 import { makeCharacter, animate, oneShot } from './characters3d.js';
 import { weaponModel, WEAPON_LEN } from './weapons3d.js';
@@ -366,7 +367,14 @@ export function createRenderer(canvas, { low }) {
       a.position.set(p.x, p.y, p.z);
       a.rotation.y = p.yaw;
       // mọi mức chất lượng: có model thì vẽ model (gần = đầy đủ, xa / mức Thấp = bản nhẹ); hình khối chỉ khi thiếu model
-      const lvl = modelLevel(modelTier, !!u.ch, camera.position.distanceTo(bodySphere.center.set(p.x, p.y + 0.9, p.z)), frustum.intersectsSphere(bodySphere));
+      const dist = camera.position.distanceTo(bodySphere.center.set(p.x, p.y + 0.9, p.z));
+      let inView = frustum.intersectsSphere(bodySphere);
+      // v8: Dinh Thự nhiều phòng, cả hai phe hay nằm trong khung nhìn nhưng khuất tường → máy yếu khỏi vẽ. Ló ra là vẽ ngay, khuất 0.3 giây mới thôi.
+      if (inView && modelTier !== 'high' && curMap?.mode === 'siege') {
+        if ((u.seenN = (u.seenN ?? seen.size) + 1) % 3 === 0 && mayBeSeen(curMap, camera.position, p)) u.seenAt = now; // 3 khung xét một lần, so le theo người
+        inView = now - (u.seenAt ?? -1e9) < 300;
+      }
+      const lvl = modelLevel(modelTier, !!u.ch, dist, inView);
       const useModel = lvl === 'full' || lvl === 'lod';
       u.box.visible = lvl === 'box';
       u.lvl = lvl;
@@ -381,7 +389,7 @@ export function createRenderer(canvas, { low }) {
         }
       }
       if (u.gunId !== p.weapon) setGun(u, p.weapon);
-      u.label.visible = alive && !p.hostage; // con tin đã có nhãn nhìn xuyên tường
+      u.label.visible = alive && !p.hostage && lvl !== 'hidden'; // con tin đã có nhãn nhìn xuyên tường
       a.visible = alive || useModel; // model nằm lại chỗ chết đến khi hồi sinh; hình khối thì ẩn như v1
     }
     for (const [id, a] of avatars) if (!seen.has(id)) { scene.remove(a); avatars.delete(id); }

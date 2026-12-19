@@ -3,6 +3,7 @@ import { C } from '/shared/constants.js';
 import { stepBody, lookDir, eyeHeight } from '/shared/physics.js';
 import { WEAPONS } from '/shared/weapons.js';
 import { inPickRange, pickMode, weaponAfterPick } from '/shared/items.js';
+import { nearMap } from '/shared/cells.js';
 import { useTarget } from '/shared/objectives.js';
 import { createHud } from './hud.js';
 import { createRenderer } from './render.js';
@@ -125,7 +126,7 @@ const net = createNet({
     body = { x: me.x, y: me.y, z: me.z, vy: me.vy, onGround: me.og, h: me.h, crouch: me.crouch };
     pending = pending.filter((i) => i.seq > m.ackSeq);
     predWeapon = me.weapon; // v6: chạy lại bằng vũ khí server đang giữ, kể cả đoán trước việc nhặt súng trong các input chờ
-    for (const i of pending) { i.weapon = predWeapon; stepBody(map, body, i, DT); predWeapon = predictPick(i); }
+    for (const i of pending) { i.weapon = predWeapon; stepBody(nearMap(map, body.x, body.z), body, i, DT); predWeapon = predictPick(i); }
     if (first || respawned || m.events.some((e) => e.type === 'round')) { prev = { ...body }; look.yaw = me.yaw; look.pitch = 0; }
     for (const e of m.events) if (e.type === 'owner' && e.id === myId) lobby.toast('Bạn là chủ phòng');
   },
@@ -292,7 +293,7 @@ function frame(now) {
     prev = { x: body.x, y: body.y, z: body.z, h: body.h };
     const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, crouch: look.crouch, fire: firing, alt: zoomed, pick: look.pickQueued && !canUse, use: look.use, view: viewTick, weapon: predWeapon, touch: device === 'touch' }; // v7: server nới hộp trúng cho người bắn cảm ứng
     look.jumpQueued = false; look.pickQueued = false; look.fireTap = false;
-    stepBody(map, body, inp, DT);
+    stepBody(nearMap(map, body.x, body.z), body, inp, DT);
     predWeapon = predictPick(inp);
     if (inp.jump && inp.crouch && !body.crouch && settings.crouchMode === 'toggle') look.crouch = false; // nhảy từ tư thế ngồi: tắt NGỒI để không ngồi lại giữa không
     pending.push(inp);

@@ -311,7 +311,7 @@ Cuối cùng báo: phần đã xong, phần bỏ qua và lý do, phần tôi c�
 | V8-2 | ✅ Xong | tag `phase-V8-2` | 247/248 (đỏ: `phase7-load` hẹn giờ Windows) | D/P PASS | tick lớn nhất 11.4 ms |
 | V8-3 | ✅ Xong | tag `phase-V8-3` | 261/262 (đỏ: `phase7-load` hẹn giờ Windows) | D/P/T PASS | tick lớn nhất 12.5 ms |
 | V8-4 | ✅ Xong | tag `phase-V8-4` | 270/271 (đỏ: `phase7-load` hẹn giờ Windows; chạy chung với V8-5) | D 3 ván, P 1 ván PASS | 9 bot không kẹt ở 3 cấp |
-| V8-5 | Chưa làm | | | | |
+| V8-5 | ✅ Xong | tag `phase-V8-5` | 270/271 (đỏ: `phase7-load` hẹn giờ Windows) | D/P/T/A đo FPS | Thường: dân 47%, lính 53%; tick lớn nhất 13.4 ms |
 | V8-6 | ⛔ Chờ nghiệm thu | | | | |
 | V8-7 | ⛔ Chờ đồng ý deploy | | | | |
 
@@ -324,3 +324,4 @@ Cuối cùng báo: phần đã xong, phần bỏ qua và lý do, phần tôi c�
 - V8-3: trên cảm ứng không thêm nút mới: nút NHẶT đổi nhãn thành DÙNG khi đứng ở nhiệm vụ (hai việc không bao giờ cùng lúc), nên bố cục nút không đổi.
 - V8-3: thêm nhãn nhìn xuyên tường cho con tin, điểm bom, bom, khu cứu hộ để người mới biết phải đi đâu.
 - V8-4 / V8-5: cân bằng bằng cách chơi của bot, không đổi thời gian, súng hay map.
+- V8-5: ở Dinh Thự không vẽ người bị tường che kín (trừ mức model cao nhất), vì máy yếu bị chậm ở sân. Cấp Khó còn lệch về lính (68.5%), chờ bạn quyết ở V8-6.

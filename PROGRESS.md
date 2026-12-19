@@ -303,6 +303,7 @@ Bằng chứng từng phase: `docs/evidence/project_plan_v8/<phase>/`. Quyết �
 | V8-2 | ✅ Xong | 2026-12-19 | 247/248 (đỏ: `phase7-load` hẹn giờ Windows) | D/P PASS |
 | V8-3 | ✅ Xong | 2026-12-19 | 261/262 (đỏ: `phase7-load` hẹn giờ Windows) | D/P/T PASS |
 | V8-4 | ✅ Xong | 2026-12-19 | 270/271 (đỏ: `phase7-load` hẹn giờ Windows; chạy chung với V8-5) | D 3 ván, P 1 ván PASS |
+| V8-5 | ✅ Xong | 2026-12-19 | 270/271 (đỏ: `phase7-load` hẹn giờ Windows) | D/P/T/A đo FPS |
 
 ## v1
 

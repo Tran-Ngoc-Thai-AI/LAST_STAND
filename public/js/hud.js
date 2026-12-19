@@ -10,6 +10,8 @@ const tag = (name, bot, stars = 0) => (bot ? '🤖 ' : '') + esc(name ?? '?') + 
 const USE_TEXT = { lead: 'Dẫn con tin', plant: 'Đặt bom', defuse: 'Gỡ bom' };
 const REASON = { wipe: 'Đối phương bị hạ hết.', time: 'Hết giờ, nhà vẫn đứng vững.', draw: 'Cả hai phe cùng bị hạ hết.', bomb: 'Bom đã nổ ở trại lính.', rescue: 'Cả 2 con tin đã về trại.' };
 
+const put = (el, text) => { if (el.textContent !== text) el.textContent = text; }; // gọi 30 lần / giây: chỉ ghi khi đổi, kẻo trình duyệt xếp lại trang
+
 export function createHud() {
   let lastHp = 100, feed = [];
   const pulse = (el) => { el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 120); };
@@ -36,11 +38,10 @@ export function createHud() {
     // v8: đồng hồ, tỉ số, số người còn sống; biểu ngữ đầu / cuối ván. siege = null ở map thường.
     siege(s, myTeam) {
       $('#siege').hidden = !s;
-      $('#sg-banner').hidden = true;
       if (!s) return;
       for (const t of TEAMS) {
-        const el = $('#sg-' + t.id), txt = `${t.name} ${s.score[t.id]} · 👤${s.alive[t.id]}`;
-        if (el.textContent !== txt) el.textContent = txt;
+        const el = $('#sg-' + t.id);
+        put(el, `${t.name} ${s.score[t.id]} · 👤${s.alive[t.id]}`);
         el.classList.toggle('mine', t.id === myTeam);
       }
       const held = s.hostages.map((h, i) => `${i + 1} ${h.safe ? '✔ an toàn' : h.by != null ? '🚶 đang đi theo' : '⏳ chờ cứu'}`).join(' · ');
@@ -48,17 +49,18 @@ export function createHud() {
       const info = s.phase === 'live' ? `Con tin ${held} | ${bomb}` : '';
       if (this.info !== info) { this.info = info; $('#sg-info').innerHTML = info; }
       const sec = Math.ceil(s.left / 1000), live = s.phase === 'live';
-      $('#sg-time').textContent = live ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : '–:––';
+      put($('#sg-time'), live ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : '–:––');
       const b = s.phase === 'wait' ? ['Đang chờ đối thủ', 'Ván bắt đầu khi cả hai phe có người.']
         : s.phase === 'over' ? [s.result.winner ? `${teamOf(s.result.winner).name.toUpperCase()} THẮNG` : 'HÒA', `${REASON[s.result.reason]} Ván mới sau ${sec}…`]
         : s.len - s.left < 5000 ? [`Ván ${s.round} · Bạn là ${teamOf(myTeam)?.name}`, teamOf(myTeam)?.goal] : null;
-      if (b) { $('#sg-banner').hidden = false; $('#sg-banner h2').textContent = b[0]; $('#sg-banner p').textContent = b[1]; }
+      $('#sg-banner').hidden = !b;
+      if (b) { put($('#sg-banner h2'), b[0]); put($('#sg-banner p'), b[1]); }
     },
     spectate(me, target, device) {
       $('#spectate').hidden = !me || me.alive;
       if (!me || me.alive) return;
       const why = me.out ? 'Bạn vào từ ván sau' : me.killedBy ? `Bạn bị hạ bởi ${me.killedBy}` : 'Bạn đã chết';
-      $('#spectate').textContent = why + (target ? ` · Đang xem ${target.name} · ${device === 'touch' ? 'Chạm nửa phải' : 'Chuột trái'}: đổi người` : '');
+      put($('#spectate'), why + (target ? ` · Đang xem ${target.name} · ${device === 'touch' ? 'Chạm nửa phải' : 'Chuột trái'}: đổi người` : ''));
     },
     hitMarker() { pulse($('#hitmark')); },
     // Gợi ý Nhặt (E trên PC, nút NHẶT trên cảm ứng) và nút ZOOM.
@@ -68,7 +70,7 @@ export function createHud() {
       $('#btn-pick').hidden = !canPick;
       $('#pick-hint').hidden = !canPick || device !== 'desktop';
       if (canPick) $('#pick-hint').textContent = `E: Nhặt ${name}`;
-      $('#btn-pick').textContent = use ? 'DÙNG' : 'NHẶT';
+      put($('#btn-pick'), use ? 'DÙNG' : 'NHẶT');
       if (use) { $('#btn-pick').hidden = false; $('#pick-hint').hidden = false; $('#pick-hint').textContent = `${device === 'desktop' ? (use.ms ? 'Giữ E' : 'E') : (use.ms ? 'Giữ DÙNG' : 'DÙNG')}: ${USE_TEXT[use.kind]}`; }
       $('#use-bar').hidden = !act;
       if (act) { $('#pick-hint').hidden = true; $('#use-bar span').textContent = `Đang ${USE_TEXT[act.kind].toLowerCase()}…`; $('#use-bar progress').value = act.k; }

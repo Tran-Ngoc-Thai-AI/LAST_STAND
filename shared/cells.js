@@ -25,3 +25,14 @@ export function rayNear(map, o, d, max = 200) {
   }
   return max;
 }
+
+// Người ở p có thể lộ ra trước mắt eye không (chỉ để quyết định có cần VẼ hay không, không dùng cho luật chơi).
+// Xét rộng hơn thân 0.5 m mỗi bên để người sắp ló ra khỏi góc tường được vẽ sớm.
+export function mayBeSeen(map, eye, p) {
+  const ax = p.x - eye.x, az = p.z - eye.z, l = Math.hypot(ax, az) || 1;
+  for (const side of [0, 0.8, -0.8]) for (const h of [p.h, 0.9, 0.2]) {
+    const v = [ax - (az / l) * side, p.y + h - eye.y, az + (ax / l) * side], len = Math.hypot(...v) || 1;
+    if (rayNear(map, [eye.x, eye.y, eye.z], v.map((k) => k / len), len) >= len - 0.01) return true;
+  }
+  return false;
+}
