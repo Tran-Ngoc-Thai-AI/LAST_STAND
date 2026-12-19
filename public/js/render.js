@@ -2,6 +2,7 @@
 import * as THREE from '/vendor/three.module.js';
 import { C } from '/shared/constants.js';
 import { rayWorld } from '/shared/physics.js';
+import { mayBeSeen } from '/shared/cells.js';
 import { WEAPONS } from '/shared/weapons.js';
 import { makeCharacter, animate, oneShot } from './characters3d.js';
 import { weaponModel, WEAPON_LEN } from './weapons3d.js';
@@ -13,7 +14,8 @@ import { startTier, lowerTier, modelLevel, LOD_ANIM_EVERY } from './settings.js'
 const ITEM_LEN = { pistol: 0.2, revolver: 0.25, smg: 0.4, shotgun: 0.6, sniper: 0.8 };
 const METAL = new Set(['pillar', 'rail', 'stair']);
 const ITEM_COLORS = { health: 0xe8e8e8, pistol: 0x9aa3ad, revolver: 0x7b7f86, smg: 0x5f6b75, shotgun: 0x8a5a2b, sniper: 0x4a5a3a };
-const COLORS = { wall: 0x8a9099, floor: 0x9aa0a8, crate: 0xb08850, pillar: 0x8a919c, rail: 0xd9822b, stair: 0xa0a7b0, ground: 0x7a7d80 };
+const COLORS = { wall: 0x8a9099, floor: 0x9aa0a8, crate: 0xb08850, pillar: 0x8a919c, rail: 0xd9822b, stair: 0xa0a7b0, ground: 0x7a7d80,
+  earth: 0x6f7a55, plank: 0xa07a52, plaster: 0xc9bd9f, brick: 0x9a5a48, roof: 0x5a4a4a, hedge: 0x3f6b35, car: 0x5b6f8c, container: 0x3f7f8a }; // v8: map Dinh Thự
 
 // Texture tự vẽ bằng canvas (không dùng ảnh ngoài): bê tông, sàn lưới thép, thép chống trượt, gỗ thùng, thép đinh tán.
 // Ảnh xám để màu vật liệu (COLORS) nhuộm lên. size = số mét một ô texture phủ.
@@ -68,8 +70,21 @@ const TEX = {
     g.fillStyle = 'rgba(0,0,0,.4)'; for (let v = 10; v < n; v += 36) { g.beginPath(); g.arc(8, v, 3, 0, 7); g.arc(n - 8, v, 3, 0, 7); g.fill(); }
     g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 2; g.strokeRect(1, 1, n - 2, n - 2);
   }),
+  planks: () => canvasTexture(2, (g, n) => {
+    speckle(g, n, 200, 30);
+    for (let y = 0; y < n; y += 16) { g.fillStyle = `rgba(60,40,20,${0.05 + rnd() * 0.15})`; g.fillRect(0, y, n, 16); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y, n, 1); g.fillRect(rnd() * n, y, 1, 16); }
+  }),
+  soil: () => canvasTexture(4, (g, n) => {
+    speckle(g, n, 190, 70);
+    for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(30,40,10,${0.05 + rnd() * 0.08})`; g.beginPath(); g.ellipse(rnd() * n, rnd() * n, 6 + rnd() * 16, 4 + rnd() * 10, rnd() * 3, 0, 7); g.fill(); }
+  }),
+  bricks: () => canvasTexture(1, (g, n) => {
+    speckle(g, n, 195, 50);
+    g.fillStyle = 'rgba(40,35,30,.45)';
+    for (let y = 0, k = 0; y < n; y += 32, k++) { g.fillRect(0, y, n, 3); for (let x = k % 2 ? 32 : 0; x < n; x += 64) g.fillRect(x, y, 3, 32); }
+  }),
 };
-const TEX_OF = { wall: 'concrete', floor: 'grate', crate: 'wood', pillar: 'metal', rail: 'metal', stair: 'diamond', ground: 'tiles' };
+const TEX_OF = { wall: 'concrete', floor: 'grate', crate: 'wood', pillar: 'metal', rail: 'metal', stair: 'diamond', ground: 'tiles', earth: 'soil', hedge: 'soil', plaster: 'soil', brick: 'bricks', plank: 'planks', roof: 'tiles', car: 'metal', container: 'metal' };
 
 // UV theo kích thước thật (1 ô lưới = 1m) để texture không bị kéo giãn trên hộp lớn.
 function worldUV(geo, w, h, d) {
@@ -82,14 +97,14 @@ function worldUV(geo, w, h, d) {
   }
 }
 
-function label(text) {
+function label(text, color = '#ffb347') {
   const c = document.createElement('canvas');
   const g = c.getContext('2d');
   g.font = '600 28px system-ui';
   c.width = Math.ceil(g.measureText(text).width) + 16; c.height = 40;
   g.font = '600 28px system-ui';
   g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = '#ffb347'; g.textBaseline = 'middle'; g.fillText(text, 8, 21);
+  g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, 8, 21);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false }));
@@ -117,13 +132,13 @@ function avatar(p, models) {
   const ch = makeCharacter(models, p.character, p.color);
   if (ch) g.add(ch.root);
   Object.assign(g.userData, { legs, arms, phase: 0, last: null, box, ch, key: avatarKey(p, models) });
-  const l = label(p.name);
+  const l = label(p.name, p.ally ? '#7ddc7d' : undefined); // v8: đồng đội tên xanh lá
   l.position.y = 2.1;
   g.add(l);
   g.userData.label = l;
   return g;
 }
-const avatarKey = (p, models) => `${p.name}|${p.character}|${p.color}|${models?.size ?? 0}`; // đổi → dựng lại
+const avatarKey = (p, models) => `${p.name}|${p.character}|${p.color}|${!!p.ally}|${models?.size ?? 0}`; // đổi → dựng lại
 const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4(), bodySphere = new THREE.Sphere(new THREE.Vector3(), 1.3);
 
 export function createRenderer(canvas, { low }) {
@@ -252,14 +267,18 @@ export function createRenderer(canvas, { low }) {
     ground.rotation.x = -Math.PI / 2;
     level.add(ground);
     decorate(map);
+    const byMat = new Map(); // v8: gộp hộp cùng vật liệu thành 1 lưới → vài lệnh vẽ dù map có bao nhiêu hộp
     for (const b of map.boxes) {
-      const geo = new THREE.BoxGeometry(b.w, b.h, b.d);
+      const geo = new THREE.BoxGeometry(b.w, b.h, b.d), k = mat(b.type);
       worldUV(geo, b.w, b.h, b.d);
-      const m = new THREE.Mesh(geo, mat(b.type));
-      m.position.set(b.x, b.y + b.h / 2, b.z);
+      geo.translate(b.x, b.y + b.h / 2, b.z);
+      if (byMat.has(k)) byMat.get(k).push(geo); else byMat.set(k, [geo]);
+    }
+    for (const [k, geos] of byMat) {
+      const m = new THREE.Mesh(mergeGeometries(geos), k);
       m.matrixAutoUpdate = false;
-      m.updateMatrix();
       level.add(m);
+      for (const g of geos) g.dispose();
     }
     scene.add(level);
   }
@@ -268,7 +287,7 @@ export function createRenderer(canvas, { low }) {
   const fans = [];
   function decorate(map) {
     fans.length = 0;
-    const b = map.bounds, pipeMat = new THREE.MeshLambertMaterial({ color: 0x6d747d }), redPipe = new THREE.MeshLambertMaterial({ color: 0x8b3a2a });
+    const b = map.bounds, g0 = map.groundY ?? 0, pipeMat = new THREE.MeshLambertMaterial({ color: 0x6d747d }), redPipe = new THREE.MeshLambertMaterial({ color: 0x8b3a2a });
     const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff1c9 }), housing = new THREE.MeshLambertMaterial({ color: 0x2e3238 });
     const sides = [ // [tâm x, tâm z, chiều dài, quay theo trục]
       [(b.minX + b.maxX) / 2, b.minZ + 0.5, b.maxX - b.minX, 0], [(b.minX + b.maxX) / 2, b.maxZ - 0.5, b.maxX - b.minX, 0],
@@ -277,7 +296,7 @@ export function createRenderer(canvas, { low }) {
     sides.forEach(([x, z, len, alongZ], i) => {
       for (const [y, r, m] of [[6.4, 0.22, pipeMat], [5.8, 0.12, redPipe]]) {
         const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), m);
-        p.position.set(x, y, z);
+        p.position.set(x, g0 + y, z);
         p.rotation.set(alongZ ? Math.PI / 2 : 0, 0, alongZ ? 0 : Math.PI / 2);
         level.add(p);
       }
@@ -287,7 +306,7 @@ export function createRenderer(canvas, { low }) {
         const h = new THREE.Mesh(boxGeo, housing); h.scale.set(1.2, 0.35, 0.5);
         const l = new THREE.Mesh(boxGeo, lampMat); l.scale.set(1, 0.12, 0.3); l.position.y = -0.2;
         lamp.add(h, l);
-        lamp.position.set(alongZ ? x + inward[0] * 0.3 : x + k, 4.8, alongZ ? z + k : z + inward[1] * 0.3);
+        lamp.position.set(alongZ ? x + inward[0] * 0.3 : x + k, g0 + 4.8, alongZ ? z + k : z + inward[1] * 0.3);
         lamp.rotation.y = alongZ ? Math.PI / 2 : 0;
         level.add(lamp);
       }
@@ -296,7 +315,7 @@ export function createRenderer(canvas, { low }) {
       const blades = new THREE.Group();
       for (let j = 0; j < 4; j++) { const bl = new THREE.Mesh(boxGeo, pipeMat); bl.scale.set(0.25, 1, 0.05); bl.position.y = 0.5; const arm = new THREE.Group(); arm.rotation.z = (j * Math.PI) / 2; arm.add(bl); blades.add(arm); }
       fan.add(ring, blades);
-      fan.position.set(alongZ ? x + inward[0] * 0.1 : x + (i % 2 ? 10 : -10), 3.2 + (i % 2) * 0.4 + 2, alongZ ? z + (i % 2 ? -12 : 12) : z + inward[1] * 0.1);
+      fan.position.set(alongZ ? x + inward[0] * 0.1 : x + (i % 2 ? 10 : -10), g0 + 3.2 + (i % 2) * 0.4 + 2, alongZ ? z + (i % 2 ? -12 : 12) : z + inward[1] * 0.1);
       fan.rotation.y = alongZ ? Math.PI / 2 : 0;
       fans.push(blades);
       level.add(fan);
@@ -304,7 +323,7 @@ export function createRenderer(canvas, { low }) {
     // vài đèn điểm ấm, chỉ ở chất lượng Cao
     for (const [x, z] of [[0, 0], [-20, -20], [20, 20]]) {
       const pl = new THREE.PointLight(0xffd9a0, 30, 22, 2);
-      pl.position.set(x, 5, z); pl.userData.decor = true;
+      pl.position.set(x, g0 + 5, z); pl.userData.decor = true;
       pl.visible = quality === 'high';
       level.add(pl);
     }
@@ -348,7 +367,14 @@ export function createRenderer(canvas, { low }) {
       a.position.set(p.x, p.y, p.z);
       a.rotation.y = p.yaw;
       // mọi mức chất lượng: có model thì vẽ model (gần = đầy đủ, xa / mức Thấp = bản nhẹ); hình khối chỉ khi thiếu model
-      const lvl = modelLevel(modelTier, !!u.ch, camera.position.distanceTo(bodySphere.center.set(p.x, p.y + 0.9, p.z)), frustum.intersectsSphere(bodySphere));
+      const dist = camera.position.distanceTo(bodySphere.center.set(p.x, p.y + 0.9, p.z));
+      let inView = frustum.intersectsSphere(bodySphere);
+      // v8: Dinh Thự nhiều phòng, cả hai phe hay nằm trong khung nhìn nhưng khuất tường → máy yếu khỏi vẽ. Ló ra là vẽ ngay, khuất 0.3 giây mới thôi.
+      if (inView && modelTier !== 'high' && curMap?.mode === 'siege') {
+        if ((u.seenN = (u.seenN ?? seen.size) + 1) % 3 === 0 && mayBeSeen(curMap, camera.position, p)) u.seenAt = now; // 3 khung xét một lần, so le theo người
+        inView = now - (u.seenAt ?? -1e9) < 300;
+      }
+      const lvl = modelLevel(modelTier, !!u.ch, dist, inView);
       const useModel = lvl === 'full' || lvl === 'lod';
       u.box.visible = lvl === 'box';
       u.lvl = lvl;
@@ -363,7 +389,7 @@ export function createRenderer(canvas, { low }) {
         }
       }
       if (u.gunId !== p.weapon) setGun(u, p.weapon);
-      u.label.visible = alive;
+      u.label.visible = alive && !p.hostage && lvl !== 'hidden'; // con tin đã có nhãn nhìn xuyên tường
       a.visible = alive || useModel; // model nằm lại chỗ chết đến khi hồi sinh; hình khối thì ẩn như v1
     }
     for (const [id, a] of avatars) if (!seen.has(id)) { scene.remove(a); avatars.delete(id); }
@@ -376,7 +402,7 @@ export function createRenderer(canvas, { low }) {
     u.boxGun?.removeFromParent(); u.chGun?.removeFromParent();
     u.boxGun = weaponModel(models, id, 'world');
     if (u.boxGun) { u.boxGun.position.set(0.3, 1.2, -0.05 - (WEAPON_LEN[id] ?? 0.4) / 2); u.box.add(u.boxGun); }
-    u.box.parent.userData.gun.visible = !u.boxGun;
+    u.box.parent.userData.gun.visible = !u.boxGun && !!id; // con tin (v8) không cầm súng
     const hand = u.ch?.bones.hand;
     u.chGun = hand ? weaponModel(models, id, 'world') : null;
     if (u.chGun) {
@@ -439,6 +465,47 @@ export function createRenderer(canvas, { low }) {
     }
   }
 
+  // v8: điểm đặt bom, khu cứu hộ, quả bom, và nhãn nhìn xuyên tường để biết phải đi đâu.
+  const siegeG = new THREE.Group(); scene.add(siegeG);
+  let bombMesh = null, marks = new Map();
+  const flat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+  function buildSiege(map) {
+    siegeG.clear(); marks = new Map(); bombMesh = null;
+    if (map.mode !== 'siege') return;
+    const disc = (x, y, z, r, color) => { const m = new THREE.Mesh(new THREE.RingGeometry(r - 0.2, r, 32), flat(color, 0.8)); m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.03, z); siegeG.add(m); };
+    for (const s of map.bombSites) disc(s.x, s.y, s.z, C.SIEGE.SITE_RADIUS, 0xff5a4a);
+    const z = map.rescueZone, m = new THREE.Mesh(new THREE.PlaneGeometry(z.maxX - z.minX, z.maxZ - z.minZ), flat(0x5cb85c, 0.3));
+    m.rotation.x = -Math.PI / 2; m.position.set((z.minX + z.maxX) / 2, z.y + 0.02, (z.minZ + z.maxZ) / 2); siegeG.add(m);
+    bombMesh = new THREE.Group();
+    const body = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: 0x3a2f20 })), led = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: 0xff2a1a }));
+    body.scale.set(0.5, 0.25, 0.35); body.position.y = 0.13; led.scale.set(0.1, 0.06, 0.1); led.position.y = 0.28;
+    bombMesh.add(body, led); bombMesh.userData.led = led; bombMesh.visible = false; siegeG.add(bombMesh);
+  }
+  // list = [{ id, text, color, x, y, z }]: nhãn vẽ đè lên tường, cỡ không đổi theo khoảng cách
+  const dropMark = (s) => { siegeG.remove(s); s.material.map.dispose(); s.material.dispose(); }; // đồng hồ bom đổi chữ mỗi giây
+  function setMarks(list) {
+    const seen = new Set();
+    for (const k of list) {
+      seen.add(k.id);
+      let s = marks.get(k.id);
+      if (!s || s.userData.text !== k.text) {
+        if (s) dropMark(s);
+        s = label(k.text, k.color); s.material.depthTest = false; s.material.sizeAttenuation = false; s.material.fog = false; s.material.opacity = 0.85; s.renderOrder = 10;
+        s.scale.multiplyScalar(0.07); s.userData.text = k.text; marks.set(k.id, s); siegeG.add(s);
+      }
+      s.userData.at = k;
+    }
+    for (const [id, s] of marks) if (!seen.has(id)) { dropMark(s); marks.delete(id); }
+  }
+  function placeMarks() { // xa hơn tầm vẽ thì kéo nhãn lại gần theo đúng hướng
+    for (const s of marks.values()) {
+      const k = s.userData.at, v = tmpV.set(k.x, k.y, k.z).sub(camera.position), d = v.length();
+      if (d > 40) v.multiplyScalar(40 / d);
+      s.position.copy(camera.position).add(v);
+    }
+    if (bombMesh?.visible) bombMesh.userData.led.visible = performance.now() % 500 < 250;
+  }
+
   function shot(e, mine) {
     oneShot(avatars.get(e.id)?.userData.ch, WEAPONS[e.weapon]?.melee ? 'melee' : 'shoot');
     if (!mine || e.through) { // vệt đạn của người khác; v6: đạn xuyên thì người bắn cũng thấy vệt tới điểm cuối thật
@@ -478,7 +545,12 @@ export function createRenderer(canvas, { low }) {
   resize();
 
   return {
-    scene, camera, setMap, setPlayers, setItems, shot,
+    scene, camera, setPlayers, setMarks,
+    setMap(map) { setMap(map); buildSiege(map); },
+    setBomb(b) { if (bombMesh) { bombMesh.visible = !!b && b.state !== 'ready'; if (bombMesh.visible) bombMesh.position.set(b.x, b.y, b.z); } },
+    boom(x, y, z) { sparks(x, y + 0.5, z, 30); for (let i = 0; i < 12; i++) pool.spawn({ kind: 'smoke', x: x + Math.random() * 3 - 1.5, y: y + Math.random() * 2, z: z + Math.random() * 3 - 1.5, vy: 1 }); },
+    get marks() { return [...marks.values()].map((s) => s.userData.text); },
+    setItems, shot,
     setModels(m) { models = m; buildView(); itemGroup.clear(); warmUp(); }, // Map từ loadAssets; nhân vật được dựng lại ở lần setPlayers sau
     hitReact(id) { const c = avatars.get(id)?.userData.ch; if (c) { c.hitAt = performance.now(); oneShot(c, 'hit'); } },
     get avatarInfo() { return [...avatars].map(([id, a]) => ({ id, model: !!a.userData.ch, modelShown: !!a.userData.ch?.root.parent && a.visible, boxShown: a.userData.box.visible && a.visible, anim: a.userData.ch?.base ?? null, lvl: a.userData.lvl ?? null })); },
@@ -572,6 +644,7 @@ export function createRenderer(canvas, { low }) {
         g.rotation.set(-k * 2.5, k * 1.2, -k * 2);
       }
       // hạt hiệu ứng
+      placeMarks();
       pool.update(Math.min(0.05, (now - (lastFx || now)) / 1000)); lastFx = now;
       pool.items.forEach((o, i) => {
         const [col, sx, sy, sz] = FX_LOOK[o.kind], k = o.age / o.life, grow = o.kind === 'smoke' ? 1 + k * 1.5 : 1 - (o.kind === 'spark' ? k : 0);

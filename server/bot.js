@@ -4,8 +4,9 @@
 import { C } from '../shared/constants.js';
 import { WEAPONS, isGun } from '../shared/weapons.js';
 import { pickMode, inPickRange } from '../shared/items.js';
-import { buildNav, findPath } from '../shared/nav.js';
-import { rayWorld, solids, eyeHeight } from '../shared/physics.js';
+import { buildNav, findPath, nearestNode } from '../shared/nav.js';
+import { rayNear } from '../shared/cells.js';
+import { solids, eyeHeight } from '../shared/physics.js';
 
 export const BOT_NAMES = ['Sói', 'Báo', 'Hổ', 'Gấu', 'Ưng', 'Rắn', 'Cáo', 'Lửa', 'Sấm', 'Bão', 'Đá', 'Thép', 'Gió', 'Mèo', 'Cú', 'Nhím'];
 
@@ -30,7 +31,7 @@ export class Bot {
   }
 
   reset() {
-    Object.assign(this, { lastHp: C.MAX_HP, dodgeUntil: 0, useCover: false, avoid: {}, goal: null, path: null, k: 0, planAt: 0, target: null, fireAt: 0, aimErr: [0, 0], aimAt: 0, strafe: 1, strafeAt: 0, stuckFrom: null, stuckAt: 0, blindUntil: 0, backUntil: 0 });
+    Object.assign(this, { lastHp: C.MAX_HP, dodgeUntil: 0, useCover: false, avoid: {}, goal: null, path: null, k: 0, planAt: 0, target: null, fireAt: 0, aimErr: [0, 0], aimAt: 0, strafe: 1, strafeAt: 0, stuckFrom: null, stuckAt: 0, blindUntil: 0, backUntil: 0, via: null, post: null });
   }
 
   get level() { return this.levelOf(); }
@@ -43,7 +44,7 @@ export class Bot {
     const o = [a.x, a.y + eyeHeight(a), a.z];
     const d = [x - o[0], y - o[1], z - o[2]];
     const dist = Math.hypot(...d);
-    return rayWorld(this.game.map, o, d.map((v) => v / dist), dist) >= dist - 0.05;
+    return rayNear(this.game.map, o, d.map((v) => v / dist), dist) >= dist - 0.05;
   }
 
   // Vật cản thấp sát bên (≤ 1.5m) nằm về phía địch: ngồi xuống là nấp được.
@@ -59,7 +60,7 @@ export class Bot {
   findTarget(p) {
     let best = null, bd = Infinity;
     for (const q of this.game.players.values()) {
-      if (q === p || !q.alive) continue;
+      if (q === p || !q.alive || (p.team && q.team === p.team)) continue;
       const b = q.body, dist = Math.hypot(b.x - p.body.x, b.y - p.body.y, b.z - p.body.z);
       if (dist > this.cfg.viewRange || dist >= bd) continue;
       if (q !== this.target && Math.abs(angleDiff(yawTo(p.body, b), p.yaw)) > C.BOT_FOV / 2) continue;
@@ -81,9 +82,68 @@ export class Bot {
     return best;
   }
 
+  // ---- v8: nhiệm vụ ở map hai phe. Vị trí con tin, điểm bom, khu cứu hộ là thông tin ai cũng thấy. ----
+  // Trả đích, hoặc null = đứng giữ chỗ.
+  mission(p) {
+    const s = this.game.siege, map = this.game.map, b = p.body, far = (o) => Math.hypot(o.x - b.x, o.z - b.z) + Math.abs(o.y - b.y) * 3;
+    const go = (key, o) => ({ key, x: o.x, y: o.y, z: o.z });
+    // súng / máu ở gần trên đường đi
+    const items = this.game.items.filter((it) => it.active && !(this.avoid.key === 'item' + it.id && this.game.time < this.avoid.until));
+    const near = (list, max) => { const it = list.filter((i) => far(i) <= max && Math.abs(i.y - b.y) < 2).sort((x, y) => far(x) - far(y))[0]; return it && { ...go('item' + it.id, it), item: it.id }; };
+    const keep = this.goal?.item && items.find((i) => i.id === this.goal.item && pickMode(i, p));
+    if (keep && far(keep) < 20) return this.goal; // giữ đích cũ: trên cầu thang, đồ ở hai tầng lúc gần lúc xa
+    const leading = s.hostages.some((h) => h.by === p.id);
+    const pick = leading ? null : (p.hp < this.cfg.lowHp ? near(items.filter((i) => i.type === 'health'), 20) : null)
+      ?? (WEAPONS[p.weapon].melee || p.weapon === 'pistol' ? near(items.filter((i) => isGun(i.type) && i.type !== 'pistol'), 14) : null);
+    if (pick) return pick;
+    const mates = [...this.game.players.values()].filter((q) => q.bot && q.alive && q.team === p.team).sort((x, y) => x.id - y.id), me = mates.indexOf(p);
+    if (p.team === 'civ') {
+      if (s.bomb.state === 'ready' && me === 0) { const t = map.bombSites[s.round % map.bombSites.length]; return go('site' + t.id, t); } // một bot đi đặt bom; chết thì bot kế tiếp thành số 0
+      return this.guard(p, s.bomb.state === 'planted' && me <= 1 ? s.bomb : s.hostages[me % s.hostages.length].body); // đã đặt: 2 bot giữ bom, còn lại giữ con tin
+    }
+    // ít người hơn phe dân: thôi tấn công, lui về giữ trại (số người sống hiện trên màn hình mọi người)
+    if (s.bomb.state !== 'planted' && !leading && s.alive('sol').length < s.alive('civ').length) return this.guard(p, map.bombSites[me % map.bombSites.length], 8);
+    if (s.bomb.state === 'planted' && [...mates].sort((x, y) => Math.hypot(x.body.x - s.bomb.x, x.body.z - s.bomb.z) - Math.hypot(y.body.x - s.bomb.x, y.body.z - s.bomb.z)).indexOf(p) < 2) return go('bomb', s.bomb);
+    const z = map.rescueZone, home = { x: (z.minX + z.maxX) / 2, y: z.y, z: z.maxZ - 1.5 };
+    if (leading) return go('home', home);
+    const open = [0, 1].map((i) => (me + i) % s.hostages.length).filter((i) => !s.hostages[i].safe && s.hostages[i].by == null);
+    if (!open.length) { const h = s.hostages.find((h) => h.by != null); return h ? this.guard(p, h.body, 5) : go('home', home); } // đi kèm con tin về
+    // mỗi nhóm vào nhà bằng một lối khác nhau, đổi theo ván
+    if (this.via === null && map.entries) this.via = (s.round * 2 + (me % 2)) % map.entries.length;
+    const e = map.entries?.[this.via];
+    if (e && far(e) > 2.5 && b.z > e.z) return go('entry' + this.via, e);
+    this.via = -1;
+    const h = s.hostages[open[0]].body;
+    return go(`h${open[0]}:${Math.round(h.x)},${Math.round(h.z)}`, h);
+  }
+
+  // Hướng địch sẽ tới: điểm cách chỗ giữ ~6 m trên đường từ trung tâm phía địch.
+  threat(p, n) {
+    const from = p.team === 'civ' ? { x: 6, y: 3, z: 26 } : { x: 0, y: 3, z: -6 };
+    const path = findPath(this.nav, nearestNode(this.nav, from), nearestNode(this.nav, n), true);
+    return path?.length ? this.nav.nodes[path[Math.max(0, path.length - 4)]] : from;
+  }
+
+  // Giữ chỗ quanh một điểm: đứng 8–16 giây rồi đổi vị trí.
+  guard(p, at, r = 5) {
+    const moved = !this.post || Math.hypot(this.post.ax - at.x, this.post.az - at.z) > 4;
+    if (moved || this.game.time > this.post.until) {
+      const spots = this.nav.nodes.filter((n, i) => this.nav.edges[i].length && Math.abs(n.y - at.y) < 1 && Math.hypot(n.x - at.x, n.z - at.z) <= r);
+      const n = spots[Math.floor(this.game.rng() * spots.length)] ?? at;
+      this.post = { x: n.x, y: n.y, z: n.z, ax: at.x, az: at.z, until: this.game.time + this.rand(8000, 16000), yaw: yawTo(n, this.threat(p, n)) };
+    }
+    const t = this.post;
+    if (Math.hypot(t.x - p.body.x, t.z - p.body.z) < 0.6 && Math.abs(t.y - p.body.y) < 1) return null;
+    return { key: `g${t.x},${t.y},${t.z}`, x: t.x, y: t.y, z: t.z };
+  }
+
   // Chọn đích khi không đánh nhau: máu thấp → hộp máu; cầm đồ cận chiến → súng gần nhất;
   // cấp Thường/Khó cầm súng thường → súng mạnh (Thường: trong 15m, Khó: cả map); còn lại → đi tuần.
   chooseGoal(p) {
+    if (this.game.siege?.phase === 'live') {
+      const g = this.mission(p);
+      if (!g || this.avoid.key !== g.key || this.game.time >= this.avoid.until) return g;
+    }
     const L = this.cfg, near15 = (it) => L.gunPriority >= 2 || Math.hypot(it.x - p.body.x, it.z - p.body.z) <= 15;
     const items = this.game.items.filter((it) => it.active && pickMode(it, p) === 'auto');
     const want = p.hp < L.lowHp ? items.filter((it) => it.type === 'health')
@@ -113,6 +173,7 @@ export class Bot {
   steer(p) {
     const b = p.body, game = this.game;
     const goal = this.chooseGoal(p);
+    if (!goal) { this.goal = null; this.path = null; return null; } // v8: giữ chỗ
     if (!this.goal || goal.key !== this.goal.key) { this.goal = goal; this.path = null; }
     if (this.goal.item && !game.items.some((it) => it.id === this.goal.item && it.active)) { this.goal = null; return null; }
     if (!this.path || game.time >= this.planAt) this.plan(p);
@@ -132,10 +193,17 @@ export class Bot {
     return yawTo(b, this.goal);
   }
 
+  works(p) {
+    const k = this.goal?.key ?? '';
+    if (!/^(site|bomb|h\d)/.test(k) || Math.hypot(this.goal.x - p.body.x, this.goal.z - p.body.z) > 2.5) return false;
+    return !!this.game.siege.target(p);
+  }
+
   think() {
     const p = this.game.players.get(this.id);
     if (!p) return null;
     if (!p.alive) { this.reset(); return null; }
+    if (this.round !== this.game.siege?.round) { this.round = this.game.siege.round; this.reset(); } // v8: ván mới, đã về chỗ xuất phát
     const L = this.cfg;
     this.used = this.level; // test: cấp độ thật sự dùng ở lần suy nghĩ gần nhất
     const now = this.game.time, b = p.body;
@@ -185,9 +253,12 @@ export class Bot {
           if (msg.crouch) msg.fire = false;
         } else if (p.hp < L.lowHp && this.useCover) msg.crouch = true;
       }
+    } else if (this.game.siege && this.works(p)) { // v8: tới nơi → giữ nút DÙNG, đứng yên
+      msg.use = true;
     } else {
       const yaw = this.steer(p);
       if (yaw != null) { msg.yaw = yaw; msg.move = [0, 1]; msg.jump = !!this.jumpNow; this.jumpNow = false; }
+      else if (this.game.siege && !this.goal) msg.yaw = (this.post?.yaw ?? p.yaw) + Math.sin(now / 900) * 0.8; // đang giữ chỗ: nhìn về phía địch sẽ tới, quét qua lại
       // đích là súng phải đổi (bấm Nhặt): tới nơi thì bấm
       const it = this.goal?.item && this.game.items.find((i) => i.id === this.goal.item);
       if (it && inPickRange(it, b) && pickMode(it, p) === 'swap') msg.pick = true;

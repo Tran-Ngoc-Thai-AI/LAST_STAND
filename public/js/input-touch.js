@@ -68,12 +68,12 @@ export function createTouchInput(root, look, opts) {
     el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add('active'); onDown(); }, { passive: false });
     const up = (e) => { e.preventDefault(); el.classList.remove('active'); onUp?.(); };
     el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
-    el.addEventListener('click', onDown); // chuột trên màn cảm ứng
+    el.addEventListener('click', () => { onDown(); setTimeout(() => onUp?.(), 100); }); // chuột trên màn cảm ứng
     return el;
   };
   button('#btn-jump', () => { look.jumpQueued = true; });
   button('#btn-score', () => { look.score = !look.score; });
-  button('#btn-pick', () => { look.pickQueued = true; });
+  button('#btn-pick', () => { look.pickQueued = true; look.use = true; }, () => { look.use = false; }); // v8: cùng nút, ở nhiệm vụ thì đổi nhãn thành DÙNG (giữ)
   button('#btn-zoom', () => { look.alt = !look.alt; });
   // Nút NGỒI: giữ nút, đồng thời ngón đó vuốt được để ngắm.
   const holdLook = (id, set) => {

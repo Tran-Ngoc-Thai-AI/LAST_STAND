@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { C } from '../shared/constants.js';
 import { MAPS } from '../shared/maps/index.js';
+import { TEAMS, validTeam } from '../shared/teams.js';
 import { Game } from './game.js';
 import { Bot, BOT_NAMES } from './bot.js';
 import { isGun } from '../shared/weapons.js';
@@ -55,8 +56,11 @@ export class Rooms {
 
   info(room) {
     const humans = room.members.size;
-    return { id: room.id, name: room.name, mapId: room.mapId, humans, bots: room.bots.size, private: room.private, botsEnabled: room.botsEnabled, botCount: room.botCount, botLevel: room.botLevel, full: humans >= C.ROOM_SIZE };
+    return { id: room.id, name: room.name, mapId: room.mapId, humans, bots: room.bots.size, private: room.private, botsEnabled: room.botsEnabled, botCount: room.botCount, botLevel: room.botLevel, full: humans >= C.ROOM_SIZE, ...(room.game.siege && { teams: this.humansByTeam(room) }) };
   }
+
+  // v8: số người thật mỗi phe (map hai phe)
+  humansByTeam(room) { return Object.fromEntries(TEAMS.map(({ id }) => [id, [...room.members.keys()].filter((m) => room.game.players.get(m)?.team === id).length])); }
 
   list() { return [...this.rooms.values()].map((r) => this.info(r)); }
 
@@ -94,7 +98,7 @@ export class Rooms {
   }
 
   // Trả { room, player, token } hoặc { error }.
-  async join(roomId, { name, password, ip, conn, resume, character, color }) {
+  async join(roomId, { name, password, ip, conn, resume, character, color, team }) {
     let room = this.rooms.get(roomId);
     if (!room) return { error: 'room_not_found' };
     if (room.private) {
@@ -109,6 +113,11 @@ export class Rooms {
       old.conn?.terminate?.();
     }
     if (room.members.size >= C.ROOM_SIZE) return { error: 'room_full' };
+    if (room.game.siege) { // v8: phe lạ / không gửi → vào phe ít người thật hơn
+      const n = this.humansByTeam(room);
+      if (!validTeam(team)) team = n.sol < n.civ ? 'sol' : 'civ';
+      else if (n[team] >= C.SIEGE.TEAM_SIZE) return { error: 'team_full' };
+    }
     const id = this.nextId++;
     const playerName = cleanText(name, 16) || 'Player' + (100 + Math.floor(this.rng() * 900));
     const token = crypto.randomBytes(12).toString('hex');
@@ -116,7 +125,7 @@ export class Rooms {
     this.tokens.set(token, { roomId, playerId: id, conn });
     room.emptySince = null;
     if (!room.permanent && room.ownerId == null) room.ownerId = id;
-    const player = room.game.addPlayer({ id, name: playerName, character, color });
+    const player = room.game.addPlayer({ id, name: playerName, character, color, team });
     this.balance(room);
     return { room, player, token };
   }
@@ -142,24 +151,32 @@ export class Rooms {
   balance(room) {
     const humans = room.members.size, free = Math.max(0, C.ROOM_SIZE - humans);
     const want = this.botsAllowed && room.botsEnabled && humans > 0 ? (room.botCount === 'auto' ? free : Math.min(room.botCount, free)) : 0;
+    if (room.game.siege) { // v8: thêm từng bot vào phe ít người hơn, tối đa TEAM_SIZE mỗi phe
+      const n = this.humansByTeam(room), need = { civ: 0, sol: 0 };
+      for (let i = 0; i < want; i++) need[n.sol + need.sol < n.civ + need.civ ? 'sol' : 'civ']++;
+      const bots = (t) => [...room.bots.keys()].filter((b) => room.game.players.get(b).team === t).length;
+      for (const { id } of TEAMS) while (bots(id) > need[id]) this.removeBot(room, this.botToRemove(room, id));
+      for (const { id } of TEAMS) while (bots(id) < need[id]) this.addBot(room, id);
+      return;
+    }
     while (room.bots.size > want) this.removeBot(room, this.botToRemove(room));
     while (room.bots.size < want) this.addBot(room);
   }
 
   // Bớt bot: bot đang chết trước, rồi bot ở xa người thật nhất (không xóa bot đang đấu súng).
-  botToRemove(room) {
+  botToRemove(room, team) {
     const g = room.game, humans = [...room.members.keys()].map((id) => g.players.get(id)).filter((h) => h?.alive);
     const far = (p) => (humans.length ? Math.min(...humans.map((h) => Math.hypot(h.body.x - p.body.x, h.body.y - p.body.y, h.body.z - p.body.z))) : 0);
-    return [...room.bots.keys()].map((id) => g.players.get(id)).sort((a, b) => (a.alive - b.alive) || far(b) - far(a))[0].id;
+    return [...room.bots.keys()].map((id) => g.players.get(id)).filter((p) => !team || p.team === team).sort((a, b) => (a.alive - b.alive) || far(b) - far(a))[0].id;
   }
 
-  addBot(room) {
+  addBot(room, team) {
     const id = this.nextId++;
     const used = new Set([...room.game.players.values()].map((p) => p.name));
     const free = BOT_NAMES.filter((n) => !used.has('[BOT] ' + n));
     const name = '[BOT] ' + (free.length ? free[Math.floor(this.rng() * free.length)] : 'Bot' + id);
     // bot chọn mẫu nhân vật + màu áo ngẫu nhiên
-    room.game.addPlayer({ id, name, bot: true, character: CHARACTERS[Math.floor(this.rng() * CHARACTERS.length)].id, color: SHIRT_COLORS[Math.floor(this.rng() * SHIRT_COLORS.length)] });
+    room.game.addPlayer({ id, name, bot: true, character: CHARACTERS[Math.floor(this.rng() * CHARACTERS.length)].id, color: SHIRT_COLORS[Math.floor(this.rng() * SHIRT_COLORS.length)], team });
     room.bots.set(id, new Bot(room.game, id, () => room.botLevel)); // một não bot, đọc cấp độ hiện tại của phòng
   }
 

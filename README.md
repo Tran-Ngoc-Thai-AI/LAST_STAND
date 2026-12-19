@@ -29,6 +29,17 @@ WASD đi · chuột ngắm / bắn · chuột phải zoom · Space nhảy · Ctr
 - **Chất lượng** Tự động / Thấp / Vừa / Cao. Tự động: máy cảm ứng hoặc ≤ 4 nhân dùng độ phân giải ×1, tầm nhìn 55 m; model 3D bắt đầu ở mức Cao (máy mạnh) hoặc Vừa (máy yếu); FPS thấp thì hạ model một bậc trước, rồi mới hạ độ phân giải.
 - Thiếu hoặc hỏng model thì game vẫn chạy bằng hình khối như v1. Model chỉ để nhìn: hộp trúng đạn và vật lý vẫn do `shared/physics.js` quyết định.
 
+## Map Dinh Thự (v8)
+
+Tạo phòng và chọn map **Dinh Thự**: 5 đấu 5 theo ván, bot lấp chỗ trống. Chọn phe (phím 1 / 2 hoặc chạm) rồi chọn màu áo.
+
+- **Thường dân** cố thủ trong nhà, **Lính** tấn công từ trại. Đồng đội không làm hại nhau. Chết thì xem đồng đội tới ván sau.
+- **Lính thắng** khi diệt hết dân, hoặc đưa cả 2 con tin về khu cứu hộ trong trại.
+- **Dân thắng** khi diệt hết lính, bom đặt ở trại lính nổ, hoặc hết 4 phút.
+- **Giữ E** (nút DÙNG trên điện thoại): dẫn con tin, đặt bom (3 giây, nổ sau 35 giây), gỡ bom (5 giây).
+
+Map cũ giữ nguyên luật: ai cũng là địch, chết 5 giây thì hồi sinh. Đo cân bằng hai phe: `node scripts/siege-balance.mjs [số ván] [easy|normal|hard]`.
+
 ### Tài nguyên
 
 Mọi file trong `public/assets/` là CC0, ghi nguồn trong `CREDITS.md` và `public/assets/manifest.json`. Chuẩn bị lại từ file gốc:
@@ -40,12 +51,6 @@ node scripts/glb-info.js public/assets/weapons/pistol-view.glb   # xem số tam 
 ```
 
 So tốc độ server giữa hai bản (8 phòng × 10 nhân vật): `node scripts/bench-server.js <thư mục repo> [giây]`.
-
-## Hitbox nới cho cảm ứng (v7)
-
-Phát bắn từ điều khiển cảm ứng gửi `touch: true`; server nới bán kính ngang hộp trúng đạn (thân và đầu) × `TOUCH_HIT_MULT` (1.25, `shared/constants.js`). Chiều cao hộp, dao và bot không đổi.
-
-**Rủi ro đã chấp nhận:** server không kiểm chứng được người chơi có thật dùng cảm ứng. Người chơi máy tính sửa client có thể tự gửi `touch: true` để được hộp lớn hơn. v7 không có cơ chế chống việc này.
 
 
 ## Deploy lên Azure App Service
@@ -123,13 +128,10 @@ Kiểm tra:
 
 ```bash
 # Web app mới tạo thường tắt đăng nhập kiểu publish profile → bật lên
-az resource update --resource-group last-stand-rg --namespace Microsoft.Web \
-  --resource-type basicPublishingCredentialsPolicies --parent sites/last-stand-7k3q \
-  --name scm --set properties.allow=true
+az resource update --resource-group last-stand-rg --namespace Microsoft.Web --resource-type basicPublishingCredentialsPolicies --parent sites/last-stand-7k3q --name scm --set properties.allow=true
 
 # Lấy publish profile (XML, là mật khẩu deploy: không commit, không gửi ai)
-az webapp deployment list-publishing-profiles --resource-group last-stand-rg \
-  --name last-stand-7k3q --xml > publish-profile.xml
+az webapp deployment list-publishing-profiles --resource-group last-stand-rg --name last-stand-7k3q --xml > publish-profile.xml
 ```
 
 Trên GitHub: repo → **Settings → Secrets and variables → Actions → New repository secret**.
@@ -221,33 +223,19 @@ git checkout main  # quay lại nhánh đang làm
 
 Kiểm tra `/health` trả `ok` và header `X-App-Version: v4.0`. Mọi phòng bị xóa như mỗi lần deploy. v4 có tự tải lại khi lệch phiên bản nên tab đang mở v5 tự chuyển về v4. v4 không biết số lượng / cấp độ bot: mọi phòng lại lấp đủ 10 nhân vật bằng bot kiểu cũ.
 
-### 12. Quay về v5.0 (nếu v6 lỗi nặng trên Azure)
+### 12. Quay về v7.0 (nếu v8 lỗi nặng trên Azure)
 
-Tag `v5.0` giữ nguyên. Deploy lại đúng bản đó:
+Tag `v7.0` giữ nguyên. Deploy lại đúng bản đó:
 
 ```bash
-git checkout v5.0
-npm run zip        # file VERSION = v5.0
+git checkout v7.0
+npm run zip        # file VERSION = v7.0
 az webapp deploy --resource-group last-stand-rg --name last-stand-7k3q \
   --src-path last-stand.zip --type zip
 git checkout main  # quay lại nhánh đang làm
 ```
 
-Kiểm tra `/health` trả `ok` và header `X-App-Version: v5.0`. Mọi phòng bị xóa như mỗi lần deploy. Tab đang mở v6 tự tải lại về v5. v5 không có bắn xuyên và tốc độ theo vũ khí: mọi súng bị vật cản chắn, ai cũng đi 7 m/s.
-
-### 13. Quay về v6.0 (nếu v7 lỗi nặng trên Azure)
-
-Tag `v6.0` giữ nguyên. Deploy lại đúng bản đó:
-
-```bash
-git checkout v6.0
-npm run zip        # file VERSION = v6.0
-az webapp deploy --resource-group last-stand-rg --name last-stand-7k3q \
-  --src-path last-stand.zip --type zip
-git checkout main  # quay lại nhánh đang làm
-```
-
-Kiểm tra `/health` trả `ok` và header `X-App-Version: v6.0`. Mọi phòng bị xóa như mỗi lần deploy. Tab đang mở v7 tự tải lại về v6. v6 không nới hitbox cho cảm ứng, chỉ có 22 súng trên map, tay cầm súng kiểu cũ và có lại thanh chỉnh góc nhìn.
+Kiểm tra `/health` trả `ok` và header `X-App-Version: v7.0`. Mọi phòng bị xóa như mỗi lần deploy. v7 không có map Dinh Thự và hai phe.
 
 ### Lưu ý
 

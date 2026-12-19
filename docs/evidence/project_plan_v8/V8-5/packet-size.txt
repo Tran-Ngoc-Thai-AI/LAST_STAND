@@ -1,0 +1,2 @@
+{"map":"lab","avg":4965,"max":6497,"siegePart":0,"items":48}
+{"map":"manor","avg":6383,"max":7889,"siegePart":349,"items":51}

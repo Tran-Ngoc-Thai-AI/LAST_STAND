@@ -293,6 +293,18 @@ Ghi chú V7-2b (người dùng không duyệt tay ở lần nghiệm thu V7-4):
 - Đã thử tay từ model nhân vật và tay PSX (CC0, Drillimpact) nhưng người dùng không duyệt cả hai, nên đã gỡ hết, không thêm file model.
 - Theo yêu cầu người dùng: không vẽ tay; súng kéo sát camera và hạ thấp để chỗ cầm (báng, băng đạn) ra khỏi khung hình. Súng to (dài > 0.3, tức trừ dao / súng lục / ổ quay) hạ thêm và dạt phải để thấy map nhiều hơn. Bảng `HAND_POSE` và `__game.hands` giữ nguyên (test V7-2 vẫn xanh).
 
+## v8 (kế hoạch: `project_plan_v8.md`, nhánh `v8` tách từ `main` = `v7.0` + tài liệu)
+
+Bằng chứng từng phase: `docs/evidence/project_plan_v8/<phase>/`. Quyết định phát sinh: mục 10 của plan.
+
+| Phase | Trạng thái | Ngày | npm test | DevTools |
+|---|---|---|---|---|
+| V8-1 | ✅ Xong | 2026-12-19 | 230/231 (đỏ: `phase7-load` hẹn giờ Windows như v7) | D/P/T/A PASS |
+| V8-2 | ✅ Xong | 2026-12-19 | 247/248 (đỏ: `phase7-load` hẹn giờ Windows) | D/P PASS |
+| V8-3 | ✅ Xong | 2026-12-19 | 261/262 (đỏ: `phase7-load` hẹn giờ Windows) | D/P/T PASS |
+| V8-4 | ✅ Xong | 2026-12-19 | 270/271 (đỏ: `phase7-load` hẹn giờ Windows; chạy chung với V8-5) | D 3 ván, P 1 ván PASS |
+| V8-5 | ✅ Xong | 2026-12-19 | 270/271 (đỏ: `phase7-load` hẹn giờ Windows) | D/P/T/A đo FPS |
+
 ## v1
 
 Ghi chú Phase 3: test trình duyệt lần đầu FAIL bước 3.3 (thời gian chết 5.82 giây > 5.6). Nguyên nhân: server đếm giờ trận theo số tick, mà `setInterval(33.3ms)` trên Windows chạy ~37–39ms một lần, nên giờ trận chậm hơn giờ thật ~15% (hồi sinh, bất tử, hồi vật phẩm đều chậm; server cũng xử lý di chuyển chậm hơn client dự đoán). Đã sửa `server/index.js`: vòng tick chạy bù theo đồng hồ thật; thêm `tests/integration/tick-rate.test.js` (không có bản sửa thì test báo 54 tick thay vì 60 trong 2 giây). Chạy lại: 5.00 giây.

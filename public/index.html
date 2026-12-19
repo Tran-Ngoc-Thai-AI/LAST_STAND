@@ -59,12 +59,27 @@
   </form>
 </dialog>
 
+<dialog id="dlg-team">
+  <form method="dialog">
+    <h2>Chọn phe</h2>
+    <div id="team-list" role="radiogroup" aria-label="Phe"></div>
+    <p class="note" id="team-goal"></p>
+    <div class="colors" id="team-colors" role="radiogroup" aria-label="Màu áo"></div>
+    <p class="err" id="team-err"></p>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Hủy</button><button class="btn" id="team-ok">Vào trận</button></div>
+  </form>
+</dialog>
+
 <div id="game" hidden>
   <canvas id="view"></canvas>
   <div id="crosshair"></div>
   <div id="scope" hidden></div>
   <div id="hud-top"><span id="hud-room"></span> · <span id="hud-players"></span> · <span id="hud-ping"></span><span id="hud-net"></span></div>
   <div id="hud">
+    <div id="siege" hidden><div id="siege-bar"><span id="sg-civ"></span><b id="sg-time"></b><span id="sg-sol"></span></div><div id="sg-info"></div></div>
+    <div id="sg-banner" hidden><h2></h2><p></p></div>
+    <div id="spectate" hidden></div>
+    <div id="use-bar" hidden><span></span><progress max="1" value="0"></progress></div>
     <div id="hud-hp"><span class="lbl">MÁU</span><b id="hp">100</b></div>
     <div id="hud-ammo"><small id="wmelee" hidden></small><span id="wname">🔪 Dao</span><small id="wspeed">🏃 100%</small><b id="ammo">—</b></div>
     <div id="killfeed"></div>
