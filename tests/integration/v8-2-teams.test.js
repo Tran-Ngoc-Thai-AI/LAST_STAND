@@ -18,7 +18,7 @@ test('vào phòng hai phe qua WebSocket: phe, nhân vật, gói siege; phe đầ
   const st = await cs[0].waitFor((m) => m.t === 'state' && m.siege?.phase === 'live');
   assert.deepEqual(st.siege.alive, { civ: 1, sol: 5 });
   const me = st.players.find((p) => p.id === cs[0].id);
-  assert.deepEqual([me.team, me.character, me.color, me.weapon], ['sol', 'soldier', '#d9534f', 'pistol']);
+  assert.deepEqual([me.team, me.character, me.color, me.weapon], ['sol', 'soldier', '#d9534f', 'knife']);
   const info = (await (await fetch(base + '/api/rooms')).json()).find((r) => r.id === id);
   assert.deepEqual(info.teams, { civ: 1, sol: 5 });
 });

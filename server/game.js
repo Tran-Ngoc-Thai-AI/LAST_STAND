@@ -56,7 +56,7 @@ export class Game {
     p.pitch = 0;
     p.melee = MELEE;
     Object.assign(p, { alive: true, hp: C.MAX_HP, weapon: p.melee, ammo: 0, pickReq: false, alt: false, crouch: false, nextFire: 0, protectUntil: this.time + C.SPAWN_PROTECT_MS, respawnAt: 0, killedBy: null });
-    if (this.siege) Object.assign(p, { weapon: 'pistol', ammo: WEAPONS.pistol.ammo, out: false, use: false, still: true, act: null });
+    if (this.siege) Object.assign(p, { spot: null, out: false, use: false, still: true, act: null });
     p.queue.length = 0;
     this.events.push({ type: 'melee_assigned', id: p.id, melee: p.melee });
   }

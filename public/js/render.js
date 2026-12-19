@@ -547,7 +547,7 @@ export function createRenderer(canvas, { low }) {
   return {
     scene, camera, setPlayers, setMarks,
     setMap(map) { setMap(map); buildSiege(map); },
-    setBomb(b) { if (bombMesh) { bombMesh.visible = !!b && b.state !== 'ready'; if (bombMesh.visible) bombMesh.position.set(b.x, b.y, b.z); } },
+    setBomb(b) { if (bombMesh) { bombMesh.visible = b?.state === 'planted'; if (bombMesh.visible) bombMesh.position.set(b.x, b.y, b.z); } },
     boom(x, y, z) { sparks(x, y + 0.5, z, 30); for (let i = 0; i < 12; i++) pool.spawn({ kind: 'smoke', x: x + Math.random() * 3 - 1.5, y: y + Math.random() * 2, z: z + Math.random() * 3 - 1.5, vy: 1 }); },
     get marks() { return [...marks.values()].map((s) => s.userData.text); },
     setItems, shot,

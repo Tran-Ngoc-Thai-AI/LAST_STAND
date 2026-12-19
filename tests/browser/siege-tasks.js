@@ -21,9 +21,10 @@ async () => { // trong phòng Dinh Thự ở phe lính hoặc dân, server chạ
   const over = async (reason) => (await until(() => __game.siege.phase === 'over', 4000)) && __game.siege.result.reason === reason;
   const H = [[-16, 6, -34], [-6, 0, -26]], A = [-20, 3, 38];
   await cmd('do=left&ms=0'); await until(() => __game.siege.phase === 'over'); await until(() => __game.siege.phase === 'live', 9000); await fresh();
+  out['đầu ván cầm dao'] = __game.weapon === 'knife'; // v8.1
   if (team === 'sol') {
     out['chỗ trống: không có nút DÙNG'] = (await at(0, 3, 31), !__game.canUse);
-    for (const i of [0, 1]) {
+    for (const i of [0]) { // v8.1: cứu 1 con tin là thắng
       await at(H[i][0] + 1.2, H[i][1], H[i][2]);
       out[`gợi ý dẫn con tin ${i + 1}`] = __game.canUse?.kind === 'lead' && (touch ? !$('#btn-pick').hidden && $('#btn-pick').textContent === 'DÙNG' : $('#pick-hint').textContent);
       E(true); await s(120); E(false);
@@ -32,7 +33,6 @@ async () => { // trong phòng Dinh Thự ở phe lính hoặc dân, server chạ
       await cmd(`do=hostage&i=${i}&x=6&y=3&z=20&lead=${me}`); await s(200);
       await walk([[6, 30], [0, 33.5]]);
       out[`con tin ${i + 1} về trại`] = await until(() => __game.siege.hostages[i].safe, 5000);
-      if (!i) out['1 con tin chưa thắng'] = __game.siege.phase === 'live';
     }
     out['lính thắng vì cứu con tin'] = await over('rescue'); out.banner = $('#sg-banner').innerText;
     await until(() => __game.siege.phase === 'live', 9000); await fresh();

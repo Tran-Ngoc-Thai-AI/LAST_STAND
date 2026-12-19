@@ -53,18 +53,18 @@ test('con tin sau tường thì không dẫn được', () => {
   assert.equal(s.hostages[0].by, null);
 });
 
-test('con tin theo qua cầu thang, hầm về khu cứu hộ; 1 con tin chưa thắng, đủ 2 thì lính +1', () => {
-  const { s, g, ps: [, sol], hold, tick, put, route } = setup();
+test('con tin nào cũng theo qua cầu thang, hầm về khu cứu hộ; cứu 1 con tin là lính +1', () => {
   const zone = { x: 0, y: 3, z: 33 };
-  g.siege.until = Infinity;
   for (const [i, h] of [HA, HB].entries()) {
+    const { s, g, ps: [, sol], hold, tick, put, route } = setup();
+    g.siege.until = Infinity;
     put(sol, h, 1); hold(sol, E); tick(); hold(sol, null);
     assert.equal(s.hostages[i].by, sol.id);
     route(sol, zone); tick(TPS * 3);
     assert.equal(s.hostages[i].safe, true, `con tin ${i}: ${JSON.stringify(s.hostages[i].body)}`);
-    if (!i) { assert.equal(s.phase, 'live'); assert.equal(s.score.sol, 0); }
+    assert.equal(s.hostages[1 - i].safe, false);
+    assert.deepEqual([s.phase, s.result, s.score.sol], ['over', { winner: 'sol', reason: 'rescue' }, 1]);
   }
-  assert.deepEqual([s.phase, s.result, s.score.sol], ['over', { winner: 'sol', reason: 'rescue' }, 1]);
 });
 
 test('dẫn cùng lúc hai con tin về', () => {
@@ -164,6 +164,7 @@ test('use chỉ nhận đúng true; đứng gần nhiệm vụ thì E không đ�
   }
   const { g, ps: [civ], hold, tick, put } = setup();
   g.items.push({ id: 999, type: 'rifle', x: SA.x, y: SA.y, z: SA.z, active: true, fixed: true, respawnAt: 0 }, { id: 998, type: 'rifle', x: 0, y: 3, z: 10, active: true, fixed: true, respawnAt: 0 });
+  Object.assign(civ, { weapon: 'pistol', ammo: 17 }); // cầm dao thì chạm súng là tự nhặt, không cần E
   put(civ, SA); hold(civ, { use: true, pick: true }); tick(3); assert.equal(civ.weapon, 'pistol');
   put(civ, { x: 0, y: 3, z: 10 }); tick(); assert.equal(civ.weapon, 'rifle', 'chỗ khác vẫn nhặt');
 });

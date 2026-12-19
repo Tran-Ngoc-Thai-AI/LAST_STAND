@@ -28,7 +28,7 @@ function setup(teams = ['civ', 'civ', 'sol', 'sol'], map = arena()) {
 }
 const yawTo = (p, q) => Math.atan2(-(q.body.x - p.body.x), -(q.body.z - p.body.z));
 
-test('vào phòng: nhân vật theo phe, màu giữ nguyên; đầu ván đúng chỗ, 100 máu, súng lục đủ đạn', () => {
+test('vào phòng: nhân vật theo phe, màu giữ nguyên; đầu ván đúng chỗ, 100 máu, cầm dao', () => {
   const { g, ps, live } = setup();
   live();
   assert.equal(g.siege.phase, 'live');
@@ -36,7 +36,7 @@ test('vào phòng: nhân vật theo phe, màu giữ nguyên; đầu ván đúng 
     assert.equal(p.character, p.team === 'civ' ? 'civilian' : 'soldier');
     assert.equal(p.color, '#d9534f');
     assert.ok(g.map.spawns.some((s) => s.team === p.team && s.x === p.body.x && s.z === p.body.z));
-    assert.deepEqual([p.hp, p.weapon, p.ammo], [100, 'pistol', WEAPONS.pistol.ammo]);
+    assert.deepEqual([p.hp, p.weapon, p.ammo], [100, 'knife', 0]);
   }
   assert.notDeepEqual([ps[0].body.x, ps[0].body.z], [ps[1].body.x, ps[1].body.z], 'không chồng chỗ');
 });
@@ -60,8 +60,8 @@ test('chết không hồi sinh trong ván; người vào giữa ván chờ ván 
 });
 
 test('diệt hết → phe kia +1; đúng 6 giây sau mở ván mới, đồ đặt lại, súng rơi mất', () => {
-  const { g, ps, live, tick, kill } = setup();
-  live();
+  const { g, ps, live, tick, kill, give } = setup();
+  live(); give(ps[0], 'smg'); // đầu ván cầm dao: phải có súng mới rơi súng
   g.items.find((i) => i.type === 'smg').active = false; g.items[0].respawnAt = Infinity;
   kill(ps[0], ps[2]); tick(); assert.equal(g.siege.phase, 'live');
   assert.ok(g.items.some((i) => !i.fixed), 'súng rơi');

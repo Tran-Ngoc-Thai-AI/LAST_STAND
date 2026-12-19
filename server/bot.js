@@ -8,6 +8,7 @@ import { buildNav, findPath, nearestNode } from '../shared/nav.js';
 import { rayNear } from '../shared/cells.js';
 import { solids, eyeHeight } from '../shared/physics.js';
 
+const CALL_RANGE = 42; // m: bot dân tới giúp đồng đội vừa thấy địch. Chọn bằng scripts/siege-balance.mjs
 export const BOT_NAMES = ['Sói', 'Báo', 'Hổ', 'Gấu', 'Ưng', 'Rắn', 'Cáo', 'Lửa', 'Sấm', 'Bão', 'Đá', 'Thép', 'Gió', 'Mèo', 'Cú', 'Nhím'];
 
 const chest = (b) => (b.h ?? C.PLAYER_HEIGHT) * 0.66; // ngực theo tư thế (đứng 1.2m)
@@ -98,8 +99,17 @@ export class Bot {
     if (pick) return pick;
     const mates = [...this.game.players.values()].filter((q) => q.bot && q.alive && q.team === p.team).sort((x, y) => x.id - y.id), me = mates.indexOf(p);
     if (p.team === 'civ') {
+      if (s.bomb.state === 'planted' && me <= 1) return this.guard(p, s.bomb, 3); // 2 bot giữ sát quả bom
+      // đồng đội vừa nhìn thấy địch trong 3 giây qua thì báo cho cả nhà tới giúp
+      const call = me > 0 && mates.filter((q) => q !== p && q.spot && this.game.time - q.spot.t < 3000).map((q) => q.spot).filter((o) => far(o) < CALL_RANGE).sort((x, y) => far(x) - far(y))[0];
+      const led = me > 0 && s.hostages.find((h) => h.by != null);
+      if (led) { // cứu 1 con tin là thua → ai gần trại hơn người dẫn thì chặn trước khu cứu hộ, còn lại đuổi theo
+        const z = map.rescueZone, zx = (z.minX + z.maxX) / 2, lead = this.game.players.get(led.by)?.body ?? led.body, toZone = (o) => Math.hypot(zx - o.x, z.minZ - o.z);
+        return toZone(b) < toZone(lead) ? this.guard(p, { x: zx, y: z.y, z: z.minZ - 4 }, 6) : go(`led${Math.round(lead.x / 3)},${Math.round(lead.z / 3)}`, lead);
+      }
+      if (call) return go(`call${Math.round(call.x / 3)},${Math.round(call.z / 3)}`, call);
       if (s.bomb.state === 'ready' && me === 0) { const t = map.bombSites[s.round % map.bombSites.length]; return go('site' + t.id, t); } // một bot đi đặt bom; chết thì bot kế tiếp thành số 0
-      return this.guard(p, s.bomb.state === 'planted' && me <= 1 ? s.bomb : s.hostages[me % s.hostages.length].body); // đã đặt: 2 bot giữ bom, còn lại giữ con tin
+      return this.guard(p, s.hostages[me % s.hostages.length].body);
     }
     // ít người hơn phe dân: thôi tấn công, lui về giữ trại (số người sống hiện trên màn hình mọi người)
     if (s.bomb.state !== 'planted' && !leading && s.alive('sol').length < s.alive('civ').length) return this.guard(p, map.bombSites[me % map.bombSites.length], 8);
@@ -217,6 +227,7 @@ export class Bot {
       const t = this.findTarget(p);
       if (t && t !== this.target) { this.fireAt = now + this.rand(...L.reactMs); this.useCover = this.game.rng() < L.coverChance; }
       this.target = t;
+      if (t && this.game.siege) p.spot = { x: t.body.x, y: t.body.y, z: t.body.z, t: now };
     }
     const t = this.target;
     // cầm đồ cận chiến mà địch còn xa: không lao thẳng (vướng thùng thấp), cứ đi đường A* tìm súng.

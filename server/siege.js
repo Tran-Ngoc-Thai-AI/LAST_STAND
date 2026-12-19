@@ -125,7 +125,7 @@ export class Siege {
     if (this.phase === 'over') { if (this.g.time >= this.until) this.reset(); return; }
     if (this.bomb.state === 'planted' && this.g.time >= this.bomb.at) { const { x, y, z } = this.bomb; this.g.events.push({ type: 'boom', x, y, z }); return this.end('civ', 'bomb'); }
     this.objectives(); // sau khi xét nổ: gỡ xong đúng tick nổ thì vẫn nổ
-    if (this.hostages.length && this.hostages.every((h) => h.safe)) return this.end('sol', 'rescue');
+    if (this.hostages.some((h) => h.safe)) return this.end('sol', 'rescue');
     const lost = ['civ', 'sol'].filter((t) => !this.alive(t).length);
     if (lost.length === 2) return this.end(null, 'draw');
     if (lost.length === 1) return this.killed[lost[0]] ? this.end(lost[0] === 'civ' ? 'sol' : 'civ', 'wipe') : this.reset(); // phe trống vì thoát: hủy ván
