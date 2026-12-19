@@ -5,7 +5,7 @@ import { Bot } from '../../server/bot.js';
 import { C } from '../../shared/constants.js';
 import { MAPS } from '../../shared/maps/index.js';
 
-const DT = 1 / C.TICK_RATE, TPS = C.TICK_RATE;
+const DT = 1 / C.TICK_RATE, TPS = C.TICK_RATE, LONG = 240; // giây, giới hạn của test
 const seeded = (seed = 7) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 // teams: các bot; idle: người đứng yên ở góc khuất để ván chạy mà không có ai đánh nhau
 function setup(teams, { idle = [], level = 'normal', seed = 7 } = {}) {
@@ -17,14 +17,23 @@ function setup(teams, { idle = [], level = 'normal', seed = 7 } = {}) {
   for (const p of others) Object.assign(p.body, p.team === 'civ' ? { x: 32, y: 3, z: -44 } : { x: 32, y: 3, z: 44 });
   return { g, s: g.siege, bots, others, step };
 }
-const round = (x, stop) => { for (let i = 0; i < (C.SIEGE.ROUND_MS / 1000) * TPS; i++) { const e = x.step(); for (const p of x.others) p.protectUntil = Infinity; if (stop(e)) return true; } return false; };
+const round = (x, stop) => { for (let i = 0; i < LONG * TPS; i++) { const e = x.step(); for (const p of x.others) p.protectUntil = Infinity; if (stop(e)) return true; } return false; };
 
 test('dân đứng im ở bất kỳ phòng nào: bot lính lùng ra và diệt được trong một ván', () => {
   for (const post of MAPS.manor.posts) {
     const x = setup(['sol', 'sol', 'sol', 'sol', 'sol'], { idle: ['civ'] });
     x.others.forEach((p) => Object.assign(p.body, post));
-    for (let i = 0; i < (C.SIEGE.ROUND_MS / 1000) * TPS && x.s.phase !== 'over'; i++) x.step();
+    for (let i = 0; i < LONG * TPS && x.s.phase !== 'over'; i++) x.step();
     assert.deepEqual(x.s.result, { winner: 'sol', reason: 'wipe' }, JSON.stringify(post));
+  }
+});
+
+test('trốn ở đâu cũng bị lùng ra, kể cả khi chỉ còn một bot', () => {
+  const hide = [{ x: 32, y: 3, z: -44 }, { x: -32, y: 3, z: -44 }, { x: 32, y: 3, z: 44 }, { x: -32, y: 3, z: 44 }, { x: -4, y: 9, z: -10 }, { x: -26, y: 0, z: 20 }]; // bốn góc, mái, hầm
+  for (const [bot, idle] of [['sol', 'civ'], ['civ', 'sol']]) for (const at of hide) {
+    const x = setup([bot], { idle: [idle] }); Object.assign(x.others[0].body, at);
+    let i = 0; for (; i < 1200 * TPS && x.s.phase !== 'over'; i++) x.step();
+    assert.deepEqual(x.s.result, { winner: bot, reason: 'wipe' }, `${bot} tìm ${JSON.stringify(at)}`);
   }
 });
 

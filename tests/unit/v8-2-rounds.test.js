@@ -83,18 +83,10 @@ test('hai phe chết hết cùng tick → hòa, không cộng điểm', () => {
   assert.deepEqual(g.siege.score, { civ: 0, sol: 0 });
 });
 
-test('hết 240 giây → dân +1', () => {
+test('ván không giới hạn giờ: 10 phút không ai chết thì vẫn đánh tiếp', () => {
   const { g, live, tick } = setup(['civ', 'sol']);
-  live();
-  tick((C.SIEGE.ROUND_MS / 1000) * TPS - 1); assert.equal(g.siege.phase, 'live');
-  tick(1); assert.deepEqual(g.siege.result, { winner: 'civ', reason: 'time' });
-  assert.deepEqual(g.siege.score, { civ: 1, sol: 0 });
-});
-
-test('dân chết hết đúng lúc hết giờ → lính thắng', () => {
-  const { g, ps, live, tick, kill } = setup(['civ', 'sol']);
-  live(); kill(ps[0], ps[1]); g.siege.until = g.time; tick();
-  assert.deepEqual(g.siege.result, { winner: 'sol', reason: 'wipe' });
+  live(); tick(600 * TPS);
+  assert.deepEqual([g.siege.phase, g.siege.round, g.siege.score, g.siege.snapshot().left], ['live', 1, { civ: 0, sol: 0 }, 0]);
 });
 
 test('phe trống vì thoát → hủy ván, tỉ số giữ nguyên, chờ đối thủ', () => {

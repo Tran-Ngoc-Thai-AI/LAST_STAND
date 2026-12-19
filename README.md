@@ -34,8 +34,7 @@ WASD đi · chuột ngắm / bắn · chuột phải zoom · Space nhảy · Ctr
 Tạo phòng và chọn map **Dinh Thự**: 5 đấu 5 theo ván, bot lấp chỗ trống. Chọn phe (phím 1 / 2 hoặc chạm) rồi chọn màu áo.
 
 - **Thường dân** cố thủ trong nhà, **Lính** tấn công từ trại. Đồng đội không làm hại nhau. Chết thì xem đồng đội tới ván sau. Đầu ván ai cũng cầm dao, súng nằm ngay cạnh chỗ xuất phát.
-- **Lính thắng** khi diệt hết dân.
-- **Dân thắng** khi diệt hết lính hoặc hết 4 phút.
+- Ván không giới hạn giờ: phe nào diệt hết phe kia thì thắng.
 
 Map cũ giữ nguyên luật: ai cũng là địch, chết 5 giây thì hồi sinh. Đo cân bằng hai phe: `node scripts/siege-balance.mjs [số ván] [easy|normal|hard]`.
 

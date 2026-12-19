@@ -66,7 +66,7 @@ export const C = {
   // Map hai phe (v8, map.mode = 'siege')
   SIEGE: {
     TEAM_SIZE: 5,
-    ROUND_MS: 240000,     // hết giờ: phe dân thắng
+    HUNT_MS: 60000,       // ván không giới hạn giờ; quá mức này bot thôi giữ phòng, đi lùng cả map
     OVER_MS: 6000,        // màn kết quả giữa hai ván
   },
   // Giới hạn tài nguyên v2 (plan mục 2; nhân vật nâng 5.000 → 11.000 theo người dùng duyệt ở Phase 12)
