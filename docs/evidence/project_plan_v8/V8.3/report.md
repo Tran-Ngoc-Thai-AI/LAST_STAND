@@ -27,3 +27,9 @@ D (lính) và P (dân): hiện số ván và không có đồng hồ, chết xem
 
 ## Chưa test
 T, A, điện thoại thật; không đo lại FPS. Người chơi trốn và di chuyển liên tục (test chỉ có người đứng yên).
+
+## Deploy lên Azure (2026-12-19)
+- Người dùng trả lời "Đồng ý deploy". Gộp vào `main` (`c3df031`), tag `v8.3`.
+- GitHub Actions: https://github.com/Tran-Ngoc-Thai-AI/LAST_STAND/actions/runs/50505529488 — xanh mọi bước (`npm test` 215 giây, gồm hai test tải).
+- `/health` trả `X-App-Version: v8.3`.
+- DevTools trên link Azure (`tests/browser/azure-v8.js`): D và P tạo phòng Dinh Thự, chọn phe, vào ván 5 đấu 5, hiện "Ván 1", cầm dao: PASS. D xem trọn một ván: khoảng 45 giây thì lính diệt hết dân, tỉ số 0–1, sang Ván 2 đủ 5 đấu 5, 100 máu, cầm dao: PASS. Phòng chung (P) vẫn luật cũ: PASS. Không có lỗi / cảnh báo console. Ảnh: `D-azure-van-2.jpeg`.
