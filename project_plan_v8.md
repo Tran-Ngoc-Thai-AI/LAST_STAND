@@ -309,7 +309,7 @@ Cuối cùng báo: phần đã xong, phần bỏ qua và lý do, phần tôi c�
 |---|---|---|---|---|---|
 | V8-1 | ✅ Xong | tag `phase-V8-1` | 230/231 (đỏ: `phase7-load` hẹn giờ Windows) | D/P/T/A PASS | FPS A 65–103, `lab` 67–90 |
 | V8-2 | ✅ Xong | tag `phase-V8-2` | 247/248 (đỏ: `phase7-load` hẹn giờ Windows) | D/P PASS | tick lớn nhất 11.4 ms |
-| V8-3 | Chưa làm | | | | |
+| V8-3 | ✅ Xong | tag `phase-V8-3` | 261/262 (đỏ: `phase7-load` hẹn giờ Windows) | D/P/T PASS | tick lớn nhất 12.5 ms |
 | V8-4 | Chưa làm | | | | |
 | V8-5 | Chưa làm | | | | |
 | V8-6 | ⛔ Chờ nghiệm thu | | | | |
@@ -321,3 +321,5 @@ Cuối cùng báo: phần đã xong, phần bỏ qua và lý do, phần tôi c�
 - V8-1: hộp tĩnh được gộp theo vật liệu ngay từ đầu (cả `lab`), nhìn không đổi.
 - V8-1: test cũ `phase2-online` khóa `GET /api/maps` đúng 1 map. Không sửa test → API này chỉ trả map kiểu cũ; sảnh đọc mọi map từ `/shared/maps/index.js`.
 - V8-2: thêm `tests/browser/siege-server.mjs` (chỉ để thử): cổng 3001 ép trạng thái ván, server thật không có đường này.
+- V8-3: trên cảm ứng không thêm nút mới: nút NHẶT đổi nhãn thành DÙNG khi đứng ở nhiệm vụ (hai việc không bao giờ cùng lúc), nên bố cục nút không đổi.
+- V8-3: thêm nhãn nhìn xuyên tường cho con tin, điểm bom, bom, khu cứu hộ để người mới biết phải đi đâu.

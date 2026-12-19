@@ -68,6 +68,10 @@ export const C = {
     TEAM_SIZE: 5,
     ROUND_MS: 240000,     // hết giờ: phe dân thắng
     OVER_MS: 6000,        // màn kết quả giữa hai ván
+    PLANT_MS: 3000, BOMB_MS: 35000, DEFUSE_MS: 5000,
+    USE_RANGE: 2, SITE_RADIUS: 2.5,
+    LEAD_MAX: 15,         // con tin đứng lại khi người dẫn xa hơn (m)
+    LEAD_STUCK_MS: 3000,
   },
   // Giới hạn tài nguyên v2 (plan mục 2; nhân vật nâng 5.000 → 11.000 theo người dùng duyệt ở Phase 12)
   ASSET_MAX_TRIS: { character: 11000, viewWeapon: 4000, worldWeapon: 800 },

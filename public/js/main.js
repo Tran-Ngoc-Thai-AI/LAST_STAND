@@ -3,6 +3,7 @@ import { C } from '/shared/constants.js';
 import { stepBody, lookDir, eyeHeight } from '/shared/physics.js';
 import { WEAPONS } from '/shared/weapons.js';
 import { inPickRange, pickMode, weaponAfterPick } from '/shared/items.js';
+import { useTarget } from '/shared/objectives.js';
 import { createHud } from './hud.js';
 import { createRenderer } from './render.js';
 import { createDesktopInput } from './input-desktop.js';
@@ -32,8 +33,9 @@ const setDevice = (d) => { device = d; document.body.classList.toggle('touch', d
 let screen = 'lobby';
 let map = null, myId = null, room = null, body = null, prev = null;
 let seq = 0, pending = [], snaps = [], viewTick = null, hitCount = 0, lastState = null, testMove = null, testFireUntil = 0, meState = null, lastOthers = [], localNextFire = 0, flashCount = 0;
-const look = { yaw: 0, pitch: 0, jumpQueued: false, fire: false, score: false, pickQueued: false, alt: false, crouch: false };
+const look = { yaw: 0, pitch: 0, jumpQueued: false, fire: false, score: false, pickQueued: false, use: false, alt: false, crouch: false };
 let canPick = null, zoomed = false, stepAcc = 0, predWeapon = null; // predWeapon: vũ khí client đoán mình đang cầm (v6, tốc độ đi)
+let canUse = null, beepAt = 0; // v8: việc làm được ở nhiệm vụ ngay chỗ đứng
 let siege = null, watchId = null, watchHeld = false; // v8: trạng thái ván, đồng đội đang xem khi chết
 const shotSeen = new Set(), otherSteps = new Map();
 const hud = createHud();
@@ -81,6 +83,7 @@ const versionCheck = (v) => checkVersion(VERSION, v, sessionStorage, Date.now(),
 // pageshow: lúc mở trang và khi khôi phục từ bfcache (lúc đó chưa có WebSocket để nhận gói init)
 addEventListener('pageshow', () => fetch('/health', { cache: 'no-store' }).then((r) => versionCheck(r.headers.get('x-app-version'))).catch(() => {}));
 
+const NOTE = { lead: (e) => `${e.name} đang dẫn con tin ${e.i + 1}`, lost: (e) => `Con tin ${e.i + 1} đứng lại, cần người dẫn tiếp`, rescued: (e) => `Con tin ${e.i + 1} đã về trại`, planted: (e) => `${e.name} đã đặt bom ở điểm ${e.site}!`, defused: (e) => `${e.name} đã gỡ bom` };
 let pendingEnter = null;
 const net = createNet({
   onInit(m) {
@@ -94,13 +97,15 @@ const net = createNet({
   onState(m) {
     lastState = m;
     room = { ...room, ...m.room };
-    snaps.push({ t: performance.now(), tick: m.tick, players: m.players });
+    snaps.push({ t: performance.now(), tick: m.tick, players: m.players, hostages: m.siege?.hostages });
     if (snaps.length > 30) snaps.shift();
     renderer.setItems(m.items);
     for (const e of m.events) {
       if (e.type === 'shot') { renderer.shot(e, e.id === myId); if (e.id !== myId && !shotSeen.has(e.id + ':' + m.tick)) { shotSeen.add(e.id + ':' + m.tick); audio.play('shot', e.from, e.weapon); } }
       else if (e.type === 'hit') { if (e.by === myId && e.id !== myId) { hitCount++; hud.hitMarker(); audio.play('hitmark'); } if (e.id === myId) audio.play('hit'); else renderer.hitReact(e.id); }
       else if (e.type === 'kill') { hud.kill(e, myId); if (e.victim === myId) audio.play('death'); }
+      else if (e.type === 'boom') { renderer.boom(e.x, e.y, e.z); audio.play('boom', [e.x, e.y, e.z]); }
+      else if (NOTE[e.type]) { hud.note(NOTE[e.type](e)); audio.play('pickup'); }
       else if (e.type === 'pickup' && e.id === myId) audio.play('pickup');
       else if (e.type === 'drop' && e.id === myId && e.reason === 'empty') { renderer.throwWeapon(e.weapon); audio.play('drop'); }
       // v5: mọi người trong phòng (kể cả đang chết) thấy cài đặt bot mới; menu đang mở thì cập nhật luôn
@@ -162,7 +167,7 @@ function showGame() {
 function backToLobby() {
   net.leave();
   screen = 'lobby';
-  myId = null; body = null; room = null; lastState = null; meState = null; look.score = false; look.alt = false; look.crouch = false; canPick = null;
+  myId = null; body = null; room = null; lastState = null; meState = null; look.score = false; look.alt = false; look.crouch = false; look.use = false; canPick = null;
   renderer.setPlayers([]);
   $('#game').hidden = true;
   if (document.pointerLockElement) document.exitPointerLock();
@@ -235,14 +240,32 @@ function others(now) {
     out.push({ id: p.id, name: p.name, bot: p.bot, alive: p.alive, x: q.x + (p.x - q.x) * k, y: q.y + (p.y - q.y) * k, z: q.z + (p.z - q.z) * k, yaw: q.yaw + dy * k, crouch: p.crouch,
       character: p.character, color: p.color, team: p.team, ally: !!p.team && p.team === meState?.team, pitch: p.pitch, h: (q.h ?? p.h) + ((p.h ?? 0) - (q.h ?? p.h ?? 0)) * k, og: p.og, weapon: p.weapon });
   }
+  // v8: con tin vẽ như một nhân vật, không có súng (map thường không có).
+  b.hostages?.forEach((p, i) => {
+    const q = a.hostages?.[i] ?? p, far = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) > 5, m = (u, v) => (far ? v : u + (v - u) * k); // đầu ván: về phòng ngay, không trượt qua map
+    out.push({ id: 'h' + i, name: 'Con tin ' + (i + 1), hostage: true, ally: true, alive: true, x: m(q.x, p.x), y: m(q.y, p.y), z: m(q.z, p.z), yaw: p.yaw, crouch: p.crouch, h: p.h, character: 'scientist', color: '#ecf0f1', pitch: 0, og: true, weapon: null });
+  });
   return out;
+}
+
+// v8: nhãn chỉ đường theo phe.
+function showMarks() {
+  if (!siege) { renderer.setMarks([]); return; }
+  const list = [], sol = meState?.team === 'sol', b = siege.bomb, z = map.rescueZone;
+  if (siege.phase === 'live') {
+    siege.hostages.forEach((h, i) => { if (!h.safe) { const o = lastOthers.find((p) => p.id === 'h' + i) ?? h; list.push({ id: 'h' + i, text: `Con tin ${i + 1}`, color: '#ecf0f1', x: o.x, y: o.y + 2.3, z: o.z }); } });
+    if (b.state === 'planted') list.push({ id: 'bomb', text: `💣 ${Math.ceil(b.left / 1000)}`, color: '#ff5a4a', x: b.x, y: b.y + 1, z: b.z });
+    else if (!sol && b.state === 'ready') for (const s of map.bombSites) list.push({ id: s.id, text: `Điểm bom ${s.id}`, color: '#ff8a7a', x: s.x, y: s.y + 1.5, z: s.z });
+    if (sol && siege.hostages.some((h) => h.by != null)) list.push({ id: 'zone', text: 'Khu cứu hộ', color: '#7ddc7d', x: (z.minX + z.maxX) / 2, y: z.y + 2, z: (z.minZ + z.maxZ) / 2 });
+  }
+  renderer.setMarks(list); renderer.setBomb(b);
 }
 
 // v8: đã chết → xem đồng đội còn sống; bắn / chạm = đổi người. Không còn ai thì nhìn từ chỗ mình nằm.
 function spectate(press) {
   const next = press && !watchHeld;
   watchHeld = press; look.fireTap = false;
-  const list = lastOthers.filter((p) => p.ally && p.alive).sort((a, b) => a.id - b.id);
+  const list = lastOthers.filter((p) => p.ally && p.alive && !p.hostage).sort((a, b) => a.id - b.id);
   if (!list.length) return null;
   const i = list.findIndex((p) => p.id === watchId), t = i < 0 ? list[0] : list[(i + (next ? 1 : 0)) % list.length];
   watchId = t.id;
@@ -267,7 +290,7 @@ function frame(now) {
   while (acc >= DT) {
     if (!alive) { acc -= DT; continue; }
     prev = { x: body.x, y: body.y, z: body.z, h: body.h };
-    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, crouch: look.crouch, fire: firing, alt: zoomed, pick: look.pickQueued, view: viewTick, weapon: predWeapon, touch: device === 'touch' }; // v7: server nới hộp trúng cho người bắn cảm ứng
+    const inp = { seq: ++seq, move: currentMove(), yaw: look.yaw, pitch: look.pitch, jump: look.jumpQueued, crouch: look.crouch, fire: firing, alt: zoomed, pick: look.pickQueued && !canUse, use: look.use, view: viewTick, weapon: predWeapon, touch: device === 'touch' }; // v7: server nới hộp trúng cho người bắn cảm ứng
     look.jumpQueued = false; look.pickQueued = false; look.fireTap = false;
     stepBody(map, body, inp, DT);
     predWeapon = predictPick(inp);
@@ -281,12 +304,16 @@ function frame(now) {
   // Nút NHẶT chỉ hiện khi đứng cạnh súng khác loại; nút ZOOM chỉ hiện khi cầm súng có zoom (luật nằm ở shared/items.js).
   const w = WEAPONS[meState?.weapon] ?? WEAPONS.knife;
   canPick = alive && meState ? (lastState?.items ?? []).find((it) => inPickRange(it, body) && pickMode(it, meState) === 'swap') ?? null : null;
+  canUse = alive && siege ? useTarget(map, siege, meState.team, body) : null;
+  if (canUse) canPick = null;
   zoomed = alive && !!w.zoom && look.alt;
   if (!w.zoom) look.alt = false;
-  hud.actions(canPick, w, zoomed, device);
+  hud.actions(canPick, w, zoomed, device, canUse, siege?.acts.find((x) => x.id === myId));
+  if (siege?.bomb.state === 'planted' && siege.phase === 'live' && now >= beepAt) { beepAt = now + (siege.bomb.left < 10000 ? 300 : 1000); audio.play('beep', [siege.bomb.x, siege.bomb.y, siege.bomb.z]); }
   renderer.zoom(zoomed);
   $("#scope").hidden = !zoomed; // khung ống ngắm (chỉ súng có zoom: bắn tỉa)
   if (snaps.length) lastOthers = others(now);
+  showMarks();
   const watch = siege && !alive ? spectate(firing) : null;
   hud.spectate(siege ? meState : null, watch, device);
   renderer.setPlayers(watch ? lastOthers.filter((p) => p !== watch) : lastOthers);
@@ -359,6 +386,8 @@ if (TEST) {
     get onGround() { return body?.onGround ?? false; },
     get players() { return (lastState?.players ?? []).map((p) => ({ id: p.id, name: p.name, bot: p.bot, x: p.x, y: p.y, z: p.z, alive: p.alive, hp: p.hp, weapon: p.weapon, kills: p.kills, deaths: p.deaths, crouch: p.crouch, character: p.character, color: p.color, team: p.team, out: p.out })); },
     get siege() { return siege; },
+    get canUse() { return canUse; },
+    get marks() { return renderer.marks; },
     get watching() { return siege && meState && !meState.alive ? watchId : null; },
     get fx() { return renderer.fxInfo; },
     get quality() { return renderer.qualityInfo; },

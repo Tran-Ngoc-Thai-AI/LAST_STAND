@@ -7,6 +7,7 @@ const ICON = { knife: '🔪' }; // biểu tượng món cận chiến
 const wlabel = (w) => w.name + (w.pierce ? ' ⇉' : ''); // v6: ⇉ = súng bắn xuyên được vật cản mỏng
 const tag = (name, bot, stars = 0) => (bot ? '🤖 ' : '') + esc(name ?? '?') + (bot && stars ? ` <span class="stars">${'★'.repeat(stars)}</span>` : '');
 
+const USE_TEXT = { lead: 'Dẫn con tin', plant: 'Đặt bom', defuse: 'Gỡ bom' };
 const REASON = { wipe: 'Đối phương bị hạ hết.', time: 'Hết giờ, nhà vẫn đứng vững.', draw: 'Cả hai phe cùng bị hạ hết.', bomb: 'Bom đã nổ ở trại lính.', rescue: 'Cả 2 con tin đã về trại.' };
 
 export function createHud() {
@@ -42,6 +43,10 @@ export function createHud() {
         if (el.textContent !== txt) el.textContent = txt;
         el.classList.toggle('mine', t.id === myTeam);
       }
+      const held = s.hostages.map((h, i) => `${i + 1} ${h.safe ? '✔ an toàn' : h.by != null ? '🚶 đang đi theo' : '⏳ chờ cứu'}`).join(' · ');
+      const bomb = { ready: '💣 chưa đặt', planted: `<span class="hot">💣 BOM ${s.bomb.site}: ${Math.ceil(s.bomb.left / 1000)} giây</span>`, defused: '💣 đã gỡ' }[s.bomb.state];
+      const info = s.phase === 'live' ? `Con tin ${held} | ${bomb}` : '';
+      if (this.info !== info) { this.info = info; $('#sg-info').innerHTML = info; }
       const sec = Math.ceil(s.left / 1000), live = s.phase === 'live';
       $('#sg-time').textContent = live ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : '–:––';
       const b = s.phase === 'wait' ? ['Đang chờ đối thủ', 'Ván bắt đầu khi cả hai phe có người.']
@@ -57,11 +62,16 @@ export function createHud() {
     },
     hitMarker() { pulse($('#hitmark')); },
     // Gợi ý Nhặt (E trên PC, nút NHẶT trên cảm ứng) và nút ZOOM.
-    actions(canPick, w, zoomed, device) {
+    // use: việc làm được ở nhiệm vụ (v8), chiếm chỗ của Nhặt. act: { kind, k } đang giữ.
+    actions(canPick, w, zoomed, device, use = null, act = null) {
       const name = canPick && WEAPONS[canPick.type] ? wlabel(WEAPONS[canPick.type]) : '';
       $('#btn-pick').hidden = !canPick;
       $('#pick-hint').hidden = !canPick || device !== 'desktop';
       if (canPick) $('#pick-hint').textContent = `E: Nhặt ${name}`;
+      $('#btn-pick').textContent = use ? 'DÙNG' : 'NHẶT';
+      if (use) { $('#btn-pick').hidden = false; $('#pick-hint').hidden = false; $('#pick-hint').textContent = `${device === 'desktop' ? (use.ms ? 'Giữ E' : 'E') : (use.ms ? 'Giữ DÙNG' : 'DÙNG')}: ${USE_TEXT[use.kind]}`; }
+      $('#use-bar').hidden = !act;
+      if (act) { $('#pick-hint').hidden = true; $('#use-bar span').textContent = `Đang ${USE_TEXT[act.kind].toLowerCase()}…`; $('#use-bar progress').value = act.k; }
       $('#btn-zoom').hidden = !w.zoom;
       $('#btn-zoom').classList.toggle('active', zoomed);
       document.body.classList.toggle('zoomed', zoomed);
@@ -73,6 +83,7 @@ export function createHud() {
       feed = feed.slice(-5);
       this.renderFeed();
     },
+    note(text) { feed.push({ html: esc(text), me: true, until: performance.now() + 5000 }); feed = feed.slice(-5); this.renderFeed(); },
     renderFeed() {
       const now = performance.now();
       feed = feed.filter((f) => f.until > now);

@@ -381,7 +381,7 @@ export function createRenderer(canvas, { low }) {
         }
       }
       if (u.gunId !== p.weapon) setGun(u, p.weapon);
-      u.label.visible = alive;
+      u.label.visible = alive && !p.hostage; // con tin đã có nhãn nhìn xuyên tường
       a.visible = alive || useModel; // model nằm lại chỗ chết đến khi hồi sinh; hình khối thì ẩn như v1
     }
     for (const [id, a] of avatars) if (!seen.has(id)) { scene.remove(a); avatars.delete(id); }
@@ -394,7 +394,7 @@ export function createRenderer(canvas, { low }) {
     u.boxGun?.removeFromParent(); u.chGun?.removeFromParent();
     u.boxGun = weaponModel(models, id, 'world');
     if (u.boxGun) { u.boxGun.position.set(0.3, 1.2, -0.05 - (WEAPON_LEN[id] ?? 0.4) / 2); u.box.add(u.boxGun); }
-    u.box.parent.userData.gun.visible = !u.boxGun;
+    u.box.parent.userData.gun.visible = !u.boxGun && !!id; // con tin (v8) không cầm súng
     const hand = u.ch?.bones.hand;
     u.chGun = hand ? weaponModel(models, id, 'world') : null;
     if (u.chGun) {
@@ -457,6 +457,47 @@ export function createRenderer(canvas, { low }) {
     }
   }
 
+  // v8: điểm đặt bom, khu cứu hộ, quả bom, và nhãn nhìn xuyên tường để biết phải đi đâu.
+  const siegeG = new THREE.Group(); scene.add(siegeG);
+  let bombMesh = null, marks = new Map();
+  const flat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+  function buildSiege(map) {
+    siegeG.clear(); marks = new Map(); bombMesh = null;
+    if (map.mode !== 'siege') return;
+    const disc = (x, y, z, r, color) => { const m = new THREE.Mesh(new THREE.RingGeometry(r - 0.2, r, 32), flat(color, 0.8)); m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.03, z); siegeG.add(m); };
+    for (const s of map.bombSites) disc(s.x, s.y, s.z, C.SIEGE.SITE_RADIUS, 0xff5a4a);
+    const z = map.rescueZone, m = new THREE.Mesh(new THREE.PlaneGeometry(z.maxX - z.minX, z.maxZ - z.minZ), flat(0x5cb85c, 0.3));
+    m.rotation.x = -Math.PI / 2; m.position.set((z.minX + z.maxX) / 2, z.y + 0.02, (z.minZ + z.maxZ) / 2); siegeG.add(m);
+    bombMesh = new THREE.Group();
+    const body = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: 0x3a2f20 })), led = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: 0xff2a1a }));
+    body.scale.set(0.5, 0.25, 0.35); body.position.y = 0.13; led.scale.set(0.1, 0.06, 0.1); led.position.y = 0.28;
+    bombMesh.add(body, led); bombMesh.userData.led = led; bombMesh.visible = false; siegeG.add(bombMesh);
+  }
+  // list = [{ id, text, color, x, y, z }]: nhãn vẽ đè lên tường, cỡ không đổi theo khoảng cách
+  const dropMark = (s) => { siegeG.remove(s); s.material.map.dispose(); s.material.dispose(); }; // đồng hồ bom đổi chữ mỗi giây
+  function setMarks(list) {
+    const seen = new Set();
+    for (const k of list) {
+      seen.add(k.id);
+      let s = marks.get(k.id);
+      if (!s || s.userData.text !== k.text) {
+        if (s) dropMark(s);
+        s = label(k.text, k.color); s.material.depthTest = false; s.material.sizeAttenuation = false; s.material.fog = false; s.material.opacity = 0.85; s.renderOrder = 10;
+        s.scale.multiplyScalar(0.07); s.userData.text = k.text; marks.set(k.id, s); siegeG.add(s);
+      }
+      s.userData.at = k;
+    }
+    for (const [id, s] of marks) if (!seen.has(id)) { dropMark(s); marks.delete(id); }
+  }
+  function placeMarks() { // xa hơn tầm vẽ thì kéo nhãn lại gần theo đúng hướng
+    for (const s of marks.values()) {
+      const k = s.userData.at, v = tmpV.set(k.x, k.y, k.z).sub(camera.position), d = v.length();
+      if (d > 40) v.multiplyScalar(40 / d);
+      s.position.copy(camera.position).add(v);
+    }
+    if (bombMesh?.visible) bombMesh.userData.led.visible = performance.now() % 500 < 250;
+  }
+
   function shot(e, mine) {
     oneShot(avatars.get(e.id)?.userData.ch, WEAPONS[e.weapon]?.melee ? 'melee' : 'shoot');
     if (!mine || e.through) { // vệt đạn của người khác; v6: đạn xuyên thì người bắn cũng thấy vệt tới điểm cuối thật
@@ -496,7 +537,12 @@ export function createRenderer(canvas, { low }) {
   resize();
 
   return {
-    scene, camera, setMap, setPlayers, setItems, shot,
+    scene, camera, setPlayers, setMarks,
+    setMap(map) { setMap(map); buildSiege(map); },
+    setBomb(b) { if (bombMesh) { bombMesh.visible = !!b && b.state !== 'ready'; if (bombMesh.visible) bombMesh.position.set(b.x, b.y, b.z); } },
+    boom(x, y, z) { sparks(x, y + 0.5, z, 30); for (let i = 0; i < 12; i++) pool.spawn({ kind: 'smoke', x: x + Math.random() * 3 - 1.5, y: y + Math.random() * 2, z: z + Math.random() * 3 - 1.5, vy: 1 }); },
+    get marks() { return [...marks.values()].map((s) => s.userData.text); },
+    setItems, shot,
     setModels(m) { models = m; buildView(); itemGroup.clear(); warmUp(); }, // Map từ loadAssets; nhân vật được dựng lại ở lần setPlayers sau
     hitReact(id) { const c = avatars.get(id)?.userData.ch; if (c) { c.hitAt = performance.now(); oneShot(c, 'hit'); } },
     get avatarInfo() { return [...avatars].map(([id, a]) => ({ id, model: !!a.userData.ch, modelShown: !!a.userData.ch?.root.parent && a.visible, boxShown: a.userData.box.visible && a.visible, anim: a.userData.ch?.base ?? null, lvl: a.userData.lvl ?? null })); },
@@ -590,6 +636,7 @@ export function createRenderer(canvas, { low }) {
         g.rotation.set(-k * 2.5, k * 1.2, -k * 2);
       }
       // hạt hiệu ứng
+      placeMarks();
       pool.update(Math.min(0.05, (now - (lastFx || now)) / 1000)); lastFx = now;
       pool.items.forEach((o, i) => {
         const [col, sx, sy, sz] = FX_LOOK[o.kind], k = o.age / o.life, grow = o.kind === 'smoke' ? 1 + k * 1.5 : 1 - (o.kind === 'spark' ? k : 0);

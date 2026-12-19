@@ -187,3 +187,5 @@ dialog { background: linear-gradient(180deg, var(--metal2), var(--metal)); }
 #sg-banner p { margin: 4px 0 0; }
 #spectate { position: absolute; left: 50%; bottom: calc(70px + var(--sab)); transform: translateX(-50%); background: rgba(0,0,0,.6); border-radius: 6px; padding: 6px 14px; color: #eee; text-align: center; font-size: 14px; }
 @media (max-height: 500px) { #sg-banner { top: 16%; padding: 6px 16px; } #sg-banner h2 { font-size: 18px; } #sg-banner p { font-size: 13px; } }
+#use-bar { position: absolute; left: 50%; top: 64%; transform: translateX(-50%); text-align: center; background: rgba(0,0,0,.65); border-radius: 6px; padding: 6px 14px; color: #eee; font-size: 14px; }
+#use-bar progress { display: block; width: 180px; margin-top: 4px; accent-color: var(--orange); }
