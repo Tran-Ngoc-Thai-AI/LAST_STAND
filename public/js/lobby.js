@@ -3,6 +3,7 @@ import { CHARACTERS, SHIRT_COLORS, cleanCharacter, cleanColor } from '/shared/ch
 import { createPreview } from './lobby-preview.js';
 import { createBotPicker, createLevelPicker } from './bot-picker.js';
 import { C } from '/shared/constants.js';
+import { mapList } from '/shared/maps/index.js';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const ERR_TEXT = {
@@ -18,7 +19,8 @@ export function createLobby({ enter, size }) {
   nameInput.value = params.get('name') || localStorage.getItem('ls.name') || '';
   nameInput.addEventListener('input', () => localStorage.setItem('ls.name', nameInput.value.trim()));
   if (params.get('name')) localStorage.setItem('ls.name', nameInput.value.trim());
-  let maps = [], rooms = [], timer = 0;
+  const maps = mapList();
+  let rooms = [], timer = 0;
 
   // Chọn nhân vật + màu áo (v2 Phase 12): lưu localStorage, nhận ?char=<id>
   let models = null, visible = false;
@@ -122,7 +124,6 @@ export function createLobby({ enter, size }) {
       $('#lobby').hidden = false;
       visible = true;
       if (!$('#char-view').hidden) preview.start();
-      if (!maps.length) maps = await (await fetch('/api/maps')).json();
       await refresh();
       clearInterval(timer);
       timer = setInterval(refresh, 3000);

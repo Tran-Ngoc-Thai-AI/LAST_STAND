@@ -3,6 +3,7 @@ import { C } from '../shared/constants.js';
 import { WEAPONS, MELEE, HEADSHOT_MULT, isGun, maxAmmo } from '../shared/weapons.js';
 import { inPickRange, pickMode } from '../shared/items.js';
 import { cleanCharacter, cleanColor } from '../shared/characters.js';
+import { nearMap } from '../shared/cells.js';
 import { newBody, stepBody, collides, lookDir, rayBox, solids, eyeHeight } from '../shared/physics.js';
 
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
@@ -91,13 +92,13 @@ export class Game {
         p.yaw = inp.yaw; p.pitch = inp.pitch; p.alt = inp.alt; p.crouch = inp.crouch;
         if (inp.pick) p.pickReq = true;
         inp.weapon = p.weapon; // v6: tốc độ theo vũ khí server đang giữ, không tin client
-        stepBody(this.map, p.body, inp, dt);
+        stepBody(nearMap(this.map, p.body.x, p.body.z), p.body, inp, dt);
         p.ackSeq = inp.seq;
         if (inp.fire) this.fire(p, inp.view, inp.touch);
         done++;
       }
       if (done) p.idle = 0;
-      else if (++p.idle > C.TICK_RATE / 2) stepBody(this.map, p.body, { move: [0, 0], yaw: p.yaw, crouch: p.crouch }, dt);
+      else if (++p.idle > C.TICK_RATE / 2) stepBody(nearMap(this.map, p.body.x, p.body.z), p.body, { move: [0, 0], yaw: p.yaw, crouch: p.crouch }, dt);
       if (p.alive) this.pickups(p);
     }
     for (const it of this.items) {
@@ -138,7 +139,7 @@ export class Game {
   // Mặt sàn ngay dưới một điểm (để súng rơi nằm trên sàn).
   floorBelow(pos) {
     const b = newBody(pos);
-    for (let i = 0; i < 120 && !b.onGround; i++) stepBody(this.map, b, { move: [0, 0], yaw: 0 }, 1 / C.TICK_RATE);
+    for (let i = 0; i < 120 && !b.onGround; i++) stepBody(nearMap(this.map, b.x, b.z), b, { move: [0, 0], yaw: 0 }, 1 / C.TICK_RATE);
     return b.y;
   }
 

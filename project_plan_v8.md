@@ -307,7 +307,7 @@ Cuối cùng báo: phần đã xong, phần bỏ qua và lý do, phần tôi c�
 
 | Phase | Trạng thái | Commit / tag | npm test | DevTools | Ghi chú |
 |---|---|---|---|---|---|
-| V8-1 | Chưa làm | | | | |
+| V8-1 | ✅ Xong | tag `phase-V8-1` | 230/231 (đỏ: `phase7-load` hẹn giờ Windows) | D/P/T/A PASS | FPS A 65–103, `lab` 67–90 |
 | V8-2 | Chưa làm | | | | |
 | V8-3 | Chưa làm | | | | |
 | V8-4 | Chưa làm | | | | |
@@ -315,4 +315,8 @@ Cuối cùng báo: phần đã xong, phần bỏ qua và lý do, phần tôi c�
 | V8-6 | ⛔ Chờ nghiệm thu | | | | |
 | V8-7 | ⛔ Chờ đồng ý deploy | | | | |
 
-**Quyết định phát sinh:** (ghi ở đây khi làm)
+**Quyết định phát sinh:**
+
+- V8-1: map có 315 hộp (mục 8 gợi ý ≤ 180). Thay vì cắt bớt lối đi, thêm `shared/cells.js`: chỉ duyệt hộp ở gần, kết quả giống hệt duyệt cả map (có test). `physics.js` không đổi. Tick còn nhẹ hơn v7.
+- V8-1: hộp tĩnh được gộp theo vật liệu ngay từ đầu (cả `lab`), nhìn không đổi.
+- V8-1: test cũ `phase2-online` khóa `GET /api/maps` đúng 1 map. Không sửa test → API này chỉ trả map kiểu cũ; sảnh đọc mọi map từ `/shared/maps/index.js`.

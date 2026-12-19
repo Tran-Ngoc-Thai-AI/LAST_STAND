@@ -3,6 +3,7 @@
 import { C } from './constants.js';
 import { collides, solids, newBody, stepBody } from './physics.js';
 import { WEAPONS } from './weapons.js';
+import { nearMap } from './cells.js';
 
 const GRID = 2, R = C.PLAYER_RADIUS;
 // v6: cạnh chỉ có khi đi được bằng vũ khí CHẬM NHẤT (bắn tỉa) → bot cầm gì cũng đi được mọi cạnh.
@@ -14,6 +15,7 @@ const yawTo = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
 
 // Đi bộ từ a tới b (chạy thẳng; jump: nhảy ở bước đầu, v3 để lên thùng nhỏ) có tới nơi không.
 function walkable(map, a, b, jump = false) {
+  map = nearMap(map, a.x, a.z); // cạnh dài ≤ 2.9m: ô quanh a là đủ
   const dist = Math.hypot(b.x - a.x, b.z - a.z);
   if (!jump && Math.abs(a.y - b.y) < 0.01) { // cùng độ cao: dò dọc đoạn thẳng, nhanh hơn mô phỏng
     let ok = true;
@@ -43,7 +45,7 @@ export function buildNav(map) {
       const ys = new Set([0]);
       for (const b of boxes) if (x + R > b.minX && x - R < b.maxX && z + R > b.minZ && z - R < b.maxZ) ys.add(b.maxY); // mọi mặt hộp dưới chân
       const list = [];
-      for (const y of ys) if (!collides(map, x, y, z) && supported(map, x, y, z)) { list.push(nodes.length); nodes.push({ x, y, z }); }
+      for (const y of ys) if (!collides(nearMap(map, x, z), x, y, z) && supported(nearMap(map, x, z), x, y, z)) { list.push(nodes.length); nodes.push({ x, y, z }); }
       at.set(`${x},${z}`, list);
     }
   }

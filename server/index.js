@@ -101,7 +101,7 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
   const server = http.createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
     if (pathname === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store', 'X-App-Version': version }); res.end('ok'); return; }
-    if (pathname === '/api/maps' && req.method === 'GET') return json(res, 200, mapList());
+    if (pathname === '/api/maps' && req.method === 'GET') return json(res, 200, mapList().filter((m) => !m.mode)); // v8: test cũ khóa đúng danh sách này; sảnh đọc mọi map từ /shared/maps/index.js
     if (pathname === '/api/rooms' && req.method === 'GET') return json(res, 200, rooms.list());
     if (pathname === '/api/rooms' && req.method === 'POST') {
       const body = await readJson(req);

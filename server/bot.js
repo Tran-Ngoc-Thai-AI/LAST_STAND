@@ -5,7 +5,8 @@ import { C } from '../shared/constants.js';
 import { WEAPONS, isGun } from '../shared/weapons.js';
 import { pickMode, inPickRange } from '../shared/items.js';
 import { buildNav, findPath } from '../shared/nav.js';
-import { rayWorld, solids, eyeHeight } from '../shared/physics.js';
+import { rayNear } from '../shared/cells.js';
+import { solids, eyeHeight } from '../shared/physics.js';
 
 export const BOT_NAMES = ['Sói', 'Báo', 'Hổ', 'Gấu', 'Ưng', 'Rắn', 'Cáo', 'Lửa', 'Sấm', 'Bão', 'Đá', 'Thép', 'Gió', 'Mèo', 'Cú', 'Nhím'];
 
@@ -43,7 +44,7 @@ export class Bot {
     const o = [a.x, a.y + eyeHeight(a), a.z];
     const d = [x - o[0], y - o[1], z - o[2]];
     const dist = Math.hypot(...d);
-    return rayWorld(this.game.map, o, d.map((v) => v / dist), dist) >= dist - 0.05;
+    return rayNear(this.game.map, o, d.map((v) => v / dist), dist) >= dist - 0.05;
   }
 
   // Vật cản thấp sát bên (≤ 1.5m) nằm về phía địch: ngồi xuống là nấp được.

@@ -13,7 +13,8 @@ import { startTier, lowerTier, modelLevel, LOD_ANIM_EVERY } from './settings.js'
 const ITEM_LEN = { pistol: 0.2, revolver: 0.25, smg: 0.4, shotgun: 0.6, sniper: 0.8 };
 const METAL = new Set(['pillar', 'rail', 'stair']);
 const ITEM_COLORS = { health: 0xe8e8e8, pistol: 0x9aa3ad, revolver: 0x7b7f86, smg: 0x5f6b75, shotgun: 0x8a5a2b, sniper: 0x4a5a3a };
-const COLORS = { wall: 0x8a9099, floor: 0x9aa0a8, crate: 0xb08850, pillar: 0x8a919c, rail: 0xd9822b, stair: 0xa0a7b0, ground: 0x7a7d80 };
+const COLORS = { wall: 0x8a9099, floor: 0x9aa0a8, crate: 0xb08850, pillar: 0x8a919c, rail: 0xd9822b, stair: 0xa0a7b0, ground: 0x7a7d80,
+  earth: 0x6f7a55, plank: 0xa07a52, plaster: 0xc9bd9f, brick: 0x9a5a48, roof: 0x5a4a4a, hedge: 0x3f6b35, car: 0x5b6f8c, container: 0x3f7f8a }; // v8: map Dinh Thự
 
 // Texture tự vẽ bằng canvas (không dùng ảnh ngoài): bê tông, sàn lưới thép, thép chống trượt, gỗ thùng, thép đinh tán.
 // Ảnh xám để màu vật liệu (COLORS) nhuộm lên. size = số mét một ô texture phủ.
@@ -68,8 +69,21 @@ const TEX = {
     g.fillStyle = 'rgba(0,0,0,.4)'; for (let v = 10; v < n; v += 36) { g.beginPath(); g.arc(8, v, 3, 0, 7); g.arc(n - 8, v, 3, 0, 7); g.fill(); }
     g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 2; g.strokeRect(1, 1, n - 2, n - 2);
   }),
+  planks: () => canvasTexture(2, (g, n) => {
+    speckle(g, n, 200, 30);
+    for (let y = 0; y < n; y += 16) { g.fillStyle = `rgba(60,40,20,${0.05 + rnd() * 0.15})`; g.fillRect(0, y, n, 16); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y, n, 1); g.fillRect(rnd() * n, y, 1, 16); }
+  }),
+  soil: () => canvasTexture(4, (g, n) => {
+    speckle(g, n, 190, 70);
+    for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(30,40,10,${0.05 + rnd() * 0.08})`; g.beginPath(); g.ellipse(rnd() * n, rnd() * n, 6 + rnd() * 16, 4 + rnd() * 10, rnd() * 3, 0, 7); g.fill(); }
+  }),
+  bricks: () => canvasTexture(1, (g, n) => {
+    speckle(g, n, 195, 50);
+    g.fillStyle = 'rgba(40,35,30,.45)';
+    for (let y = 0, k = 0; y < n; y += 32, k++) { g.fillRect(0, y, n, 3); for (let x = k % 2 ? 32 : 0; x < n; x += 64) g.fillRect(x, y, 3, 32); }
+  }),
 };
-const TEX_OF = { wall: 'concrete', floor: 'grate', crate: 'wood', pillar: 'metal', rail: 'metal', stair: 'diamond', ground: 'tiles' };
+const TEX_OF = { wall: 'concrete', floor: 'grate', crate: 'wood', pillar: 'metal', rail: 'metal', stair: 'diamond', ground: 'tiles', earth: 'soil', hedge: 'soil', plaster: 'soil', brick: 'bricks', plank: 'planks', roof: 'tiles', car: 'metal', container: 'metal' };
 
 // UV theo kích thước thật (1 ô lưới = 1m) để texture không bị kéo giãn trên hộp lớn.
 function worldUV(geo, w, h, d) {
@@ -252,14 +266,18 @@ export function createRenderer(canvas, { low }) {
     ground.rotation.x = -Math.PI / 2;
     level.add(ground);
     decorate(map);
+    const byMat = new Map(); // v8: gộp hộp cùng vật liệu thành 1 lưới → vài lệnh vẽ dù map có bao nhiêu hộp
     for (const b of map.boxes) {
-      const geo = new THREE.BoxGeometry(b.w, b.h, b.d);
+      const geo = new THREE.BoxGeometry(b.w, b.h, b.d), k = mat(b.type);
       worldUV(geo, b.w, b.h, b.d);
-      const m = new THREE.Mesh(geo, mat(b.type));
-      m.position.set(b.x, b.y + b.h / 2, b.z);
+      geo.translate(b.x, b.y + b.h / 2, b.z);
+      if (byMat.has(k)) byMat.get(k).push(geo); else byMat.set(k, [geo]);
+    }
+    for (const [k, geos] of byMat) {
+      const m = new THREE.Mesh(mergeGeometries(geos), k);
       m.matrixAutoUpdate = false;
-      m.updateMatrix();
       level.add(m);
+      for (const g of geos) g.dispose();
     }
     scene.add(level);
   }
@@ -268,7 +286,7 @@ export function createRenderer(canvas, { low }) {
   const fans = [];
   function decorate(map) {
     fans.length = 0;
-    const b = map.bounds, pipeMat = new THREE.MeshLambertMaterial({ color: 0x6d747d }), redPipe = new THREE.MeshLambertMaterial({ color: 0x8b3a2a });
+    const b = map.bounds, g0 = map.groundY ?? 0, pipeMat = new THREE.MeshLambertMaterial({ color: 0x6d747d }), redPipe = new THREE.MeshLambertMaterial({ color: 0x8b3a2a });
     const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff1c9 }), housing = new THREE.MeshLambertMaterial({ color: 0x2e3238 });
     const sides = [ // [tâm x, tâm z, chiều dài, quay theo trục]
       [(b.minX + b.maxX) / 2, b.minZ + 0.5, b.maxX - b.minX, 0], [(b.minX + b.maxX) / 2, b.maxZ - 0.5, b.maxX - b.minX, 0],
@@ -277,7 +295,7 @@ export function createRenderer(canvas, { low }) {
     sides.forEach(([x, z, len, alongZ], i) => {
       for (const [y, r, m] of [[6.4, 0.22, pipeMat], [5.8, 0.12, redPipe]]) {
         const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), m);
-        p.position.set(x, y, z);
+        p.position.set(x, g0 + y, z);
         p.rotation.set(alongZ ? Math.PI / 2 : 0, 0, alongZ ? 0 : Math.PI / 2);
         level.add(p);
       }
@@ -287,7 +305,7 @@ export function createRenderer(canvas, { low }) {
         const h = new THREE.Mesh(boxGeo, housing); h.scale.set(1.2, 0.35, 0.5);
         const l = new THREE.Mesh(boxGeo, lampMat); l.scale.set(1, 0.12, 0.3); l.position.y = -0.2;
         lamp.add(h, l);
-        lamp.position.set(alongZ ? x + inward[0] * 0.3 : x + k, 4.8, alongZ ? z + k : z + inward[1] * 0.3);
+        lamp.position.set(alongZ ? x + inward[0] * 0.3 : x + k, g0 + 4.8, alongZ ? z + k : z + inward[1] * 0.3);
         lamp.rotation.y = alongZ ? Math.PI / 2 : 0;
         level.add(lamp);
       }
@@ -296,7 +314,7 @@ export function createRenderer(canvas, { low }) {
       const blades = new THREE.Group();
       for (let j = 0; j < 4; j++) { const bl = new THREE.Mesh(boxGeo, pipeMat); bl.scale.set(0.25, 1, 0.05); bl.position.y = 0.5; const arm = new THREE.Group(); arm.rotation.z = (j * Math.PI) / 2; arm.add(bl); blades.add(arm); }
       fan.add(ring, blades);
-      fan.position.set(alongZ ? x + inward[0] * 0.1 : x + (i % 2 ? 10 : -10), 3.2 + (i % 2) * 0.4 + 2, alongZ ? z + (i % 2 ? -12 : 12) : z + inward[1] * 0.1);
+      fan.position.set(alongZ ? x + inward[0] * 0.1 : x + (i % 2 ? 10 : -10), g0 + 3.2 + (i % 2) * 0.4 + 2, alongZ ? z + (i % 2 ? -12 : 12) : z + inward[1] * 0.1);
       fan.rotation.y = alongZ ? Math.PI / 2 : 0;
       fans.push(blades);
       level.add(fan);
@@ -304,7 +322,7 @@ export function createRenderer(canvas, { low }) {
     // vài đèn điểm ấm, chỉ ở chất lượng Cao
     for (const [x, z] of [[0, 0], [-20, -20], [20, 20]]) {
       const pl = new THREE.PointLight(0xffd9a0, 30, 22, 2);
-      pl.position.set(x, 5, z); pl.userData.decor = true;
+      pl.position.set(x, g0 + 5, z); pl.userData.decor = true;
       pl.visible = quality === 'high';
       level.add(pl);
     }
