@@ -306,7 +306,7 @@ Bằng chứng từng phase: `docs/evidence/project_plan_v8/<phase>/`. Quyết �
 | V8-5 | ✅ Xong | 2026-12-19 | 270/271 (đỏ: `phase7-load` hẹn giờ Windows) | D/P/T/A đo FPS |
 | V8-6 | ✅ Nghiệm thu đạt | 2026-12-19 | — | người dùng xác nhận |
 | V8-7 | ✅ Đã deploy `v8.0` | 2026-12-19 | GitHub Actions xanh | D/P trên link Azure PASS |
-| v8.1 | ✅ Xong, chưa deploy | 2026-12-19 | 270/271 (đỏ: `phase7-load` hẹn giờ Windows) | D/P PASS |
+| v8.1 | ✅ Đã deploy `v8.1` | 2026-12-19 | 270/271 (đỏ: `phase7-load` hẹn giờ Windows) | D/P PASS |
 
 ## v1
 

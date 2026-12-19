@@ -26,3 +26,10 @@ Một cách chơi thử trước đó đạt 41% ở seed 1–200 nhưng chỉ 3
 
 ## Chưa test
 - T, A, điện thoại thật; FPS không đo lại (phần vẽ chỉ đổi điều kiện hiện quả bom).
+
+## Deploy lên Azure (2026-12-19)
+- Người dùng trả lời "Đồng ý deploy". Gộp vào `main` (`95437dd`), tag `v8.1`.
+- GitHub Actions: https://github.com/Tran-Ngoc-Thai-AI/LAST_STAND/actions/runs/50499481629 — xanh mọi bước (`npm test` 244 giây, gồm `phase7-load`).
+- `/health` trả `X-App-Version: v8.1`.
+- DevTools trên link Azure (`tests/browser/azure-v8.js`): D và P tạo phòng Dinh Thự, chọn phe, vào ván 5 đấu 5, cầm dao: PASS. Phòng chung (D) vẫn luật cũ: PASS. Không có lỗi / cảnh báo console. Ảnh: `P-azure.jpeg`.
+- Chưa thử trên Azure: cứu con tin, gỡ bom (đã thử ở máy, cùng code).
