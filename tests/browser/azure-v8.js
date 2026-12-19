@@ -11,6 +11,6 @@ async () => { // v8 trên link thật (không TEST_MODE): tạo phòng Dinh Th�
   $('#create-ok').click(); await until(() => $('#dlg-team').open);
   const teams = [...document.querySelectorAll('#team-list button')].map((b) => b.textContent);
   document.querySelector('#team-list [data-t="sol"]').click(); document.querySelectorAll('#team-colors button')[1].click(); await s(200); $('#team-ok').click();
-  await until(() => /\d:\d\d/.test($('#sg-time')?.textContent ?? ''), 60000); await s(4000);
-  return { maps: names, teams, top: dead(), civ: $('#sg-civ').textContent, time: $('#sg-time').textContent, sol: $('#sg-sol').textContent, hp: $('#hp').textContent, weapon: $('#wname').textContent };
+  await until(() => /Ván \d/.test($('#sg-round')?.textContent ?? ''), 60000); await s(4000);
+  return { maps: names, teams, top: dead(), civ: $('#sg-civ').textContent, round: $('#sg-round').textContent, sol: $('#sg-sol').textContent, hp: $('#hp').textContent, weapon: $('#wname').textContent };
 }

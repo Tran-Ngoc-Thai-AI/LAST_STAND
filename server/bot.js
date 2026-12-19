@@ -84,7 +84,7 @@ export class Bot {
   }
 
   // ---- v8: map hai phe. Dân giữ các phòng, lính vào lùng; đồng đội thấy địch thì kéo tới. ----
-  // Trả đích, hoặc null = đứng giữ chỗ.
+  // Trả đích, null = đứng giữ chỗ, undefined = đi tuần.
   mission(p) {
     const s = this.game.siege, map = this.game.map, b = p.body, far = (o) => Math.hypot(o.x - b.x, o.z - b.z) + Math.abs(o.y - b.y) * 3;
     const go = (key, o) => ({ key, x: o.x, y: o.y, z: o.z });
@@ -100,6 +100,7 @@ export class Bot {
     // địch mà mình hoặc đồng đội vừa nhìn thấy trong 3 giây qua: kéo tới
     const call = mates.filter((q) => q.spot && this.game.time - q.spot.t < 3000).map((q) => q.spot).filter((o) => far(o) < CALL_RANGE[p.team]).sort((x, y) => far(x) - far(y))[0];
     if (call) return go(`call${Math.round(call.x / 3)},${Math.round(call.z / 3)}`, call);
+    if (this.game.time - s.since > C.SIEGE.HUNT_MS) return undefined; // ván kéo dài: đi tuần cả map, kẻo người trốn không bao giờ bị tìm ra
     const { posts, entries } = map;
     if (p.team === 'civ') return this.guard(p, posts[((s.round % (posts.length / 2)) * 2 + (me % 2))]); // hai nhóm giữ một cặp phòng, đổi cặp theo ván
     // mỗi nhóm vào nhà bằng một lối khác nhau, đổi theo ván
@@ -137,7 +138,7 @@ export class Bot {
   chooseGoal(p) {
     if (this.game.siege?.phase === 'live') {
       const g = this.mission(p);
-      if (!g || this.avoid.key !== g.key || this.game.time >= this.avoid.until) return g;
+      if (g !== undefined && (!g || this.avoid.key !== g.key || this.game.time >= this.avoid.until)) return g;
     }
     const L = this.cfg, near15 = (it) => L.gunPriority >= 2 || Math.hypot(it.x - p.body.x, it.z - p.body.z) <= 15;
     const items = this.game.items.filter((it) => it.active && pickMode(it, p) === 'auto');
@@ -224,7 +225,7 @@ export class Bot {
       const aimed = Math.abs(dy) <= Math.max(turn, AIM_OK);
       msg.pitch = Math.atan2(q.y + chest(q) - (b.y + eyeHeight(b)), dist) + this.aimErr[1];
       if (w.melee) { // dao: lao vào đánh gần
-        msg.move = [0, 1];
+        msg.move = [0, Math.abs(dy) < 1 && dist > 0.8 ? 1 : 0]; // lệch nhiều hoặc đã sát người thì đứng lại xoay, kẻo chạy vòng quanh / xuyên qua địch mãi không chém trúng
         msg.pitch = Math.atan2(q.y + 1 - (b.y + eyeHeight(b)), dist);
         msg.fire = dist < w.range && now >= this.fireAt && aimed;
       } else {

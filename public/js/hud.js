@@ -7,7 +7,7 @@ const ICON = { knife: '🔪' }; // biểu tượng món cận chiến
 const wlabel = (w) => w.name + (w.pierce ? ' ⇉' : ''); // v6: ⇉ = súng bắn xuyên được vật cản mỏng
 const tag = (name, bot, stars = 0) => (bot ? '🤖 ' : '') + esc(name ?? '?') + (bot && stars ? ` <span class="stars">${'★'.repeat(stars)}</span>` : '');
 
-const REASON = { wipe: 'Đối phương bị hạ hết.', time: 'Hết giờ, nhà vẫn đứng vững.', draw: 'Cả hai phe cùng bị hạ hết.' };
+const REASON = { wipe: 'Đối phương bị hạ hết.', draw: 'Cả hai phe cùng bị hạ hết.' };
 
 const put = (el, text) => { if (el.textContent !== text) el.textContent = text; }; // gọi 30 lần / giây: chỉ ghi khi đổi, kẻo trình duyệt xếp lại trang
 
@@ -34,7 +34,7 @@ export function createHud() {
         $('#death-count').textContent = `Hồi sinh sau ${Math.max(1, Math.ceil(me.respawnIn / 1000))}…`;
       }
     },
-    // v8: đồng hồ, tỉ số, số người còn sống; biểu ngữ đầu / cuối ván. siege = null ở map thường.
+    // v8: số ván, tỉ số, số người còn sống; biểu ngữ đầu / cuối ván. siege = null ở map thường.
     siege(s, myTeam) {
       $('#siege').hidden = !s;
       if (!s) return;
@@ -43,11 +43,10 @@ export function createHud() {
         put(el, `${t.name} ${s.score[t.id]} · 👤${s.alive[t.id]}`);
         el.classList.toggle('mine', t.id === myTeam);
       }
-      const sec = Math.ceil(s.left / 1000), live = s.phase === 'live';
-      put($('#sg-time'), live ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : '–:––');
+      put($('#sg-round'), s.round ? `Ván ${s.round}` : '–');
       const b = s.phase === 'wait' ? ['Đang chờ đối thủ', 'Ván bắt đầu khi cả hai phe có người.']
-        : s.phase === 'over' ? [s.result.winner ? `${teamOf(s.result.winner).name.toUpperCase()} THẮNG` : 'HÒA', `${REASON[s.result.reason]} Ván mới sau ${sec}…`]
-        : s.len - s.left < 5000 ? [`Ván ${s.round} · Bạn là ${teamOf(myTeam)?.name}`, teamOf(myTeam)?.goal] : null;
+        : s.phase === 'over' ? [s.result.winner ? `${teamOf(s.result.winner).name.toUpperCase()} THẮNG` : 'HÒA', `${REASON[s.result.reason]} Ván mới sau ${Math.ceil(s.left / 1000)}…`]
+        : s.age < 5000 ? [`Ván ${s.round} · Bạn là ${teamOf(myTeam)?.name}`, teamOf(myTeam)?.goal] : null;
       $('#sg-banner').hidden = !b;
       if (b) { put($('#sg-banner h2'), b[0]); put($('#sg-banner p'), b[1]); }
     },

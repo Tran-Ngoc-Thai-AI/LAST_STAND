@@ -9,7 +9,8 @@ export class Siege {
     this.g = game;
     this.phase = 'wait';
     this.round = 0;
-    this.until = 0; // hết ván ('live') hoặc hết màn kết quả ('over'), theo giờ trận
+    this.since = 0; // lúc ván bắt đầu, theo giờ trận
+    this.until = 0; // lúc hết màn kết quả ('over')
     this.score = { civ: 0, sol: 0 };
     this.killed = { civ: 0, sol: 0 }; // số người bị hạ trong ván này (phân biệt với thoát phòng)
     this.result = null;
@@ -33,7 +34,7 @@ export class Siege {
     this.round++;
     const ready = this.members('civ').length && this.members('sol').length;
     this.phase = ready ? 'live' : 'wait';
-    this.until = ready ? g.time + S.ROUND_MS : 0;
+    this.since = g.time;
     g.events.push({ type: 'round', round: this.round, phase: this.phase });
   }
 
@@ -45,7 +46,7 @@ export class Siege {
     this.g.events.push({ type: 'round_end', winner, reason });
   }
 
-  // Gọi cuối mỗi tick. Diệt hết xét trước hết giờ.
+  // Gọi cuối mỗi tick. v8.3: ván chỉ kết thúc khi một phe bị diệt hết, không giới hạn giờ.
   step() {
     if (!this.g.players.size) { this.phase = 'wait'; this.score = { civ: 0, sol: 0 }; return; }
     if (this.phase === 'wait') { if (this.members('civ').length && this.members('sol').length) this.reset(); return; }
@@ -53,11 +54,10 @@ export class Siege {
     const lost = ['civ', 'sol'].filter((t) => !this.alive(t).length);
     if (lost.length === 2) return this.end(null, 'draw');
     if (lost.length === 1) return this.killed[lost[0]] ? this.end(lost[0] === 'civ' ? 'sol' : 'civ', 'wipe') : this.reset(); // phe trống vì thoát: hủy ván
-    if (this.g.time >= this.until) this.end('civ', 'time');
   }
 
   snapshot() {
-    return { phase: this.phase, round: this.round, len: S.ROUND_MS, left: Math.max(0, Math.round(this.until - this.g.time)), score: this.score,
+    return { phase: this.phase, round: this.round, age: Math.round(this.g.time - this.since), left: this.phase === 'over' ? Math.max(0, Math.round(this.until - this.g.time)) : 0, score: this.score,
       alive: { civ: this.alive('civ').length, sol: this.alive('sol').length }, result: this.result };
   }
 }
