@@ -19,7 +19,7 @@ function setup(teams, { idle = [], level = 'normal', seed = 7 } = {}) {
 }
 const round = (x, stop) => { for (let i = 0; i < (C.SIEGE.ROUND_MS / 1000) * TPS; i++) { const e = x.step(); for (const p of x.others) p.protectUntil = Infinity; if (stop(e)) return true; } return false; };
 
-test('không có địch cản: bot lính đưa được 2 con tin về trong một ván', () => {
+test('không có địch cản: bot lính đưa được con tin về trong một ván', () => {
   const x = setup(['sol', 'sol', 'sol', 'sol', 'sol'], { idle: ['civ'] });
   x.others.forEach((p) => Object.assign(p.body, { x: 0, y: 3, z: 0 })); x.bots.forEach((b) => { b.findTarget = () => null; });
   assert.ok(round(x, () => x.s.phase === 'over'));

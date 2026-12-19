@@ -8,7 +8,7 @@ const wlabel = (w) => w.name + (w.pierce ? ' ⇉' : ''); // v6: ⇉ = súng bắ
 const tag = (name, bot, stars = 0) => (bot ? '🤖 ' : '') + esc(name ?? '?') + (bot && stars ? ` <span class="stars">${'★'.repeat(stars)}</span>` : '');
 
 const USE_TEXT = { lead: 'Dẫn con tin', plant: 'Đặt bom', defuse: 'Gỡ bom' };
-const REASON = { wipe: 'Đối phương bị hạ hết.', time: 'Hết giờ, nhà vẫn đứng vững.', draw: 'Cả hai phe cùng bị hạ hết.', bomb: 'Bom đã nổ ở trại lính.', rescue: 'Cả 2 con tin đã về trại.' };
+const REASON = { wipe: 'Đối phương bị hạ hết.', time: 'Hết giờ, nhà vẫn đứng vững.', draw: 'Cả hai phe cùng bị hạ hết.', bomb: 'Bom đã nổ ở trại lính.', rescue: 'Con tin đã về trại.' };
 
 const put = (el, text) => { if (el.textContent !== text) el.textContent = text; }; // gọi 30 lần / giây: chỉ ghi khi đổi, kẻo trình duyệt xếp lại trang
 

@@ -325,3 +325,4 @@ Cuối cùng báo: phần đã xong, phần bỏ qua và lý do, phần tôi c�
 - V8-3: thêm nhãn nhìn xuyên tường cho con tin, điểm bom, bom, khu cứu hộ để người mới biết phải đi đâu.
 - V8-4 / V8-5: cân bằng bằng cách chơi của bot, không đổi thời gian, súng hay map.
 - V8-5: ở Dinh Thự không vẽ người bị tường che kín (trừ mức model cao nhất), vì máy yếu bị chậm ở sân. Cấp Khó còn lệch về lính (68.5%), chờ bạn quyết ở V8-6.
+- v8.1 (người dùng yêu cầu sau khi chơi v8.0, thay quyết định ở 2A): cứu 1 con tin là thắng; gỡ bom xong thì bom biến mất; đầu ván cầm dao. Chỉnh cách chơi bot dân để cân bằng lại, xem `docs/evidence/project_plan_v8/V8.1/report.md`.
