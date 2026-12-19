@@ -63,6 +63,12 @@ export const C = {
   MAX_PACKET_BYTES: 16 * 1024,
   IDLE_KICK_MS: 60000,    // không thao tác 60 giây → đá về sảnh
   HEARTBEAT_MS: 20000,    // server ping giữ kết nối (proxy Azure cắt kết nối im lặng)
+  // Map hai phe (v8, map.mode = 'siege')
+  SIEGE: {
+    TEAM_SIZE: 5,
+    ROUND_MS: 240000,     // hết giờ: phe dân thắng
+    OVER_MS: 6000,        // màn kết quả giữa hai ván
+  },
   // Giới hạn tài nguyên v2 (plan mục 2; nhân vật nâng 5.000 → 11.000 theo người dùng duyệt ở Phase 12)
   ASSET_MAX_TRIS: { character: 11000, viewWeapon: 4000, worldWeapon: 800 },
   ASSET_MAX_TEXTURE: 1024,

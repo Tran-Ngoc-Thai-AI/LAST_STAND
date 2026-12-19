@@ -3,6 +3,8 @@ import { C } from '../shared/constants.js';
 import { WEAPONS, MELEE, HEADSHOT_MULT, isGun, maxAmmo } from '../shared/weapons.js';
 import { inPickRange, pickMode } from '../shared/items.js';
 import { cleanCharacter, cleanColor } from '../shared/characters.js';
+import { teamOf } from '../shared/teams.js';
+import { Siege } from './siege.js';
 import { nearMap } from '../shared/cells.js';
 import { newBody, stepBody, collides, lookDir, rayBox, solids, eyeHeight } from '../shared/physics.js';
 
@@ -23,11 +25,14 @@ export class Game {
     this.time = 0; // ms thời gian trận, tính từ số tick → giả lập được
     this.nextItemId = 1;
     this.items = (map.items || []).map((it) => ({ id: this.nextItemId++, type: it.type, x: it.x, y: it.y, z: it.z, active: true, respawnAt: 0, fixed: true }));
+    this.siege = map.mode === 'siege' ? new Siege(this) : null; // v8
   }
 
-  addPlayer({ id, name, bot = false, character, color }) {
+  addPlayer({ id, name, bot = false, character, color, team }) {
     const p = { id, name, bot, character: cleanCharacter(character), color: cleanColor(color), body: null, yaw: 0, pitch: 0, queue: [], credits: C.INPUT_BURST, lastSeq: 0, ackSeq: 0, idle: 0, kills: 0, deaths: 0 };
+    if (this.siege) { p.team = team; p.character = teamOf(team).character; }
     this.spawn(p);
+    if (this.siege && !this.siege.joinsAlive) Object.assign(p, { alive: false, hp: 0, out: true }); // chờ ván sau
     this.players.set(id, p);
     this.events.push({ type: 'join', id, name, bot });
     return p;
@@ -42,6 +47,7 @@ export class Game {
     const others = [...this.players.values()].filter((o) => o !== p && o.alive);
     let best = null, bestD = -1;
     for (const s of this.map.spawns) {
+      if (s.team && s.team !== p.team && this.siege) continue;
       const d = others.length ? Math.min(...others.map((o) => Math.hypot(o.body.x - s.x, o.body.y - s.y, o.body.z - s.z))) : this.rng() * 100;
       if (d > bestD) { bestD = d; best = s; }
     }
@@ -50,8 +56,15 @@ export class Game {
     p.pitch = 0;
     p.melee = MELEE;
     Object.assign(p, { alive: true, hp: C.MAX_HP, weapon: p.melee, ammo: 0, pickReq: false, alt: false, crouch: false, nextFire: 0, protectUntil: this.time + C.SPAWN_PROTECT_MS, respawnAt: 0, killedBy: null });
+    if (this.siege) Object.assign(p, { weapon: 'pistol', ammo: WEAPONS.pistol.ammo, out: false });
     p.queue.length = 0;
     this.events.push({ type: 'melee_assigned', id: p.id, melee: p.melee });
+  }
+
+  // v8: đầu ván mới, mọi đồ trên map có lại, súng rơi biến mất.
+  resetItems() {
+    this.items = this.items.filter((it) => it.fixed);
+    for (const it of this.items) { it.active = true; it.respawnAt = 0; }
   }
 
   input(id, msg) {
@@ -81,7 +94,7 @@ export class Game {
     for (const p of this.players.values()) {
       if (!p.alive) {
         p.queue.length = 0;
-        if (this.time >= p.respawnAt) { this.spawn(p); this.events.push({ type: 'respawn', id: p.id }); }
+        if (!this.siege && this.time >= p.respawnAt) { this.spawn(p); this.events.push({ type: 'respawn', id: p.id }); }
         continue;
       }
       p.credits = Math.min(C.INPUT_BURST, p.credits + 1);
@@ -111,6 +124,7 @@ export class Game {
     for (const p of this.players.values()) if (p.alive) pos.set(p.id, { x: p.body.x, y: p.body.y, z: p.body.z, h: p.body.h });
     this.history.push({ tick: this.tick, pos });
     while (this.history[0].tick < this.tick - LAG_TICKS) this.history.shift();
+    this.siege?.step();
   }
 
   // Máu/súng tự nhặt khi đi qua; súng khác loại chỉ đổi khi người chơi bấm Nhặt (luật mục 1).
@@ -196,7 +210,7 @@ export class Game {
     }
     let t = Math.min(wall, range), target = null, head = false;
     for (const q of this.players.values()) {
-      if (q === shooter || !q.alive) continue;
+      if (q === shooter || !q.alive || (shooter.team && q.team === shooter.team)) continue; // v8: đạn đi xuyên qua đồng đội
       const b = past ? past.pos.get(q.id) : q.body;
       if (!b) continue; // lúc đó chưa sống (mới hồi sinh): người bắn chưa thấy
       const top = b.y + (b.h ?? H); // hộp trúng đạn thấp xuống theo tư thế
@@ -211,6 +225,7 @@ export class Game {
 
   damage(q, amount, by, weapon, head = false, pierced = false) {
     if (!q.alive || this.time < q.protectUntil) return;
+    if (this.siege && !this.siege.canHurt(by, q)) return;
     const dmg = amount; // v3: không còn giáp, trừ thẳng vào máu
     q.hp -= dmg;
     this.events.push({ type: 'hit', id: q.id, by: by?.id ?? null, dmg, head, pierced });
@@ -220,6 +235,7 @@ export class Game {
     q.deaths++;
     q.killedBy = by?.name ?? null;
     q.respawnAt = this.time + C.RESPAWN_MS;
+    this.siege?.onKill(q);
     if (isGun(q.weapon)) this.dropWeapon(q, 'death');
     if (by && by !== q) by.kills++;
     this.events.push({ type: 'kill', killer: by?.id ?? null, killerName: by?.name ?? null, victim: q.id, victimName: q.name, weapon, head, pierced, killerBot: !!by?.bot, victimBot: q.bot });
@@ -244,10 +260,10 @@ export class Game {
       const b = p.body;
       players.push({ id: p.id, name: p.name, bot: p.bot, character: p.character, color: p.color, x: r4(b.x), y: r4(b.y), z: r4(b.z), vy: r4(b.vy), og: b.onGround, crouch: !!b.crouch, h: r4(b.h), yaw: r4(p.yaw), pitch: r4(p.pitch),
         alive: p.alive, hp: p.hp, weapon: p.weapon, melee: p.melee, ammo: p.ammo, kills: p.kills, deaths: p.deaths, prot: this.time < p.protectUntil,
-        respawnIn: p.alive ? 0 : Math.max(0, Math.ceil(p.respawnAt - this.time)), killedBy: p.killedBy });
+        respawnIn: p.alive ? 0 : Math.max(0, Math.ceil(p.respawnAt - this.time)), killedBy: p.killedBy, ...(this.siege && { team: p.team, out: p.out }) });
     }
     const items = this.items.filter((i) => i.active).map(({ id, type, x, y, z, fixed }) => ({ id, type, x, y, z, drop: !fixed }));
-    return { tick: this.tick, players, items, events: this.events };
+    return { tick: this.tick, players, items, events: this.events, ...(this.siege && { siege: this.siege.snapshot() }) };
   }
 
   flushEvents() { this.events = []; }

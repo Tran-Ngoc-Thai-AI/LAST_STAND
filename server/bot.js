@@ -60,7 +60,7 @@ export class Bot {
   findTarget(p) {
     let best = null, bd = Infinity;
     for (const q of this.game.players.values()) {
-      if (q === p || !q.alive) continue;
+      if (q === p || !q.alive || (p.team && q.team === p.team)) continue;
       const b = q.body, dist = Math.hypot(b.x - p.body.x, b.y - p.body.y, b.z - p.body.z);
       if (dist > this.cfg.viewRange || dist >= bd) continue;
       if (q !== this.target && Math.abs(angleDiff(yawTo(p.body, b), p.yaw)) > C.BOT_FOV / 2) continue;
@@ -137,6 +137,7 @@ export class Bot {
     const p = this.game.players.get(this.id);
     if (!p) return null;
     if (!p.alive) { this.reset(); return null; }
+    if (this.round !== this.game.siege?.round) { this.round = this.game.siege.round; this.reset(); } // v8: ván mới, đã về chỗ xuất phát
     const L = this.cfg;
     this.used = this.level; // test: cấp độ thật sự dùng ở lần suy nghĩ gần nhất
     const now = this.game.time, b = p.body;

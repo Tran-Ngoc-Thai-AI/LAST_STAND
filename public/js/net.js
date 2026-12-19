@@ -1,5 +1,5 @@
 // Kết nối WebSocket: vào phòng, tự kết nối lại (đổi Wi-Fi/4G, app bị ẩn lâu), đo ping. Không chứa logic game.
-const FATAL = new Set(['wrong_password', 'room_full', 'room_not_found', 'rate_limited', 'server_full']);
+const FATAL = new Set(['wrong_password', 'room_full', 'team_full', 'room_not_found', 'rate_limited', 'server_full']);
 
 export function createNet({ onInit, onState, onError, onStatus }) {
   let ws = null, target = null, token = null, connected = false, retry = 0, retryTimer = 0, lastMsg = 0, ping = 0, hiddenAt = 0;

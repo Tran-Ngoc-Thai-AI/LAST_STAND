@@ -96,14 +96,14 @@ function worldUV(geo, w, h, d) {
   }
 }
 
-function label(text) {
+function label(text, color = '#ffb347') {
   const c = document.createElement('canvas');
   const g = c.getContext('2d');
   g.font = '600 28px system-ui';
   c.width = Math.ceil(g.measureText(text).width) + 16; c.height = 40;
   g.font = '600 28px system-ui';
   g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = '#ffb347'; g.textBaseline = 'middle'; g.fillText(text, 8, 21);
+  g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, 8, 21);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false }));
@@ -131,13 +131,13 @@ function avatar(p, models) {
   const ch = makeCharacter(models, p.character, p.color);
   if (ch) g.add(ch.root);
   Object.assign(g.userData, { legs, arms, phase: 0, last: null, box, ch, key: avatarKey(p, models) });
-  const l = label(p.name);
+  const l = label(p.name, p.ally ? '#7ddc7d' : undefined); // v8: đồng đội tên xanh lá
   l.position.y = 2.1;
   g.add(l);
   g.userData.label = l;
   return g;
 }
-const avatarKey = (p, models) => `${p.name}|${p.character}|${p.color}|${models?.size ?? 0}`; // đổi → dựng lại
+const avatarKey = (p, models) => `${p.name}|${p.character}|${p.color}|${!!p.ally}|${models?.size ?? 0}`; // đổi → dựng lại
 const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4(), bodySphere = new THREE.Sphere(new THREE.Vector3(), 1.3);
 
 export function createRenderer(canvas, { low }) {

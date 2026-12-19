@@ -34,6 +34,7 @@ let map = null, myId = null, room = null, body = null, prev = null;
 let seq = 0, pending = [], snaps = [], viewTick = null, hitCount = 0, lastState = null, testMove = null, testFireUntil = 0, meState = null, lastOthers = [], localNextFire = 0, flashCount = 0;
 const look = { yaw: 0, pitch: 0, jumpQueued: false, fire: false, score: false, pickQueued: false, alt: false, crouch: false };
 let canPick = null, zoomed = false, stepAcc = 0, predWeapon = null; // predWeapon: vũ khí client đoán mình đang cầm (v6, tốc độ đi)
+let siege = null, watchId = null, watchHeld = false; // v8: trạng thái ván, đồng đội đang xem khi chết
 const shotSeen = new Set(), otherSteps = new Map();
 const hud = createHud();
 
@@ -50,7 +51,7 @@ function enemyUnderCrosshair() {
   if (!body) return false;
   const d = lookDir(look.yaw, look.pitch), ex = body.x, ey = body.y + eyeHeight(body), ez = body.z;
   return lastOthers.some((p) => {
-    if (!p.alive) return false;
+    if (!p.alive || p.ally) return false;
     const vx = p.x - ex, vy = p.y + (p.crouch ? 0.7 : 1.1) - ey, vz = p.z - ez, l = Math.hypot(vx, vy, vz);
     return l < 60 && (vx * d[0] + vy * d[1] + vz * d[2]) / l > Math.cos(0.07);
   });
@@ -86,7 +87,7 @@ const net = createNet({
     if (versionCheck(m.version)) return; // kết nối / kết nối lại vào server bản mới
     myId = m.id; map = m.map; room = m.room;
     renderer.setMap(map);
-    body = null; pending = []; snaps = []; seq = 0; viewTick = null;
+    body = null; pending = []; snaps = []; seq = 0; viewTick = null; siege = null; watchId = null;
     showGame();
     pendingEnter?.resolve(); pendingEnter = null;
   },
@@ -108,9 +109,10 @@ const net = createNet({
     shotSeen.clear(); // shotgun: nhiều viên cùng 1 tick chỉ kêu 1 tiếng
     const me = m.players.find((p) => p.id === myId);
     if (!me) return;
-    meState = me;
-    hud.update(me);
-    renderer.weapon(me.weapon);
+    meState = me; siege = m.siege ?? null;
+    hud.update(me, siege);
+    hud.siege(siege, me.team);
+    if (me.alive) renderer.weapon(me.weapon);
     if (!me.alive) { body = { x: me.x, y: me.y, z: me.z, vy: me.vy, onGround: me.og, h: me.h, crouch: me.crouch, dead: true }; pending = []; prev = { ...body }; return; }
     const respawned = body && body.dead;
     // Khớp lại: lấy vị trí server, chạy lại các input server chưa xử lý.
@@ -119,7 +121,7 @@ const net = createNet({
     pending = pending.filter((i) => i.seq > m.ackSeq);
     predWeapon = me.weapon; // v6: chạy lại bằng vũ khí server đang giữ, kể cả đoán trước việc nhặt súng trong các input chờ
     for (const i of pending) { i.weapon = predWeapon; stepBody(map, body, i, DT); predWeapon = predictPick(i); }
-    if (first || respawned) { prev = { ...body }; look.yaw = me.yaw; look.pitch = 0; }
+    if (first || respawned || m.events.some((e) => e.type === 'round')) { prev = { ...body }; look.yaw = me.yaw; look.pitch = 0; }
     for (const e of m.events) if (e.type === 'owner' && e.id === myId) lobby.toast('Bạn là chủ phòng');
   },
   onError(code) {
@@ -132,10 +134,10 @@ const net = createNet({
 
 const lobby = createLobby({
   size: C.ROOM_SIZE,
-  enter(r, name, password) {
+  enter(r, name, password, side) {
     return new Promise((resolve, reject) => {
       pendingEnter = { resolve, reject };
-      net.join(r.id, name, password, device, lobby.choice);
+      net.join(r.id, name, password, device, { ...lobby.choice, ...side });
       renderer.setHands(lobby.choice.color);
     });
   },
@@ -231,9 +233,20 @@ function others(now) {
     let dy = p.yaw - q.yaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     out.push({ id: p.id, name: p.name, bot: p.bot, alive: p.alive, x: q.x + (p.x - q.x) * k, y: q.y + (p.y - q.y) * k, z: q.z + (p.z - q.z) * k, yaw: q.yaw + dy * k, crouch: p.crouch,
-      character: p.character, color: p.color, pitch: p.pitch, h: (q.h ?? p.h) + ((p.h ?? 0) - (q.h ?? p.h ?? 0)) * k, og: p.og, weapon: p.weapon });
+      character: p.character, color: p.color, team: p.team, ally: !!p.team && p.team === meState?.team, pitch: p.pitch, h: (q.h ?? p.h) + ((p.h ?? 0) - (q.h ?? p.h ?? 0)) * k, og: p.og, weapon: p.weapon });
   }
   return out;
+}
+
+// v8: đã chết → xem đồng đội còn sống; bắn / chạm = đổi người. Không còn ai thì nhìn từ chỗ mình nằm.
+function spectate(press) {
+  const next = press && !watchHeld;
+  watchHeld = press; look.fireTap = false;
+  const list = lastOthers.filter((p) => p.ally && p.alive).sort((a, b) => a.id - b.id);
+  if (!list.length) return null;
+  const i = list.findIndex((p) => p.id === watchId), t = i < 0 ? list[0] : list[(i + (next ? 1 : 0)) % list.length];
+  watchId = t.id;
+  return t;
 }
 
 let fps = 0, frames = 0, fpsT = performance.now(), slow = 0, acc = 0, last = performance.now(), maxGap = 0;
@@ -273,7 +286,10 @@ function frame(now) {
   hud.actions(canPick, w, zoomed, device);
   renderer.zoom(zoomed);
   $("#scope").hidden = !zoomed; // khung ống ngắm (chỉ súng có zoom: bắn tỉa)
-  if (snaps.length) renderer.setPlayers((lastOthers = others(now)));
+  if (snaps.length) lastOthers = others(now);
+  const watch = siege && !alive ? spectate(firing) : null;
+  hud.spectate(siege ? meState : null, watch, device);
+  renderer.setPlayers(watch ? lastOthers.filter((p) => p !== watch) : lastOthers);
   // Bước chân: của mình (bên tai) và người khác ở gần (âm thanh 3D); súng lắc theo tốc độ chạy.
   const moved = alive && prev ? Math.hypot(body.x - prev.x, body.z - prev.z) : 0;
   const running = alive && body.onGround && Math.hypot(...currentMove()) > 0.1;
@@ -285,10 +301,14 @@ function frame(now) {
     if (o.acc > 2.4) { o.acc = 0; if (p.alive && Math.hypot(p.x - body.x, p.z - body.z) < 25) audio.play('step', [p.x, p.y, p.z]); }
     otherSteps.set(p.id, o);
   }
-  audio.listener(body.x, body.y + eyeHeight(body), body.z, look.yaw);
+  if (watch) { // nhìn bằng mắt đồng đội
+    renderer.weapon(watch.weapon);
+    audio.listener(watch.x, watch.y + eyeHeight(watch), watch.z, watch.yaw);
+  } else audio.listener(body.x, body.y + eyeHeight(body), body.z, look.yaw);
   hud.score(lastState?.players ?? [], myId, look.score, C.BOT_LEVELS[room?.botLevel]?.stars);
   const eye = eyeHeight({ h: (prev.h ?? body.h) + (body.h - (prev.h ?? body.h)) * a }); // tầm mắt đổi mượt theo tư thế
-  renderer.render({ x: prev.x + (body.x - prev.x) * a, y: prev.y + (body.y - prev.y) * a, z: prev.z + (body.z - prev.z) * a }, eye, look.yaw, look.pitch, !!body.crouch);
+  if (watch) renderer.render(watch, eyeHeight(watch), watch.yaw, watch.pitch ?? 0, !!watch.crouch);
+  else renderer.render({ x: prev.x + (body.x - prev.x) * a, y: prev.y + (body.y - prev.y) * a, z: prev.z + (body.z - prev.z) * a }, eye, look.yaw, look.pitch, !!body.crouch);
   frames++;
   if (now - fpsT >= 1000) {
     fps = Math.round((frames * 1000) / (now - fpsT));
@@ -337,7 +357,9 @@ if (TEST) {
     get yaw() { return look.yaw; },
     get pitch() { return look.pitch; },
     get onGround() { return body?.onGround ?? false; },
-    get players() { return (lastState?.players ?? []).map((p) => ({ id: p.id, name: p.name, bot: p.bot, x: p.x, y: p.y, z: p.z, alive: p.alive, hp: p.hp, weapon: p.weapon, kills: p.kills, deaths: p.deaths, crouch: p.crouch, character: p.character, color: p.color })); },
+    get players() { return (lastState?.players ?? []).map((p) => ({ id: p.id, name: p.name, bot: p.bot, x: p.x, y: p.y, z: p.z, alive: p.alive, hp: p.hp, weapon: p.weapon, kills: p.kills, deaths: p.deaths, crouch: p.crouch, character: p.character, color: p.color, team: p.team, out: p.out })); },
+    get siege() { return siege; },
+    get watching() { return siege && meState && !meState.alive ? watchId : null; },
     get fx() { return renderer.fxInfo; },
     get quality() { return renderer.qualityInfo; },
     get avatars() { return renderer.avatarInfo; }, // người khác: có model không, đang vẽ model hay hình khối, hoạt ảnh nền

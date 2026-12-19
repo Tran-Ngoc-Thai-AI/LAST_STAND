@@ -300,6 +300,7 @@ Bằng chứng từng phase: `docs/evidence/project_plan_v8/<phase>/`. Quyết �
 | Phase | Trạng thái | Ngày | npm test | DevTools |
 |---|---|---|---|---|
 | V8-1 | ✅ Xong | 2026-12-19 | 230/231 (đỏ: `phase7-load` hẹn giờ Windows như v7) | D/P/T/A PASS |
+| V8-2 | ✅ Xong | 2026-12-19 | 247/248 (đỏ: `phase7-load` hẹn giờ Windows) | D/P PASS |
 
 ## v1
 

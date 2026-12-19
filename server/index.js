@@ -9,6 +9,7 @@ import { WebSocketServer } from 'ws';
 import { C } from '../shared/constants.js';
 import { MAPS, mapList } from '../shared/maps/index.js';
 import { Rooms } from './rooms.js';
+import { buildNav } from '../shared/nav.js';
 import { createClientLog } from './client-log.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -94,6 +95,7 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
   // Windows hay tạm dừng tiến trình nền vài chục ms (đo được tick 40–90ms mà CPU gần 0); ưu tiên cao để tick đều.
   // Không có quyền (Linux không phải root) thì bỏ qua.
   try { os.setPriority(0, os.constants.priority.PRIORITY_HIGH); } catch {}
+  for (const m of Object.values(MAPS)) buildNav(m); // v8: dựng trước khi nhận kết nối (vài trăm ms), không để dựng giữa trận
   const rooms = new Rooms({ now, rng, testMode, bots });
   const ipOf = (req) => clientIp(req, trustProxy);
   const logClient = clientLog ? createClientLog({ dir: logDir, now, version }) : null; // tắt (Azure) → 404 như đường dẫn không tồn tại
@@ -123,6 +125,7 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
     let me = null, joining = false, win = 0, winStart = performance.now(), lastIn = '', lastDeaths = 0;
     ws.alive = true;
     ws.lastActive = performance.now();
+    ws.watching = () => { const g = me && rooms.rooms.get(me.roomId)?.game; return !!g?.siege && g.players.get(me.id)?.alive === false; }; // v8: chết / chờ ván sau thì không tính treo máy
     ws.on('pong', () => { ws.alive = true; });
     ws.on('message', async (data) => {
       const t = performance.now();
@@ -135,7 +138,7 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
       if (msg.t === 'join') {
         if (me || joining) return;
         joining = true;
-        const r = await rooms.join(String(msg.roomId), { name: msg.name, password: msg.password, ip, conn: ws, resume: typeof msg.resume === 'string' ? msg.resume : null, character: msg.character, color: msg.color });
+        const r = await rooms.join(String(msg.roomId), { name: msg.name, password: msg.password, ip, conn: ws, resume: typeof msg.resume === 'string' ? msg.resume : null, character: msg.character, color: msg.color, team: msg.team });
         joining = false;
         if (r.error) return send(ws, { t: 'error', code: r.error });
         me = { roomId: r.room.id, id: r.player.id };
@@ -197,7 +200,7 @@ export async function startServer({ port = Number(process.env.PORT) || 3000, tes
   // Treo máy quá idleMs: báo lỗi rồi đóng (client về sảnh, không tự vào lại).
   const idleCheck = setInterval(() => {
     const t = performance.now();
-    for (const ws of wss.clients) if (t - ws.lastActive > idleMs) { send(ws, { t: 'error', code: 'idle_kick' }); ws.close(4000); ws.lastActive = Infinity; }
+    for (const ws of wss.clients) if (ws.watching?.()) ws.lastActive = t; else if (t - ws.lastActive > idleMs) { send(ws, { t: 'error', code: 'idle_kick' }); ws.close(4000); ws.lastActive = Infinity; }
   }, Math.min(1000, idleMs / 4));
   server.on('close', () => { clearInterval(loop); clearInterval(heartbeat); clearInterval(idleCheck); wss.close(); });
   server.stats = stats;
