@@ -313,7 +313,7 @@ Cuối cùng báo: phần đã xong, phần bỏ qua và lý do, phần tôi c�
 | V8-4 | ✅ Xong | tag `phase-V8-4` | 270/271 (đỏ: `phase7-load` hẹn giờ Windows; chạy chung với V8-5) | D 3 ván, P 1 ván PASS | 9 bot không kẹt ở 3 cấp |
 | V8-5 | ✅ Xong | tag `phase-V8-5` | 270/271 (đỏ: `phase7-load` hẹn giờ Windows) | D/P/T/A đo FPS | Thường: dân 47%, lính 53%; tick lớn nhất 13.4 ms |
 | V8-6 | ✅ Bạn xác nhận "v8 hoàn tất" (2026-12-19) | | | | Link: `http://192.168.1.8:3000` |
-| V8-7 | ⛔ Chờ đồng ý deploy | | | | |
+| V8-7 | ✅ Đã deploy | tag `v8.0` | GitHub Actions xanh toàn bộ | D/P trên link Azure PASS | `X-App-Version: v8.0` |
 
 **Quyết định phát sinh:**
 
