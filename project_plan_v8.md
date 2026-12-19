@@ -1,12 +1,69 @@
-# PROJECT PLAN v8 — LAST STAND (map "Dinh Thự" · hai phe · đánh theo ván · con tin và bom)
+# PROJECT PLAN v8 — LAST STAND (map "Dinh Thự" · hai phe · đánh theo ván)
 
-> **Status: APPROVED**
+> **Status: HOÀN TẤT** — đã duyệt, đã làm xong và deploy. Bản đang chạy trên Azure: **v8.3** (19/12/2026).
 >
-> Plan chưa được chạy. Người dùng tự đổi dòng trên thành `Status: APPROVED` rồi mới dán prompt ở mục 9.
+> **Cách đọc để viết plan v9:** đọc **mục 0** (game hiện tại) và **mục 12** (đầu vào cho v9) trước. Mục 1–9 là plan gốc, giữ làm lịch sử; chỗ không còn đúng có dấu ⚠️. Mâu thuẫn thì mục 0 đúng. Mục 10 và 11 là những gì đã làm thật.
+
+---
+
+## 0. Trạng thái cuối cùng (v8.3)
+
+**Tóm tắt:** con tin và bom đã làm xong ở v8.0 rồi **bị bỏ hẳn** ở v8.2 theo yêu cầu người dùng. Giới hạn giờ bị bỏ ở v8.3. Dinh Thự giờ là đấu đội thuần bắn nhau.
+
+### Luật đang chạy ở Dinh Thự
+
+| Chủ đề | Hiện tại |
+|---|---|
+| Phe | 5 đấu 5: Thường dân (`civ`, trong nhà) và Lính (`sol`, trại phía nam). Tự chọn phe, bot lấp chỗ |
+| Thắng | Diệt hết phe kia. Hai phe chết hết cùng tick: hòa, không cộng điểm |
+| Thời gian | Không giới hạn, không đồng hồ. Màn hình hiện "Ván N", tỉ số, số người còn sống |
+| Hết ván | Màn kết quả 6 giây, rồi tự sang ván mới; đồ trên map đặt lại, súng rơi bị xóa |
+| Đầu ván | 100 máu, **cầm dao**; 8 súng nằm quanh chỗ xuất phát mỗi phe. Cầm dao chạm súng là tự nhặt |
+| Chết / vào giữa ván | Xem đồng đội tới ván sau |
+| Đồng đội | Không làm hại nhau, đạn đi xuyên qua |
+| Phím E / nút NHẶT | Chỉ để đổi súng |
+
+Phòng chung và map Khu Thí Nghiệm (`lab`) giữ luật cũ: ai cũng là địch, chết 5 giây hồi sinh.
+
+### Bot ở Dinh Thự (`Bot.mission()` trong `server/bot.js`)
+
+1. Máu thấp thì tìm hộp máu gần; cầm dao hoặc súng lục thì tìm súng gần.
+2. Mình hoặc đồng đội thấy địch trong 3 giây qua: kéo tới (dân trong 42 m, lính trong 16 m).
+3. Chưa có gì: dân chia hai nhóm giữ hai phòng, đổi cặp phòng theo ván; lính vào bằng các lối khác nhau rồi lùng từng phòng.
+4. Ván quá 60 giây: bot cả hai phe đi lùng cả map, để người trốn cũng bị tìm ra.
+
+### Code chính
+
+| File | Vai trò |
+|---|---|
+| `shared/maps/manor.js` | Map: 315 hộp, 36 súng, 6 hộp máu, 6 chỗ xuất phát mỗi phe, `posts` (4 phòng bot giữ / lùng, xếp theo cặp), `entries` (5 lối vào nhà cho bot) |
+| `shared/teams.js` | Hai phe: id, tên, nhân vật, mục tiêu hiện đầu ván |
+| `shared/constants.js` → `SIEGE` | `TEAM_SIZE` 5, `HUNT_MS` 60 giây, `OVER_MS` 6 giây |
+| `server/siege.js` | Luật ván: `wait` → `live` → `over`; thắng thua, tỉ số, đặt lại ván |
+| `server/rooms.js` | Xếp phe, lỗi `team_full`, chia bot theo phe |
+| `shared/cells.js` | Chỉ xét hộp ở gần khi tính va chạm và tia đạn; `mayBeSeen` để không vẽ người khuất tường |
+| `scripts/siege-balance.mjs` | Bot đấu bot: `node scripts/siege-balance.mjs [số ván] [easy\|normal\|hard] [seed đầu]` |
+| `tests/browser/siege-server.mjs` | Server để thử trong trình duyệt, cổng 3001 ép trạng thái ván |
+
+Gói `state` của phòng Dinh Thự có thêm `siege: { phase, round, age, left, score, alive, result }`; `left` chỉ có nghĩa ở màn kết quả.
+
+**Đã xóa khỏi code:** `shared/objectives.js`, trường `use` của gói `input`, nút DÙNG, thanh tiến trình, nhãn nhìn xuyên tường, tiếng bíp và tiếng nổ bom, `hostages` / `bombSites` / `rescueZone` trong map. Muốn dùng lại thì xem tag `v8.1`.
+
+### Số đo mới nhất
+
+| Cấp | Dân thắng | Lính thắng | Cỡ mẫu (bot đấu bot) |
+|---|---|---|---|
+| Dễ | 57.5% | 42.5% | 400 ván |
+| Thường | 48% | 52% | 400 ván |
+| Khó | 49.5% | 50.5% | 400 ván |
+
+- Trung bình khoảng 40 giây một ván, lâu nhất 187 giây; cả 1.200 ván đều có kết quả.
+- `npm test`: 256 test, xanh hết trên GitHub Actions. Trên máy Windows đỏ `phase7-load` (mục 8).
+- Tải 8 phòng × 10 nhân vật: tick trung bình ~3 ms, lâu nhất ~10 ms (giới hạn 15 ms).
 
 ## Context
 
-v7 đã deploy (tag `v7.0`). Game mới có một map `lab`, ai cũng là địch, chết 5 giây thì hồi sinh. v8 thêm kiểu chơi thứ hai: phe **Thường dân** cố thủ trong dinh thự, phe **Lính** tấn công từ sân ngoài, chết thì chờ ván sau. Map `lab` giữ nguyên luật cũ.
+v7 đã deploy (tag `v7.0`). Game mới có một map `lab`, ai cũng là địch, chết 5 giây thì hồi sinh. v8 thêm kiểu chơi thứ hai: phe **Thường dân** cố thủ trong dinh thự, phe **Lính** tấn công từ sân ngoài, chết thì chờ ván sau. Map `lab` giữ nguyên luật cũ. *(Đây là bối cảnh lúc viết plan.)*
 
 Plan này đi kèm plan v1 → v7, không thay thế. Phase đặt tên **V8-1 → V8-7**.
 
@@ -21,7 +78,7 @@ Plan này đi kèm plan v1 → v7, không thay thế. Phase đặt tên **V8-1 �
 | 3 | Súng rải toàn map; chỗ xuất phát mỗi phe có vũ khí ngay | V8-1, V8-2 |
 | 4 | Đánh theo ván, không hồi sinh giữa ván | V8-2 |
 | 5 | Nhiều lối: chui lỗ, lên cao, chui hầm, nhiều lối vào nhà | V8-1 |
-| 6 | Lính cứu con tin về khu mình thì thắng; dân đặt bom ở khu lính mà nổ thì thắng | V8-3 |
+| 6 | Lính cứu con tin về khu mình thì thắng; dân đặt bom ở khu lính mà nổ thì thắng | V8-3. ⚠️ Làm xong ở v8.0, **bỏ ở v8.2** |
 
 **Ngoài phạm vi:** súng mới, đổi thông số súng, đổi luật hay bố cục map `lab`, đổi vật lý di chuyển, model nhân vật mới, thư viện mới, trò chuyện trong trận, đổi phe giữa trận (về sảnh rồi vào lại), map Dinh Thự thứ hai.
 
@@ -30,6 +87,8 @@ Plan này đi kèm plan v1 → v7, không thay thế. Phase đặt tên **V8-1 �
 ## 2. Quyết định
 
 ### 2A. Bạn đã chốt
+
+> ⚠️ Đã thay: **Ván** (v8.3, không giới hạn giờ), **Con tin** và **Bom** (v8.2, bỏ), **Vũ khí đầu ván** (v8.1, cầm dao), **Bot** (v8.2, không còn nhiệm vụ). Các dòng khác vẫn đúng.
 
 | Chủ đề | Quyết định |
 |---|---|
@@ -43,6 +102,8 @@ Plan này đi kèm plan v1 → v7, không thay thế. Phase đặt tên **V8-1 �
 | Đồng đội | Không gây hại cho nhau. Người chết và người vào giữa ván xem đồng đội tới ván sau |
 
 ### 2B. Mặc định tôi chọn (sửa ngay trong bảng nếu bạn không đồng ý)
+
+> ⚠️ M4, M5, M6 hết hiệu lực từ v8.2. Các dòng khác vẫn đúng.
 
 | # | Điểm | Mặc định |
 |---|---|---|
@@ -62,6 +123,8 @@ Plan này đi kèm plan v1 → v7, không thay thế. Phase đặt tên **V8-1 �
 | M14 | Điểm hạ / chết | Giữ qua các ván trong phòng |
 
 ### 2C. Điều kiện thắng (kiểm tra theo đúng thứ tự này mỗi tick)
+
+> ⚠️ Chỉ còn điều kiện 3. Bỏ 1 và 2 ở v8.2, bỏ 4 ở v8.3.
 
 1. Bom nổ → **dân thắng**.
 2. Cả 2 con tin ở trong khu cứu hộ → **lính thắng**.
@@ -108,6 +171,8 @@ Plan này đi kèm plan v1 → v7, không thay thế. Phase đặt tên **V8-1 �
 
 **Tầm nhìn:** hai chỗ xuất phát không nhìn thấy nhau. Không có đường ngắm thẳng từ tháp canh vào chỗ xuất phát của dân.
 
+> ⚠️ Từ v8.2, `hostages`, `bombSites`, `rescueZone` được thay bằng `posts` và `entries`. Trong hình trên, bom, con tin và khu cứu hộ không còn; tường, lối đi và chỗ xuất phát giữ nguyên.
+
 **Dữ liệu thêm trong file map:** `mode: 'siege'`, `groundY: 3`, `spawns` có thêm `team` (6 mỗi phe), `hostages` (2), `bombSites` (2), `rescueZone` (1). `bounds`, `boxes`, `items` cùng dạng với `lab`.
 
 **Súng (36) và máu (6):** 8 súng trong 6 m quanh chỗ xuất phát mỗi phe; 20 súng còn lại rải ở sân, hầm, tầng 2, mái, trại. Đủ 11 loại, súng bắn tỉa 1–2 khẩu (test cũ yêu cầu). Hai phe có súng mạnh tương đương.
@@ -115,6 +180,8 @@ Plan này đi kèm plan v1 → v7, không thay thế. Phase đặt tên **V8-1 �
 ---
 
 ## 4. Thiết kế code
+
+> ⚠️ Mọi phần về con tin, bom, `use`, nút DÙNG, đồng hồ và "E dùng chung" đã bỏ. Danh sách file hiện tại ở mục 0.
 
 **Nguyên tắc:** mọi luật theo ván nằm trong một file mới `server/siege.js`. `Game` chỉ gọi tới nó khi `map.mode === 'siege'`. Map `lab` đi đúng đường code cũ.
 
@@ -163,6 +230,8 @@ Plan này đi kèm plan v1 → v7, không thay thế. Phase đặt tên **V8-1 �
 
 ## 6. Các phase
 
+> Đây là yêu cầu gốc, nên các ô `[ ]` để nguyên; kết quả thật ở mục 10 và `docs/evidence/project_plan_v8/`. ⚠️ Các yêu cầu về con tin, bom, hết 240 giây và súng lục đầu ván không còn áp dụng; test tương ứng đã xóa hoặc đổi theo luật mới.
+
 **Xong một phase** nghĩa là: `npm test` xanh, kịch bản DevTools đạt, bằng chứng lưu ở `docs/evidence/project_plan_v8/<phase>/` (lệnh, kết quả gốc, số đạt / trượt, phần chưa test, ảnh), cập nhật bảng trạng thái và `PROGRESS.md`, một commit, tag `phase-V8-x`.
 
 Thiết bị DevTools như các bản trước: D máy tính, P điện thoại, T tablet, A Android yếu.
@@ -197,7 +266,7 @@ Thiết bị DevTools như các bản trước: D máy tính, P điện thoại,
 
 **DevTools:** D và P chọn phe rồi màu (phím 1 / 2, chạm), phe đầy bị khóa; link mời hiện đúng hộp chọn phe; HUD có đồng hồ, tỉ số, số người sống; chết → xem đồng đội, đổi người xem được; hết ván → màn kết quả → ván mới. Vào `lab` không thấy hộp chọn phe.
 
-### V8-3 — Con tin và bom
+### V8-3 — Con tin và bom (⚠️ đã làm, bỏ ở v8.2)
 **MVP:** cả hai cách thắng đặc biệt chạy được trên máy tính và cảm ứng.
 
 **`npm test`** (`tests/unit/v8-3-objectives.test.js`):
@@ -272,13 +341,13 @@ Báo các bước và **chờ bạn đồng ý** trước khi gộp, push, deplo
 
 - `phase7-load` đỏ trên máy Windows này từ v6 (client nhận khoảng 1358 gói < 1500) do hẹn giờ của Windows. Chạy lại khi máy rảnh; vẫn đỏ đúng lý do đó thì ghi lại, không sửa test, xác nhận trên GitHub Actions. Đỏ vì tick ≥ 15 ms thì là lỗi thật.
 - Hai test tải tự chia phòng cho mọi map, nên từ V8-1 sẽ có 4 phòng `manor`. Client giả không gửi `team`: server phải tự xếp.
-- `lab` có 94 hộp. Tia đạn và va chạm duyệt mọi hộp, nên giữ `manor` ≤ 180 hộp.
+- `lab` có 94 hộp. Tia đạn và va chạm duyệt mọi hộp, nên giữ `manor` ≤ 180 hộp. *(⚠️ Đã giải quyết: `manor` có 315 hộp, nhờ `shared/cells.js` chỉ xét hộp ở gần.)*
 - Tab nền bị giới hạn khoảng 6 FPS: đưa tab ra trước khi đo.
 - Link Azure không có `TEST_MODE`: kiểm tra chi tiết làm ở máy.
 
 ---
 
-## 9. PROMPT CHẠY MỘT LẦN — v8
+## 9. PROMPT CHẠY MỘT LẦN — v8 (đã chạy xong, đừng chạy lại)
 
 Dán vào **thread mới** trong project `LAST STAND`:
 
@@ -324,7 +393,61 @@ Cuối cùng báo: phần đã xong, phần bỏ qua và lý do, phần tôi c�
 - V8-3: trên cảm ứng không thêm nút mới: nút NHẶT đổi nhãn thành DÙNG khi đứng ở nhiệm vụ (hai việc không bao giờ cùng lúc), nên bố cục nút không đổi.
 - V8-3: thêm nhãn nhìn xuyên tường cho con tin, điểm bom, bom, khu cứu hộ để người mới biết phải đi đâu.
 - V8-4 / V8-5: cân bằng bằng cách chơi của bot, không đổi thời gian, súng hay map.
-- V8-5: ở Dinh Thự không vẽ người bị tường che kín (trừ mức model cao nhất), vì máy yếu bị chậm ở sân. Cấp Khó còn lệch về lính (68.5%), chờ bạn quyết ở V8-6.
-- v8.1 (người dùng yêu cầu sau khi chơi v8.0, thay quyết định ở 2A): cứu 1 con tin là thắng; gỡ bom xong thì bom biến mất; đầu ván cầm dao. Chỉnh cách chơi bot dân để cân bằng lại, xem `docs/evidence/project_plan_v8/V8.1/report.md`.
-- v8.2 (người dùng yêu cầu): bỏ hẳn con tin và bom, chỉ còn bắn nhau; thay các quyết định về con tin / bom ở 2A–2C và phase V8-3. Xem `docs/evidence/project_plan_v8/V8.2/report.md`.
-- v8.3 (người dùng yêu cầu): bỏ giới hạn 4 phút và luật hết giờ dân thắng; ván đánh tới khi một phe bị diệt hết. Xem `docs/evidence/project_plan_v8/V8.3/report.md`.
+- V8-5: ở Dinh Thự không vẽ người bị tường che kín (trừ mức model cao nhất), vì máy yếu bị chậm ở sân. Cấp Khó còn lệch về lính (68.5%); đã cân lại từ v8.2 (mục 0).
+
+---
+
+## 11. Sau v8.0: các bản chỉnh theo yêu cầu người dùng
+
+Cả ba bản làm ngày 19/12/2026, sau khi người dùng chơi thử. Mỗi bản có nhánh, tag, bằng chứng riêng và chỉ deploy khi người dùng trả lời "Đồng ý deploy".
+
+| Bản | Người dùng yêu cầu | Đã làm thêm vì cần | `npm test` ở máy | Commit gộp | Bằng chứng |
+|---|---|---|---|---|---|
+| v8.0 | Plan gốc V8-1 → V8-7 | — | 270/271 | `c6fdb92` | `V8-1` … `V8-7` |
+| v8.1 | Cứu 1 con tin là thắng; gỡ bom xong bom biến mất; đầu ván cầm dao | Lính thắng 62.5% → chỉnh bot dân (gọi nhau, chặn đường, giữ bom) | 270/271 | `95437dd` | `V8.1` |
+| v8.2 | Bỏ con tin và bom, chỉ bắn nhau | Bot lùng phòng thay cho nhiệm vụ; sửa lỗi bot kẹt ở chân cầu thang | 255/256 | `21f3b89` | `V8.2` |
+| v8.3 | Bỏ thời gian, đánh tới khi một phe thua | Quá 60 giây bot lùng cả map; sửa lỗi bot cầm dao chạy vòng quanh địch mãi | 255/256 | `c3df031` | `V8.3` |
+
+Test đỏ ở máy luôn là `phase7-load`; GitHub Actions xanh ở cả bốn bản. Số test giảm ở v8.2 vì bỏ test con tin và bom.
+
+Ngoài game: đã gỡ hook codebase-memory trong cài đặt Claude của người dùng vì báo lỗi "A hook didn't answer in time" (theo yêu cầu).
+
+---
+
+## 12. Đầu vào cho plan v9
+
+### Sở thích người dùng đã thể hiện
+- Muốn **tập trung bắn nhau**. Đã lần lượt bỏ con tin, bom, đồng hồ. Đừng thêm lại nhiệm vụ phụ nếu người dùng không yêu cầu.
+- Thích luật ngắn, hiểu ngay, và tự đi nhặt súng đầu ván.
+- Chơi thử rồi chỉnh từng bước nhỏ, deploy ngay sau mỗi bước.
+
+### Còn mở (chưa quyết, hỏi người dùng khi viết v9)
+- Ván giữa bot chỉ khoảng 40 giây. Có quá nhanh khi người thật chơi không?
+- Trong 60 giây đầu, bot dân giữ phòng: người chơi Lính phải vào nhà tìm. Có cần bot dân chủ động ra đánh không?
+- Cấp Dễ nghiêng về dân (57.5%). Có cần cân lại không?
+- Không giới hạn giờ: người vừa trốn vừa di chuyển liên tục có thể kéo dài ván. Có cần cách ép giao tranh không?
+- Map còn 4 phòng và sân trại vốn làm cho con tin và bom. Có muốn dùng vào việc khác không?
+
+### Chưa kiểm tra
+- Điện thoại thật và tablet thật, ở mọi bản.
+- T và A giả lập, và FPS: chưa đo lại từ v8.1 (phần vẽ từ đó chỉ bớt đi).
+- Nhiều người thật cùng chơi một phòng, và CPU trên Azure khi đông người.
+- Cân bằng chỉ đo bằng bot đấu bot, chưa có số liệu người thật.
+
+### Bài học kỹ thuật
+- **Cân bằng:** chọn bằng một bộ seed, xác nhận bằng seed khác. Ở v8.1 có phương án đạt 41% ở seed đã chọn nhưng chỉ 35% ở seed mới. 200 ván vẫn dao động nhiều (cấp Dễ: 53% và 62%).
+- **Bỏ đồng hồ làm lộ lỗi bot:** hai kiểu kẹt vô hạn trước đó bị giới hạn 4 phút che đi. Đổi luật kết thúc ván thì phải đo xem mọi ván có kết thúc không.
+- **Nâng hạ độ khó hai phe** bằng cách chơi của bot (`CALL_RANGE`, `posts`, `HUNT_MS`), chưa từng cần đổi thông số súng.
+- **Đo tải** phải chạy một mình. `v5-3-load-hard` dao động 10–15 ms trên máy này với cùng một code, có lúc chạm giới hạn 15 ms.
+- `GET /api/maps` cố ý chỉ trả map kiểu cũ vì test `phase2-online` khóa danh sách; sảnh đọc mọi map từ `shared/maps/index.js`.
+- Mỗi máy tạo tối đa 2 phòng, server tối đa 8 phòng: kịch bản thử phải dùng lại phòng.
+- Trên Azure, nhân vật thử đứng yên 60 giây sẽ bị đưa về sảnh: kịch bản phải cho nhân vật nhích.
+
+### Quy trình deploy đang dùng
+1. Nhánh `vX.Y` từ `main` → test, kiểm tra trình duyệt, bằng chứng → commit.
+2. Hỏi và chờ người dùng đồng ý.
+3. Gộp vào `main`, gắn tag `vX.Y`, push **tag trước**, `main` sau. Push `main` là tự deploy và ngắt người đang chơi.
+4. Chờ GitHub Actions xanh, `/health` trả đúng `X-App-Version`, rồi thử trên link thật bằng `tests/browser/azure-v8.js`.
+5. Commit báo cáo deploy ở máy, không push riêng; nó đi cùng bản sau.
+
+Cần quay lại bản cũ: các tag `v7.0`, `v8.0`, `v8.1`, `v8.2`, `v8.3`; làm theo mục 12 của `README.md` (viết cho `v7.0`), thay tên tag.
