@@ -29,6 +29,17 @@ WASD đi · chuột ngắm / bắn · chuột phải zoom · Space nhảy · Ctr
 - **Chất lượng** Tự động / Thấp / Vừa / Cao. Tự động: máy cảm ứng hoặc ≤ 4 nhân dùng độ phân giải ×1, tầm nhìn 55 m; model 3D bắt đầu ở mức Cao (máy mạnh) hoặc Vừa (máy yếu); FPS thấp thì hạ model một bậc trước, rồi mới hạ độ phân giải.
 - Thiếu hoặc hỏng model thì game vẫn chạy bằng hình khối như v1. Model chỉ để nhìn: hộp trúng đạn và vật lý vẫn do `shared/physics.js` quyết định.
 
+## Map Dinh Thự (v8)
+
+Tạo phòng và chọn map **Dinh Thự**: 5 đấu 5 theo ván, bot lấp chỗ trống. Chọn phe (phím 1 / 2 hoặc chạm) rồi chọn màu áo.
+
+- **Thường dân** cố thủ trong nhà, **Lính** tấn công từ trại. Đồng đội không làm hại nhau. Chết thì xem đồng đội tới ván sau.
+- **Lính thắng** khi diệt hết dân, hoặc đưa cả 2 con tin về khu cứu hộ trong trại.
+- **Dân thắng** khi diệt hết lính, bom đặt ở trại lính nổ, hoặc hết 4 phút.
+- **Giữ E** (nút DÙNG trên điện thoại): dẫn con tin, đặt bom (3 giây, nổ sau 35 giây), gỡ bom (5 giây).
+
+Map cũ giữ nguyên luật: ai cũng là địch, chết 5 giây thì hồi sinh. Đo cân bằng hai phe: `node scripts/siege-balance.mjs [số ván] [easy|normal|hard]`.
+
 ### Tài nguyên
 
 Mọi file trong `public/assets/` là CC0, ghi nguồn trong `CREDITS.md` và `public/assets/manifest.json`. Chuẩn bị lại từ file gốc:
@@ -211,6 +222,20 @@ git checkout main  # quay lại nhánh đang làm
 ```
 
 Kiểm tra `/health` trả `ok` và header `X-App-Version: v4.0`. Mọi phòng bị xóa như mỗi lần deploy. v4 có tự tải lại khi lệch phiên bản nên tab đang mở v5 tự chuyển về v4. v4 không biết số lượng / cấp độ bot: mọi phòng lại lấp đủ 10 nhân vật bằng bot kiểu cũ.
+
+### 12. Quay về v7.0 (nếu v8 lỗi nặng trên Azure)
+
+Tag `v7.0` giữ nguyên. Deploy lại đúng bản đó:
+
+```bash
+git checkout v7.0
+npm run zip        # file VERSION = v7.0
+az webapp deploy --resource-group last-stand-rg --name last-stand-7k3q \
+  --src-path last-stand.zip --type zip
+git checkout main  # quay lại nhánh đang làm
+```
+
+Kiểm tra `/health` trả `ok` và header `X-App-Version: v7.0`. Mọi phòng bị xóa như mỗi lần deploy. v7 không có map Dinh Thự và hai phe.
 
 ### Lưu ý
 
