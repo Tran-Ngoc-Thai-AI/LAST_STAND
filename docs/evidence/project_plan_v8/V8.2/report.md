@@ -26,3 +26,10 @@ D (lính) và P (dân): không còn con tin / bom trong trạng thái và trên 
 
 ## Chưa test
 T, A, điện thoại thật; không đo lại FPS (phần vẽ chỉ bớt đi).
+
+## Deploy lên Azure (2026-12-19)
+- Người dùng trả lời "Đồng ý deploy". Gộp vào `main` (`21f3b89`), tag `v8.2`.
+- GitHub Actions: https://github.com/Tran-Ngoc-Thai-AI/LAST_STAND/actions/runs/50503197268 — xanh mọi bước (`npm test` 222 giây, gồm hai test tải).
+- `/health` trả `X-App-Version: v8.2`.
+- DevTools trên link Azure (`tests/browser/azure-v8.js`): D và P tạo phòng Dinh Thự, chọn phe, vào ván 5 đấu 5, cầm dao: PASS. D: màn hình không nhắc con tin / bom; sau 1 phút hai phe từ 5 còn 1 mỗi bên. Phòng chung (P) vẫn luật cũ: PASS. Không có lỗi / cảnh báo console. Ảnh: `P-azure.jpeg`.
+- Chưa thấy trên Azure: lúc hết ván và sang ván mới. Nhân vật thử đứng yên nên bị đưa về sảnh sau 60 giây (luật treo máy). Đã thử ở máy, cùng code.
