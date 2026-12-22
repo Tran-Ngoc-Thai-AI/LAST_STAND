@@ -11,6 +11,22 @@ Người dùng yêu cầu: trên PC, nhấn chuột phải một lần để nh�
 257/258. Đỏ duy nhất `phase7-load` (tick lâu nhất 15.14 ms, giới hạn 15). Thay đổi này chỉ ở trình duyệt, không đụng server. Chạy lại riêng test đó lúc máy rảnh: xanh, tick lâu nhất 7.58 ms (`load-rerun.txt`).
 Test mới `tests/unit/v8-6-zoom-toggle.test.js`: 2/2 xanh (nhấn → nhắm, buông vẫn nhắm, bắn không tắt nhắm, nhấn lần nữa → tắt; mở menu / chuyển cửa sổ → tắt).
 
+## Chrome DevTools MCP (D 1280×800, Phòng chung `lab`, TEST_MODE)
+Lần đầu DevTools bị tiến trình DevTools cũ (mở từ 22/12) giữ trình duyệt; người dùng cho phép dừng, lần hai chạy được.
+Nhặt súng bắn tỉa, rồi gửi sự kiện chuột vào khung game. DevTools không khóa được con trỏ thật, nên script giả trạng thái "đã khóa chuột" để sự kiện đi đúng đường của chuột thật.
+
+| Bước | Ống ngắm | Góc nhìn (fov) | Kết quả |
+|---|---|---|---|
+| Trước khi nhấn | tắt | 60 | – |
+| Nhấn chuột phải rồi buông | **bật** | 25 | PASS |
+| Chờ 2 giây, không giữ gì | bật | 25 | PASS |
+| Bắn bằng chuột trái | bật | 25 | PASS |
+| Nhấn chuột phải lần 2 | **tắt** | 60 | PASS |
+| Nhấn lần 3 → bật, rồi chuyển cửa sổ | tắt | 60 | PASS |
+| Bật lại, rồi mất khóa chuột (Esc) | tắt | 60 | PASS |
+
+Ảnh `D-dang-nham.jpeg`: đang nhắm sau khi đã buông chuột phải. Dòng "Bấm vào màn hình để chơi" trong ảnh hiện vì con trỏ không khóa thật.
+Console: không có lỗi / cảnh báo.
+
 ## Chưa test
-- **Chrome DevTools MCP không dùng được:** trình duyệt của nó đang bị một phiên Claude khác giữ ("The browser is already running for …chrome-profile"). Chưa thử bấm chuột phải thật trong game, chưa chụp ảnh khung ống ngắm.
-- Chuột thật trên máy người dùng.
+- Chuột thật có khóa con trỏ trên máy người dùng.
