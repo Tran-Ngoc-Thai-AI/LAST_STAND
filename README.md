@@ -17,7 +17,7 @@ Tiến độ: xem `PROGRESS.md`. Kế hoạch: `project_plan.md` (v1), `project_
 
 ## Phím (PC)
 
-WASD đi · chuột ngắm / bắn · chuột phải zoom · Space nhảy · Ctrl hoặc C ngồi · E nhặt · **giữ `~`** (phím dưới Esc) xem bảng điểm (v4: thay Tab; Tab không làm gì trong trận) · Esc menu.
+WASD đi · chuột ngắm / bắn · nhấn chuột phải bật / tắt zoom · Space nhảy · Ctrl hoặc C ngồi · E nhặt · **giữ `~`** (phím dưới Esc) xem bảng điểm (v4: thay Tab; Tab không làm gì trong trận) · Esc menu.
 
 ## Tính năng v2
 
