@@ -309,6 +309,7 @@ Bằng chứng từng phase: `docs/evidence/project_plan_v8/<phase>/`. Quyết �
 | v8.1 | ✅ Đã deploy `v8.1` | 2026-12-19 | 270/271 (đỏ: `phase7-load` hẹn giờ Windows) | D/P PASS |
 | v8.2 | ✅ Đã deploy `v8.2` | 2026-12-19 | 255/256 (đỏ: `phase7-load` hẹn giờ Windows) | D/P PASS |
 | v8.3 | ✅ Đã deploy `v8.3` | 2026-12-19 | 255/256 (đỏ: `phase7-load` hẹn giờ Windows) | D/P PASS |
+| v8.4 | ✅ Xong ở máy, chưa deploy (chuột phải nhấn một lần để nhắm) | 2026-12-23 | 257/258 (đỏ: `phase7-load` 15.14 ms; chạy lại riêng: xanh) | chưa thử: DevTools MCP bị phiên khác giữ |
 
 ## v1
 

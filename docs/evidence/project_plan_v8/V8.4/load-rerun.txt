@@ -1,0 +1,10 @@
+✔ load test: 8 phòng × 10 nhân vật (3 client giả + 7 bot) chạy, bắn, nhặt súng 60 giây (63653.2734ms)
+ℹ tick: 1802 lần, lâu nhất 7.58ms; heap server sau GC (MB) mỗi 10 giây: 13, 13, 13, 13, 13, 13; 10891 phát bắn, 414 lần nhặt
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63836.3628

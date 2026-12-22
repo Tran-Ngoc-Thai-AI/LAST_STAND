@@ -26,15 +26,15 @@ export function createDesktopInput(canvas, look, opts) {
   addEventListener('blur', () => { keys.clear(); look.fire = false; look.score = false; look.alt = false; opts.crouch?.(false, true); });
   // Ctrl+W đóng tab: Chrome chỉ cho trang giữ các phím này khi đang toàn màn hình (Keyboard Lock).
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ControlLeft', 'ControlRight']).catch(() => {}); });
-  addEventListener('mouseup', (e) => { if (e.button === 0) look.fire = false; if (e.button === 2) look.alt = false; });
+  addEventListener('mouseup', (e) => { if (e.button === 0) look.fire = false; });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mousedown', (e) => {
     if (e.pointerType === 'touch' || document.body.classList.contains('touch')) return;
     if (document.pointerLockElement !== canvas) Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
     else if (e.button === 0) look.fire = true;
-    else if (e.button === 2) look.alt = true; // chuột phải: ngắm zoom
+    else if (e.button === 2) look.alt = !look.alt; // chuột phải: nhấn để ngắm zoom, nhấn lần nữa để tắt (như nút ZOOM trên điện thoại)
   });
-  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas) look.fire = false; });
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas) look.fire = look.alt = false; });
   document.addEventListener('mousemove', (e) => {
     if (document.pointerLockElement !== canvas) return;
     const s = 0.0022 * opts.sensitivity();
